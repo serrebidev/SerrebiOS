@@ -1,0 +1,47 @@
+#!/bin/bash
+# Build as an unprivileged user. Exchange complete directories only after validation.
+set -euo pipefail
+app=$1
+case "$app" in
+	fenrir) url=https://git.stormux.org/storm/fenrir.git ;;
+	fastroute) url=https://github.com/masonasons/FastRouteLinux.git ;;
+	*) exit 2 ;;
+esac
+dest=/opt/$app
+rev=$(git ls-remote --exit-code "$url" HEAD | cut -f1)
+[[ $rev =~ ^[0-9a-f]{40}$ ]]
+if [[ $(cat "$dest/.revision" 2>/dev/null) == "$rev" ]]; then
+	echo "$app is current at $rev"
+	exit 0
+fi
+work=$(mktemp -d "/opt/.$app.XXXXXXXX")
+trap 'rm -rf "$work"' EXIT
+chown reader-build "$work"
+runuser -u reader-build -- env HOME="$work" bash -s -- "$app" "$url" "$rev" <<'BUILD'
+set -euo pipefail
+cd "$HOME"
+git clone -q --depth 1 "$2" src
+cd src
+test "$(git rev-parse HEAD)" = "$3"
+mkdir ../new
+if [[ $1 == fenrir ]]; then
+	./build-fenrir.sh -- -trimpath -mod=readonly
+	install -m755 fenrir ../new/
+	cp -r config LICENSE ../new/
+	../new/fenrir --config ../new/config/settings/settings.toml --check-config
+else
+	# Keep the wxWidgets revision with the screen reader fixes selected by FastRoute.
+	cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+	ninja -C build -j4 FastRoute frplay
+	install -s -t ../new build/FastRoute build/frplay
+	install -m644 res/fastroute.png docs/*.txt LICENSE ../new/
+fi
+echo "$3" >../new/.revision
+BUILD
+chown -hR root:root "$work/new"
+if [[ -d $dest ]]; then
+	mv -T --exchange "$work/new" "$dest"
+else
+	mv -T "$work/new" "$dest"
+fi
+echo "$app updated to $rev"

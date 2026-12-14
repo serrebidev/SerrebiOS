@@ -1,0 +1,22 @@
+#!/bin/sh
+# Run at login: prepare ~/.wine for Linda as Linda's docs/wine.md describes
+# ("linda --setup-wine": controller DLL shims plus the bridge started by Wine's
+# services.exe). Runs again only after Linda itself changed, because an update can
+# leave stale bridge binaries in the prefix. Other prefixes need nothing: Linda
+# finds running Wine prefixes by itself.
+set -eu
+# Not in the live session: a fresh prefix is ~1 GB and would fill its RAM overlay.
+grep -qw rd.live.image /proc/cmdline && exit 0
+state="${XDG_STATE_HOME:-$HOME/.local/state}/linda"
+stamp="$state/wine-setup-for"
+linda_build=$(readlink -f /usr/local/bin/linda)
+mkdir -p "$state"
+if [ "$(cat "$stamp" 2>/dev/null)" != "$linda_build" ]; then
+	if [ -e "$stamp" ]; then
+		linda --unsetup-wine >"$state/wine-setup.log" 2>&1 || true
+	fi
+	linda --setup-wine >>"$state/wine-setup.log" 2>&1
+	echo "$linda_build" >"$stamp"
+fi
+# The OpenEVV voices, for Windows programs that speak through SAPI.
+openevv-wine-setup "${WINEPREFIX:-$HOME/.wine}" >>"$state/wine-setup.log" 2>&1

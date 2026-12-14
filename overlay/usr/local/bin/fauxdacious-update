@@ -1,0 +1,90 @@
+#!/bin/bash
+# Build Fauxdacious and all its plugins from upstream master into /opt/fauxdacious.
+# Runs at image build time and from fauxdacious-update.timer. The installed copy is
+# only replaced after both parts build, so a failed build keeps the working one.
+set -euo pipefail
+
+PREFIX=/opt/fauxdacious
+SRC=/var/cache/fauxdacious-src
+STAMP=$PREFIX/.source-commits
+mkdir -p "$SRC"
+
+commits=""
+# sndio is in neither Fedora nor RPM Fusion; it is built here so the sndio output
+# plugin can be built too.
+for source in fauxdacious=https://github.com/wildstar84/fauxdacious.git \
+	fauxdacious-plugins=https://github.com/wildstar84/fauxdacious-plugins.git \
+	sndio=https://github.com/ratchov/sndio.git; do
+	repo=${source%%=*}
+	if [ -d "$SRC/$repo/.git" ]; then
+		git -C "$SRC/$repo" fetch -q --depth 1 origin master
+		git -C "$SRC/$repo" reset -q --hard FETCH_HEAD
+		git -C "$SRC/$repo" clean -q -fdx
+	else
+		git clone -q --depth 1 "${source#*=}" "$SRC/$repo"
+	fi
+	commits+="$repo $(git -C "$SRC/$repo" rev-parse HEAD)"$'\n'
+done
+
+if [ -f "$STAMP" ] && [ "$(cat "$STAMP")" = "$commits" ] && [ "${1:-}" != "--force" ]; then
+	echo "Fauxdacious is up to date."
+	exit 0
+fi
+
+# gettext 0.23+ keeps AM_GNU_GETTEXT and AM_ICONV here, off aclocal's default path.
+export ACLOCAL_PATH=/usr/share/gettext/m4${ACLOCAL_PATH:+:$ACLOCAL_PATH}
+
+stage=$(mktemp -d /var/tmp/fauxdacious-stage.XXXXXX)
+trap 'rm -rf "$stage"' EXIT
+jobs=$(nproc)
+
+cd "$SRC/sndio"
+./configure --prefix="$PREFIX" >/dev/null
+make -s -j"$jobs"
+make -s install DESTDIR="$stage"
+
+cd "$SRC/fauxdacious"
+./autogen.sh >/dev/null
+# GTK 3 is the default interface; --enable-qt adds the Qt 6 one (fauxdacious -Q).
+./configure -q --prefix="$PREFIX" --enable-qt --enable-dbus
+make -s -j"$jobs"
+make -s install DESTDIR="$stage"
+
+# The plugins build against the core just staged, not against an installed copy.
+cd "$SRC/fauxdacious-plugins"
+./autogen.sh >/dev/null
+# Force every plugin switch on, read from configure itself so a plugin added upstream
+# is enabled too. Forced on, a missing dependency stops the build instead of silently
+# dropping the plugin. Left out: macOS-only plugins, the GTK 2 / Qt 5 toolkit
+# alternatives, and autotools' own switches.
+skip='coreaudio|mac_media_keys|mac-media-keys|gtk2|qt5|silent-rules|dependency-tracking|maintainer-mode|option-checking|nls|rpath|largefile|year2038|shared|static|fast-install|libtool-lock|valgrind'
+plugins=$(./configure --help | grep -o -E -- '--(enable|disable)-[a-z0-9_-]+' | sed -E 's/--(enable|disable)-//' |
+	grep -v -x -E "$skip" | sort -u)
+echo "Enabling plugins: $(echo $plugins)"
+# Point the staged core's and sndio's pkg-config files at the staging folder, but keep
+# plugin_dir and data_dir at their real /opt paths, where make install puts the plugins.
+pc=$stage/pkgconfig
+mkdir -p "$pc"
+for f in "$stage$PREFIX"/lib/pkgconfig/*.pc; do
+	name=$(basename "$f" .pc)
+	sed "s#^prefix=.*#prefix=$stage$PREFIX#" "$f" >"$pc/$name.pc"
+	for var in plugin_dir data_dir; do
+		real=$(PKG_CONFIG_PATH="$stage$PREFIX/lib/pkgconfig" pkg-config --variable="$var" "$name")
+		[ -n "$real" ] && sed -i "s#^$var=.*#$var=${real#"$stage"}#" "$pc/$name.pc"
+	done
+done
+PKG_CONFIG_PATH="$pc" LDFLAGS="-Wl,-rpath-link,$stage$PREFIX/lib" ./configure --prefix="$PREFIX" --with-ffmpeg=ffmpeg $(printf -- '--enable-%s ' $plugins) >"$stage/configure-plugins.log" ||
+	{ tail -20 "$stage/configure-plugins.log" >&2; exit 1; }
+sed -n '/Input Plugins/,$p' "$stage/configure-plugins.log"
+make -s -j"$jobs"
+make -s install DESTDIR="$stage"
+
+printf '%s' "$commits" >"$stage$PREFIX/.source-commits"
+cp "$stage/configure-plugins.log" "$stage$PREFIX/.configure-plugins.log"
+
+rm -rf "$PREFIX.old"
+[ -d "$PREFIX" ] && mv "$PREFIX" "$PREFIX.old"
+mv "$stage$PREFIX" "$PREFIX"
+rm -rf "$PREFIX.old"
+ldconfig
+echo "Fauxdacious updated: $(tr '\n' ' ' <"$STAMP")"

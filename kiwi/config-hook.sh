@@ -1,0 +1,57 @@
+#======================================
+# SerrebiOS: Linda, Wine, Fauxdacious, the serrebi apps, automatic updates
+#--------------------------------------
+if [[ "$kiwi_profiles" == *"MATE"* ]]; then
+	set -euo pipefail
+	# Linda: import the closure build.sh made with Nix, root it, put it on PATH.
+	nix-store --import </var/tmp/linda.closure >/dev/null
+	ln -sfn "$(cat /var/tmp/linda.path)" /nix/var/nix/gcroots/linda
+	rm -f /var/tmp/linda.closure /var/tmp/linda.path
+	ln -sfn /nix/var/nix/gcroots/linda/bin/linda /usr/local/bin/linda
+	# Keep build inputs of live roots, so a daily Linda update only compiles what changed.
+	printf 'keep-outputs = true\nkeep-derivations = true\n' >>/etc/nix/nix.conf
+	# systemd must be able to create the Nix socket under /nix with SELinux enforcing.
+	semanage fcontext -a -t var_lib_t '/nix(/var(/nix)?)?'
+	semanage fcontext -a -t var_run_t '/nix/var/nix/daemon-socket(/.*)?'
+	mkdir -p /nix/var/nix/daemon-socket
+
+	bash /var/tmp/serrebios-branding.sh
+	rm -f /var/tmp/serrebios-branding.sh
+	useradd --system --no-create-home --shell /usr/sbin/nologin reader-build
+	/usr/local/bin/source-app-update fenrir
+	/usr/local/bin/source-app-update fastroute
+	ln -sfn /opt/fenrir/fenrir /usr/local/bin/fenrir
+	fenrir --check-config
+	ln -sfn /opt/fastroute/FastRoute /usr/local/bin/fastroute
+	ln -sfn /opt/fastroute/frplay /usr/local/bin/frplay
+	/usr/local/bin/fauxdacious-update
+	/usr/local/bin/serrebi-apps-update
+	ln -sfn /opt/reloq-c/sd_reloq /usr/lib64/speech-dispatcher-modules/sd_reloq
+	install -m644 /opt/reloq-c/reloq.conf /etc/speech-dispatcher/modules/reloq.conf
+	ln -sfn /opt/reloq-c /usr/local/share/reloq-c
+	mkdir -p /etc/skel/.config/linda/addons
+	ln -sfn /opt/reloq-c/reloqC /etc/skel/.config/linda/addons/reloqC
+	/usr/local/bin/openevv-update
+	git clone -q --depth 1 https://git.stormux.org/storm/audiogame-manager /opt/audiogame-manager
+	ln -sfn /opt/fauxdacious/bin/fauxdacious /usr/local/bin/fauxdacious
+	ln -sfn /opt/fauxdacious/share/applications/fauxdacious.desktop /usr/local/share/applications/fauxdacious.desktop
+
+	# NVIDIA's driver, built now for the image's kernel (akmods would only build it at boot,
+	# into a live image that cannot keep it). Later kernels get theirs from akmods.service.
+	kv=$(rpm -q --qf '%{VERSION}-%{RELEASE}.%{ARCH}\n' kernel-core | sort -V | tail -1)
+	akmods --force --kernels "$kv"
+	[ -n "$(find "/usr/lib/modules/$kv" -name 'nvidia.ko*')" ] || { echo "nvidia module not built for $kv" >&2; exit 1; }
+	# The NVIDIA package blacklists nouveau on the kernel command line (for kernels installed
+	# later), which would stop gpu-fallback-nouveau from loading it; the modprobe.d blacklist
+	# in the overlay does the same job and still lets the fallback in.
+	for f in /etc/kernel/cmdline /etc/default/grub; do
+		[ -f "$f" ] && sed -i -E 's/ ?(rd\.driver\.blacklist|modprobe\.blacklist)=[^ "]*//g' "$f"
+	done
+	if grep -s -E 'blacklist=[^ ]*nouveau' /etc/kernel/cmdline /etc/default/grub; then exit 1; fi
+
+	systemctl enable nix-daemon.socket dnf5-automatic.timer linda-update.timer \
+		source-app-update@fenrir.timer source-app-update@fastroute.timer \
+		fauxdacious-update.timer openevv-update.timer serrebi-apps-update.timer gpu-fallback-nouveau.service \
+		akmods.service
+	set +euo pipefail
+fi

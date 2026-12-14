@@ -1,0 +1,69 @@
+#!/usr/bin/python3
+"""Install the OpenEVV (Eloquence) SAPI 5 voices into a Wine prefix: openevv-wine-setup PREFIX
+
+Wine's own SAPI lists only voices under Voices\\Tokens and ignores OpenEVV's TokenEnums
+enumerator, so each voice is written there, in the 64-bit and the 32-bit registry views.
+The enumerator is removed, or Microsoft's SAPI (audiogame-manager installs it) would list
+every voice twice. Runs again only after openevv-update fetched a newer installer.
+"""
+
+import configparser
+import hashlib
+import os
+import pathlib
+import subprocess
+import sys
+
+SETUP = pathlib.Path("/usr/local/share/openevv/OpenEVV-SAPI5-Setup.exe")
+ENGINE = "{F3CC6AB4-C4C4-4EC6-AA1F-1A114367AE91}"
+# As registry text. Wine's SAPI reads the default voice from HKLM's DefaultDefaultTokenId,
+# Microsoft's from HKCU's DefaultTokenId.
+DEFAULT = r"HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Speech\\Voices\\Tokens\\OpenEVV-enus-1"
+
+
+def reg_file(languages: pathlib.Path) -> str:
+    """Every installed voice as registry text, with the values OpenEVV's voice_token.cpp gives it."""
+    out = ["Windows Registry Editor Version 5.00", ""]
+    for view in ("SOFTWARE", r"SOFTWARE\Wow6432Node"):
+        key = rf"HKEY_LOCAL_MACHINE\{view}\Microsoft\Speech\Voices"
+        out += [rf"[-{key}\TokenEnums\OpenEVV]", "",
+                f"[{key}]", f'"DefaultDefaultTokenId"="{DEFAULT}"', ""]
+        for ini in sorted(languages.glob("*/language.ini")):
+            cfg = configparser.ConfigParser(interpolation=None)
+            cfg.read_string(ini.read_text(encoding="utf-8-sig"))
+            lang = cfg["Language"]
+            for n in range(1, 9):
+                voice = cfg[f"Voice{n}"]
+                name = f"OpenEVV {lang['Name']} {voice['Name']}"
+                token = rf"{key}\Tokens\OpenEVV-{lang['Tag']}-{n}"
+                out += [f"[{token}]", f'@="{name}"', f'"CLSID"="{ENGINE}"', "",
+                        rf"[{token}\Attributes]", f'"Name"="{name}"', '"Vendor"="OpenEVV"',
+                        f'"Language"="{lang["LCID"]}"', f'"Gender"="{voice["Gender"]}"',
+                        f'"Age"="{voice["Age"]}"', f'"OpenEvvLanguage"="{lang["Tag"]}"',
+                        f'"OpenEvvPreset"="{n}"', ""]
+    return "\r\n".join(out)
+
+
+def main() -> None:
+    prefix = pathlib.Path(sys.argv[1]).absolute()
+    build = hashlib.sha256(SETUP.read_bytes()).hexdigest()
+    stamp = prefix / ".openevv-setup"
+    if stamp.exists() and stamp.read_text() == build:
+        return
+    env = {**os.environ, "WINEPREFIX": str(prefix), "WINEDEBUG": "-all"}
+    subprocess.run(["wine", str(SETUP), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/TYPE=openevv"],
+                   env=env, check=True)
+    text = reg_file(prefix / "drive_c/Program Files/OpenEVV SAPI5/languages")
+    if "OpenEvvPreset" not in text:
+        sys.exit("OpenEVV installed no voices")
+    if not stamp.exists():  # the first time only: a later choice of voice is the user's
+        text += f'\r\n[HKEY_CURRENT_USER\\Software\\Microsoft\\Speech\\Voices]\r\n"DefaultTokenId"="{DEFAULT}"\r\n'
+    reg = prefix / "drive_c/windows/temp/openevv-voices.reg"
+    reg.write_bytes(b"\xff\xfe" + text.encode("utf-16-le"))
+    subprocess.run(["wine", "regedit", "/S", r"C:\windows\temp\openevv-voices.reg"], env=env, check=True)
+    reg.unlink()
+    stamp.write_text(build)
+
+
+if __name__ == "__main__":
+    main()

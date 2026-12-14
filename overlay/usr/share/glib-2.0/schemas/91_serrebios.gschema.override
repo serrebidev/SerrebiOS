@@ -1,0 +1,12 @@
+[org.mate.panel.menubar]
+icon-name='serrebios'
+
+[org.mate.background]
+picture-filename='/usr/share/backgrounds/serrebios.png'
+
+[org.mate.screensaver]
+picture-filename='/usr/share/backgrounds/serrebios.png'
+
+[x.dm.slick-greeter]
+logo='/usr/share/pixmaps/serrebios.png'
+background='/usr/share/backgrounds/serrebios.png'

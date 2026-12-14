@@ -1,0 +1,117 @@
+# Added to Fedora's MATE live spin, one per line.
+rpmfusion-free-release
+rpmfusion-nonfree-release
+nix
+dnf5-plugin-automatic
+minisign
+python3
+git
+firefox
+brave-browser
+# TeamTalk's Linux client
+qt6-qtbase-gui
+qt6-qtmultimedia
+qt6-qtspeech
+qt6-qtspeech-speechd
+libXScrnSaver
+vlc
+vlc-plugins-freeworld
+ffmpeg
+gstreamer1-plugins-base
+gstreamer1-plugins-good
+gstreamer1-plugins-ugly
+gstreamer1-plugins-bad-freeworld
+gstreamer1-plugin-libav
+nodejs
+wine
+# audiogame-manager (its wine/install-dependencies-fedora.sh and .includes/checkup.sh), and
+# what its speech bridge for Arcadelux and Tekken 3 is built with.
+winetricks
+yad
+dialog
+sox
+w3m
+xclip
+xdotool
+translate-shell
+cabextract
+7zip
+unzip
+xz
+gawk
+sqlite
+perl-interpreter
+dos2unix
+curl
+cmake
+wine-devel
+# OpenEVV's Speech Dispatcher module (openevv-update)
+speech-dispatcher-devel
+speech-dispatcher-utils
+brltty
+orca
+# Fenrir console reader and its X11 terminal mode
+libevdev
+libvterm
+xterm
+# Daily source builds for Fenrir and FastRoute
+golang
+libevdev-devel
+libvterm-devel
+ninja-build
+policycoreutils-python-utils
+at-spi2-core
+# NTFS: ntfs-3g (udisks tries it first, then the kernel ntfs3 driver) and ntfsfix
+ntfs-3g
+ntfsprogs
+# Every firmware package (sound cards, GPUs, Wi-Fi, TV cards...) Fedora ships for x86 PCs.
+linux-firmware
+linux-firmware-vendor
+alsa-firmware
+alsa-tools-firmware
+alsa-sof-firmware
+atmel-firmware
+dvb-firmware
+liquidio-firmware
+mediatek-firmware
+midisport-firmware
+mlxsw_spectrum-firmware
+mrvlprestera-firmware
+netronome-firmware
+qcom-firmware
+qed-firmware
+r5u87x-firmware
+# Sound: every PipeWire/ALSA piece a desktop can use, plus mixers and tools.
+pipewire-alsa
+pipewire-pulseaudio
+pipewire-jack-audio-connection-kit
+pipewire-config-upmix
+pipewire-v4l2
+alsa-plugins-pulseaudio
+alsa-plugins-samplerate
+alsa-utils
+alsa-tools
+alsa-ucm
+pulseaudio-utils
+pavucontrol
+# NVIDIA's own driver (built into the image by config-hook.sh). Under Secure Boot it
+# cannot load, and nouveau takes over (gpu-fallback-nouveau).
+akmod-nvidia
+xorg-x11-drv-nvidia
+xorg-x11-drv-nvidia-libs
+xorg-x11-drv-nvidia-cuda
+xorg-x11-drv-nvidia-power
+nvidia-settings
+nvidia-modprobe
+nvidia-persistenced
+libva-nvidia-driver
+# Video decoding and Vulkan with RPM Fusion's full codecs.
+mesa-va-drivers-freeworld
+mesa-vulkan-drivers-freeworld
+libva-utils
+vulkan-tools
+pciutils
+usbutils
+
+ImageMagick
+google-noto-sans-fonts

@@ -1,0 +1,11 @@
+[Unit]
+Description=Update the Linda screen reader from upstream
+Wants=network-online.target
+After=network-online.target nix-daemon.socket
+ConditionKernelCommandLine=!rd.live.image
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/linda-update
+Nice=19
+IOSchedulingClass=idle

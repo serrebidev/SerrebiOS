@@ -1,0 +1,9 @@
+[Unit]
+Description=Sound and graphics report three minutes into a live boot
+ConditionKernelCommandLine=rd.live.image
+
+[Timer]
+OnBootSec=3min
+
+[Install]
+WantedBy=timers.target

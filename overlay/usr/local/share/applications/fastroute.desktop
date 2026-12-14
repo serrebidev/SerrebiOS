@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=FastRoute
+Comment=Route, process and record audio between applications and devices
+Exec=/usr/local/bin/fastroute
+Path=/opt/fastroute
+Icon=/opt/fastroute/fastroute.png
+Terminal=false
+Categories=AudioVideo;Audio;Mixer;

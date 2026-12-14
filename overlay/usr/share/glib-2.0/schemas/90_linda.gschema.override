@@ -1,0 +1,17 @@
+[org.mate.interface]
+accessibility=true
+
+# Leave Ctrl+Alt+Arrow to Linda for table navigation.
+[org.mate.Marco.global-keybindings]
+switch-to-workspace-left='<Control><Super>Left'
+switch-to-workspace-right='<Control><Super>Right'
+switch-to-workspace-up='<Control><Super>Up'
+switch-to-workspace-down='<Control><Super>Down'
+
+[org.gnome.desktop.interface]
+toolkit-accessibility=true
+
+# The login screen speaks: slick-greeter starts Orca when this is on. It reads this
+# key from GSettings only, not from /etc/lightdm/slick-greeter.conf.
+[x.dm.slick-greeter]
+screen-reader=true

@@ -1,0 +1,11 @@
+[Unit]
+Description=Check the serrebi apps for updates every hour
+
+[Timer]
+# Hourly, because a running app is skipped and waits for the next check.
+OnCalendar=hourly
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

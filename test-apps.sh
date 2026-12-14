@@ -1,0 +1,16 @@
+#!/bin/sh
+# Run serrebi-apps-update twice in a plain Fedora 45 container: a fresh install, then a no-op.
+set -eu
+HERE=$(cd "$(dirname "$0")" && pwd)
+docker run --rm -v "$HERE:/proj:ro" fedora:45 bash -c '
+set -euo pipefail
+dnf -q -y install minisign python3 >/dev/null
+install -m755 /proj/overlay/usr/local/bin/{serrebi-apps-update,teamtalk} /usr/local/bin/
+serrebi-apps-update
+echo "--- second run"
+serrebi-apps-update
+ls -la /usr/local/bin /usr/local/share/applications
+cat /usr/local/share/applications/blindrss.desktop
+for l in /usr/local/bin/*; do test -x "$(readlink -f "$l")" && echo "ok $l"; done
+du -sh /opt/*
+'

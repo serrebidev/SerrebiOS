@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Fenrir Terminal
+Comment=Open a terminal with the Fenrir screen reader
+Exec=xterm -T Fenrir -e /usr/local/bin/fenrir -x
+Terminal=false
+Categories=System;TerminalEmulator;Accessibility;

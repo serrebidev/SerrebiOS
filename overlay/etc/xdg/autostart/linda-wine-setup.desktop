@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Linda Wine setup
+Comment=Prepare the default Wine prefix for Linda
+Exec=/usr/local/bin/linda-wine-setup
+OnlyShowIn=MATE;
+NoDisplay=true
+X-MATE-Autostart-Phase=Application

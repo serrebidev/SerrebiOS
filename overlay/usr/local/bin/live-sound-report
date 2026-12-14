@@ -1,0 +1,46 @@
+#!/bin/sh
+# Live boot on the owner's PC (ASUS ROG Strix GL10CS) only: write what the sound and
+# graphics stack found to a text file on the first writable NTFS drive, so it can be
+# read from Windows afterwards. Nothing else on the drive is touched.
+grep -q GL10CS /sys/class/dmi/id/product_name 2>/dev/null || exit 0
+NAME=SerrebiOS-live-report-$(date +%Y%m%d-%H%M%S).txt
+OUT=/run/$NAME
+U="runuser -u liveuser -- env XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus"
+section() { printf '\n===== %s\n' "$*"; sh -c "$*" 2>&1; }
+{
+	section uname -a
+	section cat /proc/cmdline
+	section 'mokutil --sb-state'
+	section 'lspci -nnk | grep -A3 -E "VGA|3D|Audio"'
+	section 'lsmod | grep -E "snd|nouveau|nvidia|i915"'
+	section cat /proc/asound/cards
+	section 'cat /sys/class/sound/hwC*D*/hints'
+	section aplay -l
+	section 'for c in /proc/asound/card*/codec#*; do echo "--- $c"; cat "$c"; done'
+	section 'for n in $(sed -n "s/^ *\([0-9]*\) .*/\1/p" /proc/asound/cards); do echo "--- card $n"; amixer -c $n scontents; done'
+	section "$U wpctl status"
+	section "$U pactl list sinks"
+	section "$U pactl info"
+	section "$U systemctl --user status pipewire wireplumber pipewire-pulse --no-pager"
+	section 'pgrep -a -f "linda|orca|speech-dispatcher"'
+	section 'tail -80 /home/liveuser/.local/state/linda/nvda.log'
+	section 'journalctl -b --no-pager | grep -i -E "snd|hda|alsa|pipewire|wireplumber|nouveau|nvidia|drm|firmware" | tail -300'
+	section 'journalctl -b -p warning --no-pager | tail -150'
+	section 'systemctl --failed --no-pager'
+	section 'grep -E "\((EE|WW)\)" /var/log/Xorg.0.log'
+} >"$OUT"
+for dev in $(lsblk -rno PATH,FSTYPE | awk '$2 == "ntfs" { print $1 }'); do
+	dir=$(findmnt -rno TARGET -S "$dev" | head -1)
+	if [ -z "$dir" ]; then
+		# Mount it ourselves only when nothing else has it mounted.
+		dir=/run/live-sound-report-mnt
+		mkdir -p "$dir"
+		mount -t ntfs3 -o rw "$dev" "$dir" 2>/dev/null || continue
+		cp "$OUT" "$dir/$NAME" && ok=1
+		umount "$dir"
+	else
+		cp "$OUT" "$dir/$NAME" && ok=1
+	fi
+	[ -n "${ok:-}" ] && { echo "report written to $dev as $NAME"; exit 0; }
+done
+echo "no writable NTFS drive found; report left in $OUT"

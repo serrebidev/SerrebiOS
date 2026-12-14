@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Linda
+Comment=Linda screen reader
+Exec=/usr/local/bin/linda
+OnlyShowIn=MATE;
+X-MATE-Autostart-Phase=Application

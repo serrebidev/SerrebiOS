@@ -1,0 +1,16 @@
+# The image's first boot (and an installed system's) runs "systemctl preset-all",
+# which disables every unit without a preset: keep the update timers and Nix on.
+enable nix-daemon.socket
+enable dnf5-automatic.timer
+enable linda-update.timer
+enable fauxdacious-update.timer
+enable openevv-update.timer
+enable serrebi-apps-update.timer
+enable source-app-update@.timer fenrir fastroute
+enable gpu-fallback-nouveau.service
+disable live-sound-report.timer
+enable akmods.service
+enable nvidia-hibernate.service
+enable nvidia-resume.service
+enable nvidia-suspend.service
+enable nvidia-suspend-then-hibernate.service

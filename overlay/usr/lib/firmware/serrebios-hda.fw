@@ -1,0 +1,27 @@
+[codec]
+0x10ec0887 0x10432180 0
+
+[hint]
+jack_detect = no
+auto_mute = no
+
+[codec]
+0x10ec0887 0x10432180 1
+
+[hint]
+jack_detect = no
+auto_mute = no
+
+[codec]
+0x10ec0887 0x10432180 2
+
+[hint]
+jack_detect = no
+auto_mute = no
+
+[codec]
+0x10ec0887 0x10432180 3
+
+[hint]
+jack_detect = no
+auto_mute = no

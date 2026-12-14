@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Audiogame Manager
+Comment=Install and play Windows audio games
+Exec=mate-terminal -t "Audiogame Manager" -e "audiogame-manager -u"
+Terminal=false
+Categories=Game;

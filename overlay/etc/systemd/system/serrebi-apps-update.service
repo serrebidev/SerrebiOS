@@ -1,0 +1,10 @@
+[Unit]
+Description=Update ReLoq C, TeamTalk, FastPlay, FastSMRW, FastEdit, BlindFB, BlindPilot, BlindRSS, blindDL, Accessible IPTV Client and SerrebiTorrent
+Wants=network-online.target
+After=network-online.target
+ConditionKernelCommandLine=!rd.live.image
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/serrebi-apps-update
+Nice=10

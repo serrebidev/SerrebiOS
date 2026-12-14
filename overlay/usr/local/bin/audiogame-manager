@@ -1,0 +1,31 @@
+#!/bin/bash
+# audiogame-manager, run from a copy in the user's home: it keeps its log beside its
+# script and updates itself with git, which a root-owned copy would not allow.
+set -eu
+data=${XDG_DATA_HOME:-$HOME/.local/share}
+app=$data/audiogame-manager-app
+prefix=$HOME/.local/wine64
+
+# Its Wine prefix takes about 2 GB, which the live session's RAM overlay may not have.
+if [ ! -d "$prefix" ] && [ "$(df --output=avail -BG "$HOME" | tail -1 | tr -dc 0-9)" -lt 4 ]; then
+	text="Audiogame Manager needs 4 GB of free space. In the live session, install SerrebiOS first."
+	echo "$text" >&2
+	[ -z "${DISPLAY:-}" ] || yad --title="Audiogame Manager" --text="$text" --button=OK:0 || true
+	exit 1
+fi
+
+if [ ! -d "$app/.git" ]; then
+	mkdir -p "$data"
+	rm -rf "$app.new"
+	cp -r /opt/audiogame-manager "$app.new"
+	mv "$app.new" "$app"
+fi
+cd "$app"
+timeout 30 git pull -q --ff-only || echo "Audiogame Manager could not be updated; starting the copy at hand." >&2
+
+# agmNoLaunch: build the Wine prefix if there is none, and stop there.
+agmNoLaunch=true ./audiogame-manager.sh
+openevv-wine-setup "$prefix" || echo "OpenEVV could not be installed; other voices still work." >&2
+# Games that speak through NVDA's interface go to Speech Dispatcher: use OpenEVV there too.
+export NVDA2SPEECHD_MODULE=${NVDA2SPEECHD_MODULE:-openevv}
+exec ./audiogame-manager.sh "$@"

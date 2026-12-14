@@ -1,0 +1,11 @@
+[Unit]
+Description=Update Fauxdacious and its plugins from upstream
+Wants=network-online.target
+After=network-online.target
+ConditionKernelCommandLine=!rd.live.image
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/fauxdacious-update
+Nice=19
+IOSchedulingClass=idle

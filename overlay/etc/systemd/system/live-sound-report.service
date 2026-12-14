@@ -1,0 +1,7 @@
+[Unit]
+Description=Write a sound and graphics report to an NTFS drive (owner's PC, live boot)
+ConditionKernelCommandLine=rd.live.image
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/live-sound-report
