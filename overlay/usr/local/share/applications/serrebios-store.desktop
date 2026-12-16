@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=App Store
+Comment=Search for software and install packages
+Exec=/usr/local/bin/serrebios-store
+Icon=system-software-install
+Categories=System;PackageManager;
+Keywords=Apps;Software;Packages;Install;

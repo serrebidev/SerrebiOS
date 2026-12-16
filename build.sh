@@ -62,7 +62,8 @@ pkgs() { sed 's/\r$//' "$@" | grep -v -E '^(#|$)' | sed 's#.*#\t\t<package name=
 	for p in compiz compiz-manager compiz-plugins-experimental compiz-plugins-extra compiz-plugins-main \
 		emerald emerald-themes fusion-icon ccsm simple-ccsm compizconfig-python libcompizconfig compiz-bcop \
 		mate-backgrounds f38-backgrounds-base f38-backgrounds-mate f38-backgrounds-extras-base \
-		f38-backgrounds-extras-mate caja-wallpaper transmission-gtk transmission-common parole; do
+		f38-backgrounds-extras-mate caja-wallpaper transmission-gtk transmission-common parole \
+		dnfdragora dnfdragora-updater; do
 		printf '\t\t<ignore name="%s"/>\n' "$p"
 	done
 	echo '	</packages>'

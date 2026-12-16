@@ -1,0 +1,202 @@
+#!/usr/bin/python3
+"""Keyboard-first package search and updates for MATE."""
+import re
+import subprocess
+import sys
+import threading
+from pathlib import Path
+
+import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import GLib, Gtk
+
+
+def output(command):
+    result = subprocess.run(command, capture_output=True, text=True, errors="replace", timeout=180)
+    if result.returncode:
+        raise RuntimeError(result.stderr.strip() or f"{command[0]} could not read the repositories.")
+    return result.stdout.splitlines()
+
+
+def flatpaks(term):
+    command = ["flatpak", "remote-ls", "--user", "--columns=ref,name,description"]
+    if term is None:
+        command.append("--updates")
+    else:
+        output(["flatpak", "remote-add", "--user", "--if-not-exists", "flathub",
+                "https://dl.flathub.org/repo/flathub.flatpakrepo"])
+        command.extend(["--app", "flathub"])
+    rows = []
+    for line in output(command):
+        ref, *details = line.split("\t")
+        if not re.fullmatch(r"(app|runtime)/[\w.-]+/[\w-]+/[\w.-]+", ref):
+            raise ValueError("Unexpected Flatpak reference.")
+        _, app, _, branch = ref.split("/")
+        if term is None or term in line.casefold():
+            rows.append((ref, ", ".join(filter(None, [*details, app, branch]))))
+    return sorted(rows, key=lambda row: (not row[1].casefold().startswith(term or ""), row[1]))
+
+
+def packages(term):
+    updates = term is None
+    command = ["dnf5", "-q", "--refresh", "repoquery", "--latest-limit=1",
+               "--queryformat=%{name}.%{arch}|%{evr}|%{summary}\\n"]
+    command.append("--upgrades" if updates else "--arch=x86_64,noarch")
+    rows = {}
+    for line in output(command):
+        name, version, summary = line.split("|", 2)
+        if not re.fullmatch(r"[a-zA-Z0-9_+][a-zA-Z0-9._+-]*", name):
+            continue
+        if updates or term in name.casefold() or term in summary.casefold():
+            rows[name] = f"{name}, {version}, {summary}"
+    if updates:
+        return sorted(rows.items())
+    def rank(row):
+        name = row[0].rsplit(".", 1)[0].casefold()
+        return name != term, not name.startswith(term), term not in name, name
+
+    return sorted(rows.items(), key=rank)[:101]
+
+
+def message(text, detail=""):
+    dialog = Gtk.MessageDialog(transient_for=window, modal=True, text=text,
+                               buttons=Gtk.ButtonsType.OK)
+    if detail:
+        dialog.format_secondary_text(detail)
+    dialog.run()
+    dialog.destroy()
+
+
+def load(term, use_flatpak):
+    try:
+        rows = flatpaks(term) if use_flatpak else packages(term)
+    except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as error:
+        GLib.idle_add(finish, term, [], str(error))
+    else:
+        GLib.idle_add(finish, term, rows, "")
+
+
+def start(term):
+    if term == "":
+        message("Enter a package name or keyword.")
+        entry.grab_focus()
+        return
+    controls.set_sensitive(False)
+    action.set_sensitive(False)
+    model.clear()
+    status.set_text("Checking for updates…" if term is None else "Searching repositories…")
+    status.grab_focus()
+    threading.Thread(target=load, args=(term, flatpak.get_active()), daemon=True).start()
+
+
+def switch_source(button):
+    model.clear()
+    action.set_sensitive(False)
+    status.set_text("Search adds Flathub for your account. Alt+C checks your Flatpaks."
+                    if button.get_active() else "Search system packages or press Alt+C to check for updates.")
+
+
+def finish(term, rows, error):
+    global updates
+    controls.set_sensitive(True)
+    updates = term is None
+    if error or not rows:
+        text = "Check failed. Try again." if error else (
+            "No package updates available." if updates else "No matches. Try another keyword.")
+        status.set_text(text)
+        message(text, error[-500:])
+        (check if updates else entry).grab_focus()
+        return
+    if updates:
+        count = "1 update" if len(rows) == 1 else f"{len(rows)} updates"
+    elif len(rows) > 100:
+        count = "First 100 matches. Refine your search"
+    else:
+        count = "1 match" if len(rows) == 1 else f"{len(rows)} matches"
+    count += " for Flatpak" if flatpak.get_active() else " for system packages"
+    status.set_text(count)
+    view.get_accessible().set_name(count)
+    update_label = "_Update all user Flatpaks" if flatpak.get_active() else "_Update all system packages"
+    action.set_label(update_label if updates else "_Install selected")
+    for row in rows if updates else rows[:100]:
+        model.append(row)
+    action.set_sensitive(True)
+    view.set_cursor(0)
+    view.grab_focus()
+
+
+def review(*args):
+    if not action.get_sensitive():
+        return
+    if any(arg.split("=")[0] == "rd.live.image" for arg in Path("/proc/cmdline").read_text().split()):
+        message("Live session. Install SerrebiOS and restart before changing packages.")
+        return
+    _, selected = view.get_selection().get_selected()
+    if selected is None:
+        return
+    if flatpak.get_active():
+        transaction = ["flatpak", "--user", "update"] if updates else [
+            "flatpak", "--user", "install", "flathub", model[selected][0]]
+    else:
+        transaction = ["sudo", "/usr/bin/dnf5"]
+        transaction.extend(["upgrade"] if updates else ["install", model[selected][0]])
+    # Pass package names as arguments and keep the package manager's confirmation prompt.
+    try:
+        subprocess.Popen(["mate-terminal", "-x", "/bin/sh", "-c", """
+            echo 'Enter your password if asked. Review the changes before confirming.'
+            if "$@"; then
+                echo 'Finished. Check again to refresh the list.'
+            else
+                echo 'Cancelled or failed. Review the messages above.'
+            fi
+            echo 'Press Enter to close.'
+            read -r answer
+        """, "serrebios-store", *transaction])
+    except OSError as error:
+        message("Could not open MATE Terminal.", str(error))
+
+
+window = Gtk.Window(title="App Store")
+window.set_default_size(720, 420)
+window.set_border_width(12)
+window.connect("destroy", Gtk.main_quit)
+box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+window.add(box)
+controls = Gtk.Box(spacing=8)
+box.pack_start(controls, False, False, 0)
+entry = Gtk.Entry()
+label = Gtk.Label.new_with_mnemonic("_Find software")
+label.set_mnemonic_widget(entry)
+controls.add(label)
+controls.pack_start(entry, True, True, 0)
+search = Gtk.Button.new_with_mnemonic("_Search")
+search.connect("clicked", lambda _: start(entry.get_text().strip().casefold()))
+entry.connect("activate", lambda _: search.clicked())
+controls.add(search)
+flatpak = Gtk.CheckButton.new_with_mnemonic("Flat_pak (Flathub)")
+flatpak.connect("toggled", switch_source)
+controls.add(flatpak)
+check = Gtk.Button.new_with_mnemonic("_Check for updates")
+check.connect("clicked", lambda _: start(None))
+controls.add(check)
+status = Gtk.Label(label="Enter a keyword or press Alt+C to check for updates.")
+status.set_selectable(True)
+box.add(status)
+model = Gtk.ListStore(str, str)
+view = Gtk.TreeView(model=model)
+view.append_column(Gtk.TreeViewColumn("Package details", Gtk.CellRendererText(), text=1))
+view.get_accessible().set_name("Packages")
+view.connect("row-activated", review)
+scroll = Gtk.ScrolledWindow()
+scroll.add(view)
+box.pack_start(scroll, True, True, 0)
+action = Gtk.Button.new_with_mnemonic("_Install selected")
+action.set_sensitive(False)
+action.connect("clicked", review)
+box.add(action)
+box.add(Gtk.Label(label="Use arrows to browse. Enter reviews changes in MATE Terminal. Alt+F4 closes the store."))
+window.show_all()
+entry.grab_focus()
+if "--updates" in sys.argv:
+    start(None)
+Gtk.main()

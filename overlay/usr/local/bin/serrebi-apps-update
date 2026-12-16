@@ -168,7 +168,11 @@ def latest(app: dict) -> dict:
             {"name": match[2], "browser_download_url": match[0][:-1]},
         ]}
     if app["id"] == "reloq-c":
-        url = "https://api.github.com/repos/hozosch/reloq-c/releases/latest"
+        # Standalone Linux and Linda add-ons can ship in separate releases.
+        releases = json.loads(fetch("https://api.github.com/repos/hozosch/reloq-c/releases"))
+        assets = [asset for release in releases if not release["draft"] and not release["prerelease"]
+                  for asset in release["assets"]]
+        return {"tag_name": "stable releases", "assets": assets}
     elif "github" in app:
         url = f"https://api.github.com/repos/{app['github']}/{app['repo']}/releases/tags/latest"
     else:
@@ -194,6 +198,12 @@ def update(app: dict) -> None:
     tag = asset["digest"] if "github" in app else release["tag_name"]
     if "github" in app and not re.fullmatch(r"sha256:[0-9a-f]{64}", tag or ""):
         raise RuntimeError("missing GitHub SHA-256 digest")
+    if app["id"] == "reloq-c":
+        addon = next((a for a in release["assets"]
+                      if re.fullmatch(r"reloq-c-synth-linux-x64-[\d.]+\.nvda-addon", a["name"])), None)
+        if not addon or not re.fullmatch(r"sha256:[0-9a-f]{64}", addon.get("digest") or ""):
+            raise RuntimeError("missing Linux x64 add-on or SHA-256 digest")
+        tag += " " + addon["digest"]
     if stamp.exists() and stamp.read_text().strip() == tag:
         print(f"{app['name']}: {tag} is current")
         integrate(app)
@@ -218,10 +228,6 @@ def update(app: dict) -> None:
             if not (new / "client/libTeamTalk5.so").is_file() or not (new / "License.txt").is_file():
                 raise RuntimeError("incomplete TeamTalk distribution")
         if app["id"] == "reloq-c":
-            name = asset["name"].replace("-linux-", "-synth-linux-").replace(".tar.gz", ".nvda-addon")
-            addon = next((a for a in release["assets"] if a["name"] == name), None)
-            if not addon:
-                raise RuntimeError(f"missing {name}")
             with zipfile.ZipFile(io.BytesIO(github_download(addon))) as archive_zip:
                 archive_zip.extractall(new / "reloqC")
             for path in ("reloq.conf", "reloqC/manifest.ini", "reloqC/synthDrivers/reloqC/libreloq_eci.so"):

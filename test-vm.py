@@ -48,7 +48,7 @@ subprocess.run(["qemu-io", "-c", f"write -s {WORK}/grub.cfg {at} {size}", f"{WOR
 shutil.copy("/usr/share/OVMF/OVMF_VARS_4M.ms.fd", f"{WORK}/vars.fd")
 
 qemu = subprocess.Popen([
-    "qemu-system-x86_64", "-enable-kvm", "-cpu", "host", "-m", "5120", "-smp", "4", "-machine", "q35,smm=on",
+    "qemu-system-x86_64", "-enable-kvm", "-cpu", "host", "-m", "4096", "-smp", "4", "-machine", "q35,smm=on",
     "-global", "driver=cfi.pflash01,property=secure,value=on", "-global", "ICH9-LPC.disable_s3=1",
     "-drive", "if=pflash,format=raw,unit=0,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.secboot.fd",
     "-drive", f"if=pflash,format=raw,unit=1,file={WORK}/vars.fd",
@@ -154,6 +154,34 @@ heard = loud_bytes() - before
 check("speech reaches the sound card", heard > 1000,
       f"{heard} loud samples\n" + run(f"{U} wpctl status; {U} pactl list sinks short; tail -20 {LOG}", 30))
 run("pkill -u liveuser mate-terminal; sleep 3")  # its focus would keep the installer from being read
+
+# Keep the speech test independent of mirrors and today's available updates.
+settings = run(f"{U} flatpak override --system --show; rpm -q xdg-desktop-portal-gtk at-spi2-core")
+check("Flatpak accessibility for Linda and Orca", all(value in settings for value in (
+    "GTK_A11Y=atspi", "ACCESSIBILITY_ENABLED=1", "QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1",
+    "unset-environment=NO_AT_BRIDGE", "xdg-desktop-portal-gtk-", "at-spi2-core-")), settings)
+store = run("rpm -q dnfdragora dnfdragora-updater; "
+            "grep '^Name=' /usr/local/share/applications/serrebios-{store,updates}.desktop")
+check("App Store and Software Updates replace Dragora", store.count("not installed") == 2
+      and "Name=App Store" in store and "Name=Software Updates" in store, store)
+run("mkdir -p /tmp/store-test; printf '%s\\n' '#!/bin/sh' "
+    "'echo \"apricot.x86_64|1|Fruit browser\"' 'echo \"plum.noarch|2|Fruit editor\"' "
+    ">/tmp/store-test/dnf5; printf '%b\\n' '#!/bin/sh' "
+    "'echo \"app/org.example.Fruit/x86_64/stable\\tFruit reader\"' "
+    ">/tmp/store-test/flatpak; chmod 755 /tmp/store-test/{dnf5,flatpak}; "
+    f"({U} PATH=/tmp/store-test:/usr/local/bin:/usr/bin setsid serrebios-store "
+    ">/tmp/store.log 2>&1 </dev/null &)")
+wait_for(f"{U} xdotool getactivewindow getwindowname", "App Store", 20)
+run(f"{U} xdotool type fruit")
+for key, button in (("Return", "Install selected"), ("alt+c", "Update all")):
+    spoken = run(f"start=$(stat -c%s {LOG}); {U} xdotool key {key} sleep 3 key Down sleep 2 key Tab sleep 2; "
+                 f"tail -c +$((start+1)) {LOG} | grep -i speak | tail -15")
+    check(f"Linda reads packages and {button}", "Fruit editor" in spoken and button in spoken,
+          spoken + run("cat /tmp/store.log"))
+spoken = run(f"start=$(stat -c%s {LOG}); {U} xdotool key alt+p sleep 1 key alt+c sleep 3; "
+             f"tail -c +$((start+1)) {LOG} | grep -i speak | tail -12")
+check("Linda reads Flatpak updates", "Fruit reader" in spoken, spoken + run("cat /tmp/store.log"))
+run(f"{U} xdotool key alt+F4; sleep 1")
 
 # Exercise the actual Marco grabs and Linda's browse-mode commands in a local table.
 desk = run(f"{U} xdotool set_desktop 0 sleep 1 key ctrl+super+Right sleep 1 get_desktop "

@@ -5,6 +5,14 @@ nix
 dnf5-plugin-automatic
 minisign
 python3
+python3-gobject
+gtk3
+flatpak
+flatpak-session-helper
+xdg-desktop-portal-gtk
+at-spi2-core
+mate-terminal
+sudo
 git
 firefox
 brave-browser

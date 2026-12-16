@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Software Updates
+Comment=Check for and install system package updates
+Exec=/usr/local/bin/serrebios-store --updates
+Icon=system-software-update
+Categories=System;PackageManager;
+Keywords=Upgrade;Update;DNF;

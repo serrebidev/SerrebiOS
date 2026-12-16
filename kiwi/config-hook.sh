@@ -16,6 +16,10 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	mkdir -p /nix/var/nix/daemon-socket
 
 	bash /var/tmp/serrebios-branding.sh
+	# Use Flatpak's filtered AT-SPI bus for both readers, including D-Bus activated apps.
+	flatpak override --system --env=ACCESSIBILITY_ENABLED=1 --env=GNOME_ACCESSIBILITY=1 \
+		--env=QT_ACCESSIBILITY=1 --env=QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1 \
+		--env=GTK_A11Y=atspi --unset-env=NO_AT_BRIDGE
 	rm -f /var/tmp/serrebios-branding.sh
 	useradd --system --no-create-home --shell /usr/sbin/nologin reader-build
 	/usr/local/bin/source-app-update fenrir
