@@ -1,0 +1,92 @@
+#!/usr/bin/python3
+"""Search installed desktop entries without interpreting typed text as a command."""
+import gi
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, Gio, GLib, Gtk
+
+
+def search(entry):
+    term = entry.get_text().strip().casefold()
+    results.clear()
+    matches = [(name, app) for name, app in apps if term in name.casefold()]
+    matches.sort(key=lambda row: (not row[0].casefold().startswith(term), row[0].casefold()))
+    for row in matches:
+        results.append(row)
+    if matches:
+        view.set_cursor(0)
+    status.set_text("Enter opens the selected app. Escape closes search." if matches else "No matching apps.")
+
+
+def launch(*args):
+    model, selected = view.get_selection().get_selected()
+    if selected is None:
+        entry.get_display().beep()
+        return
+    name, app = model[selected]
+    try:
+        app.launch([], entry.get_display().get_app_launch_context())
+    except GLib.Error as error:
+        dialog = Gtk.MessageDialog(transient_for=window, modal=True, buttons=Gtk.ButtonsType.OK,
+                                   text=f"Could not open {name}.")
+        dialog.format_secondary_text(error.message)
+        dialog.run()
+        dialog.destroy()
+        entry.grab_focus()
+    else:
+        window.destroy()
+
+
+def key_pressed(window, event):
+    if event.keyval == Gdk.KEY_Escape:
+        window.destroy()
+    elif event.keyval == Gdk.KEY_Down and entry.is_focus() and len(results):
+        view.grab_focus()
+    elif event.keyval == Gdk.KEY_Up and view.is_focus() and view.get_cursor()[0] == Gtk.TreePath.new_first():
+        entry.grab_focus()
+    else:
+        return False
+    return True
+
+
+def activate(application):
+    global window, entry, results, view, status, apps
+    if application.get_active_window():
+        application.get_active_window().present()
+        return
+    window = Gtk.ApplicationWindow(application=application, title="Applications")
+    window.set_default_size(540, 400)
+    window.set_border_width(12)
+    window.connect("key-press-event", key_pressed)
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+    window.add(box)
+    label = Gtk.Label.new_with_mnemonic("_Find an application")
+    entry = Gtk.Entry()
+    label.set_mnemonic_widget(entry)
+    box.add(label)
+    box.add(entry)
+    results = Gtk.ListStore(str, Gio.AppInfo)
+    view = Gtk.TreeView(model=results, enable_search=False)
+    view.append_column(Gtk.TreeViewColumn("Applications", Gtk.CellRendererText(), text=0))
+    view.get_accessible().set_name("Matching applications")
+    scroll = Gtk.ScrolledWindow()
+    scroll.add(view)
+    box.pack_start(scroll, True, True, 0)
+    status = Gtk.Label()
+    box.add(status)
+    apps = [(app.get_display_name(), app) for app in Gio.AppInfo.get_all()
+            if app.should_show() and not app.get_id().startswith("screensavers-")
+            and app.get_id() != "yad-icon-browser.desktop"]
+    entry.connect("changed", search)
+    entry.connect("activate", launch)
+    view.connect("row-activated", launch)
+    search(entry)
+    window.show_all()
+    entry.grab_focus()
+    window.present()
+
+
+application = Gtk.Application(application_id="org.serrebios.Launcher")
+application.connect("activate", activate)
+application.run()

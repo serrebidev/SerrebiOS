@@ -4,11 +4,57 @@ import re
 import subprocess
 import sys
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import gi
 gi.require_version("Gtk", "3.0")
-from gi.repository import GLib, Gtk
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, GLib, Gtk
+
+
+# Match repository IDs exactly so a category never installs a keyword match.
+CATEGORIES = {
+    "Accessibility": (("orca", "brltty", "speech-dispatcher", "espeak-ng", "tesseract"),
+                      ("org.gnome.OCRFeeder", "com.github.johnfactotum.Foliate")),
+    "Audio and video": (("audacity", "vlc", "rhythmbox", "soundconverter"),
+                        ("org.audacityteam.Audacity", "org.videolan.VLC", "org.gnome.Rhythmbox")),
+    "Internet and communication": (("firefox", "evolution", "thunderbird", "pidgin", "transmission-gtk"),
+                                   ("org.mozilla.firefox", "org.mozilla.Thunderbird", "org.gnome.Fractal")),
+    "Office and reading": (("pluma", "libreoffice-writer", "libreoffice-calc", "libreoffice-impress",
+                            "atril", "calibre", "foliate"),
+                           ("org.libreoffice.LibreOffice", "com.calibre_ebook.calibre",
+                            "com.github.johnfactotum.Foliate")),
+    "Cloud storage": (("seadrive-gui", "dropbox", "onedrive"), ("com.dropbox.Client",)),
+    "Books and audiobooks": (("calibre", "foliate", "fbreader", "cozy"),
+                             ("com.calibre_ebook.calibre", "com.github.johnfactotum.Foliate",
+                              "com.github.geigi.cozy")),
+    "Email and calendars": (("evolution", "thunderbird", "geary", "gnome-calendar"),
+                            ("org.gnome.Evolution", "org.mozilla.Thunderbird", "org.gnome.Calendar")),
+    "Music and podcasts": (("rhythmbox", "gpodder", "lollypop", "strawberry"),
+                           ("org.gpodder.gpodder", "org.gnome.Podcasts", "org.strawberrymusicplayer.strawberry")),
+    "Recording and editing": (("audacity", "ardour", "obs-studio", "kdenlive"),
+                              ("org.audacityteam.Audacity", "com.obsproject.Studio", "org.kde.kdenlive")),
+    "Chat and calls": (("pidgin", "mumble", "telegram-desktop", "hexchat"),
+                       ("org.mumble_voip.Mumble", "org.telegram.desktop", "org.signal.Signal", "us.zoom.Zoom")),
+    "Downloads and file transfer": (("filezilla", "transmission-gtk", "qbittorrent", "yt-dlp"),
+                                    ("org.filezillaproject.Filezilla", "org.qbittorrent.qBittorrent",
+                                     "de.haeckerfelix.Fragments")),
+    "Education and languages": (("anki", "gcompris-qt", "stellarium", "mate-dictionary"),
+                                ("net.ankiweb.Anki", "org.kde.gcompris", "org.stellarium.Stellarium")),
+    "Games": (("gnuchess", "frotz", "dosbox-staging", "gnome-chess"),
+              ("org.gnome.Chess", "io.github.dosbox-staging", "org.scummvm.ScummVM")),
+    "Graphics and scanning": (("simple-scan", "gimp", "inkscape", "krita"),
+                              ("org.gnome.SimpleScan", "org.gimp.GIMP", "org.inkscape.Inkscape", "org.kde.krita")),
+    "Programming": (("git", "geany", "python3-idle", "emacs", "neovim"),
+                    ("org.geany.Geany", "org.gnu.emacs", "org.gnome.Builder")),
+    "Security and passwords": (("keepassxc", "seahorse", "firewall-config", "kleopatra"),
+                               ("org.keepassxc.KeePassXC", "org.gnome.World.Secrets", "org.kde.kleopatra")),
+    "Backups and disks": (("deja-dup", "pika-backup", "gparted", "gnome-disk-utility", "borgbackup"),
+                          ("org.gnome.DejaDup", "org.gnome.World.PikaBackup", "org.gnome.baobab")),
+    "Utilities": (("mate-calc", "engrampa", "gparted", "keepassxc"),
+                  ("org.gnome.Calculator", "org.gnome.FileRoller", "org.keepassxc.KeePassXC")),
+}
 
 
 def output(command):
@@ -32,7 +78,7 @@ def flatpaks(term):
         if not re.fullmatch(r"(app|runtime)/[\w.-]+/[\w-]+/[\w.-]+", ref):
             raise ValueError("Unexpected Flatpak reference.")
         _, app, _, branch = ref.split("/")
-        if term is None or term in line.casefold():
+        if term is None or (app in term if isinstance(term, tuple) else term in line.casefold()):
             rows.append((ref, ", ".join(filter(None, [*details, app, branch]))))
     return sorted(rows, key=lambda row: (not row[1].casefold().startswith(term or ""), row[1]))
 
@@ -47,9 +93,13 @@ def packages(term):
         name, version, summary = line.split("|", 2)
         if not re.fullmatch(r"[a-zA-Z0-9_+][a-zA-Z0-9._+-]*", name):
             continue
-        if updates or term in name.casefold() or term in summary.casefold():
-            rows[name] = f"{name}, {version}, {summary}"
-    if updates:
+        if isinstance(term, tuple):
+            if name.rsplit(".", 1)[0] not in term:
+                continue
+        elif not updates and term not in name.casefold() and term not in summary.casefold():
+            continue
+        rows[name] = f"{name}, {version}, {summary}"
+    if updates or isinstance(term, tuple):
         return sorted(rows.items())
     def rank(row):
         name = row[0].rsplit(".", 1)[0].casefold()
@@ -67,74 +117,176 @@ def message(text, detail=""):
     dialog.destroy()
 
 
-def load(term, use_flatpak):
-    try:
-        rows = flatpaks(term) if use_flatpak else packages(term)
-    except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as error:
-        GLib.idle_add(finish, term, [], str(error))
+def installed_apps(source):
+    rows = []
+    if source == "Flatpak":
+        for line in output(["flatpak", "list", "--user", "--app", "--columns=application,arch,branch,name,version"]):
+            app, arch, branch, *details = line.split("\t")
+            ref = f"app/{app}/{arch}/{branch}"
+            if not re.fullmatch(r"app/[\w.-]+/[\w-]+/[\w.-]+", ref):
+                raise ValueError("Unexpected installed Flatpak reference.")
+            rows.append((ref, ", ".join(filter(None, [*details, app, branch]))))
     else:
-        GLib.idle_add(finish, term, rows, "")
+        import rpm
+        from gi.repository import GioUnix
+
+        db = rpm.TransactionSet()
+        # Use trusted system launchers only. Several shortcuts can belong to the same RPM.
+        seen = set()
+        for base in ("/usr/share/applications", "/usr/local/share/applications"):
+            for path in sorted(Path(base).glob("*.desktop")):
+                if path.name in seen:
+                    continue
+                app = GioUnix.DesktopAppInfo.new_from_filename(str(path))
+                if not app or not app.should_show():
+                    continue
+                seen.add(path.name)
+                name = app.get_display_name()
+                owner = next(iter(db.dbMatch("basenames", str(path))), None)
+                if owner:
+                    key = f"{owner['name']}.{owner['arch']}"
+                    rows.append((key, f"{name}, {owner['version']}, {key}"))
+                elif path.name == "onedrive.desktop":
+                    rows.append(("onedrive", name))
+                else:
+                    rows.append(("", f"{name}, managed by SerrebiOS"))
+    return sorted(rows, key=lambda row: row[1].casefold())
 
 
-def start(term):
-    if term == "":
-        message("Enter a package name or keyword.")
-        entry.grab_focus()
-        return
-    controls.set_sensitive(False)
-    action.set_sensitive(False)
-    model.clear()
-    status.set_text("Checking for updates…" if term is None else "Searching repositories…")
-    status.grab_focus()
-    threading.Thread(target=load, args=(term, flatpak.get_active()), daemon=True).start()
+def load(page, term, sources):
+    rows, counts, errors = [], [], []
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        jobs = {}
+        for source in sources:
+            if page is installed:
+                jobs[source] = pool.submit(installed_apps, source)
+                continue
+            query = packages if source == "System" else flatpaks
+            value = term[source == "Flatpak"] if isinstance(term, tuple) else term
+            jobs[source] = pool.submit(query, value)
+        for source, job in jobs.items():
+            try:
+                matches = job.result()
+            except (OSError, RuntimeError, ValueError, ImportError, GLib.Error, subprocess.TimeoutExpired) as error:
+                errors.append(f"{source} failed. {str(error)[-300:]}")
+                continue
+            shown = "first 100 matches" if term is not None and len(matches) > 100 else str(len(matches))
+            counts.append(f"{source} {shown}")
+            for key, detail in matches if term is None else matches[:100]:
+                rows.append((key, f"{source}, {detail}", source))
+    GLib.idle_add(page.finish, rows, counts, errors)
 
 
-def switch_source(button):
-    model.clear()
-    action.set_sensitive(False)
-    status.set_text("Search adds Flathub for your account. Alt+C checks your Flatpaks."
-                    if button.get_active() else "Search system packages or press Alt+C to check for updates.")
+class Page(Gtk.Box):
+    def __init__(self, title, hint):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        self.set_border_width(8)
+        self.hint = hint
+        self.controls = Gtk.Box(spacing=8)
+        self.add(self.controls)
+        self.status = Gtk.Label(label=hint)
+        self.status.set_selectable(True)
+        self.add(self.status)
+        self.model = Gtk.ListStore(str, str, str)
+        self.view = Gtk.TreeView(model=self.model)
+        self.view.append_column(Gtk.TreeViewColumn("Package details", Gtk.CellRendererText(), text=1))
+        self.view.connect("row-activated", self.review)
+        scroll = Gtk.ScrolledWindow()
+        scroll.add(self.view)
+        self.pack_start(scroll, True, True, 0)
+        self.action = Gtk.Button.new_with_mnemonic("_Install selected")
+        self.action.connect("clicked", self.review)
+        self.add(self.action)
+        self.reset()
+        tabs.append_page(self, Gtk.Label(label=title))
+
+    def reset(self):
+        self.model.clear()
+        self.action.set_sensitive(False)
+        self.status.set_text(self.hint)
+        self.view.get_accessible().set_name("Packages")
+
+    def start(self, term):
+        if term == "":
+            message("Enter a package name or keyword.")
+            entry.grab_focus()
+            return
+        self.reset()
+        self.controls.set_sensitive(False)
+        source_box.set_sensitive(False)
+        self.status.set_text("Reading installed apps…" if self is installed else
+                             "Checking for updates…" if self is updates else "Searching repositories…")
+        self.status.grab_focus()
+        sources = [name for name, button in source_buttons.items() if button.get_active()]
+        threading.Thread(target=load, args=(self, term, sources), daemon=True).start()
+
+    def finish(self, rows, counts, errors):
+        self.controls.set_sensitive(True)
+        source_box.set_sensitive(all(page.controls.get_sensitive() for page in tabs.get_children()))
+        active = tabs.get_current_page() == tabs.page_num(self) and self.status.is_focus()
+        if not rows:
+            text = ("Check failed. Try again." if errors else
+                    "No installed apps for this source." if self is installed else
+                    "No package updates available." if self is updates else
+                    "No listed apps available in this category." if self is browse else
+                    "No matches. Try another keyword.")
+            self.status.set_text(text)
+            if active:
+                message(text, "\n".join(errors))
+                self.target.grab_focus()
+            return
+        count = ("Updates. " if self is updates else "Installed apps. " if self is installed else "Results. ")
+        count += ", ".join(counts)
+        if errors:
+            count += ". " + " ".join(error.split(". ", 1)[0] for error in errors) + ". Check again to retry."
+        if self is installed:
+            count += ". Type a name and press Enter to hear results."
+        self.status.set_text(count)
+        self.view.get_accessible().set_name(count)
+        if self is updates:
+            self.action.set_label("_Update all packages (" + " and ".join(dict.fromkeys(row[2] for row in rows)) + ")")
+        for row in rows:
+            self.model.append(row)
+        self.action.set_sensitive(True)
+        self.view.set_cursor(0)
+        if self is installed:
+            filter_installed()
+        if active:
+            (self.target if self is installed else self.view).grab_focus()
+
+    def review(self, *args):
+        if not self.action.get_sensitive():
+            return
+        review(self.view, self.view.get_model(), self is updates, self is installed)
 
 
-def finish(term, rows, error):
-    global updates
-    controls.set_sensitive(True)
-    updates = term is None
-    if error or not rows:
-        text = "Check failed. Try again." if error else (
-            "No package updates available." if updates else "No matches. Try another keyword.")
-        status.set_text(text)
-        message(text, error[-500:])
-        (check if updates else entry).grab_focus()
-        return
-    if updates:
-        count = "1 update" if len(rows) == 1 else f"{len(rows)} updates"
-    elif len(rows) > 100:
-        count = "First 100 matches. Refine your search"
-    else:
-        count = "1 match" if len(rows) == 1 else f"{len(rows)} matches"
-    count += " for Flatpak" if flatpak.get_active() else " for system packages"
-    status.set_text(count)
-    view.get_accessible().set_name(count)
-    update_label = "_Update all user Flatpaks" if flatpak.get_active() else "_Update all system packages"
-    action.set_label(update_label if updates else "_Install selected")
-    for row in rows if updates else rows[:100]:
-        model.append(row)
-    action.set_sensitive(True)
-    view.set_cursor(0)
-    view.grab_focus()
-
-
-def review(*args):
-    if not action.get_sensitive():
-        return
+def review(view, model, updates, remove):
     if any(arg.split("=")[0] == "rd.live.image" for arg in Path("/proc/cmdline").read_text().split()):
         message("Live session. Install SerrebiOS and restart before changing packages.")
         return
     _, selected = view.get_selection().get_selected()
     if selected is None:
         return
-    if flatpak.get_active():
+    if remove:
+        key, detail, source = model[selected]
+        if not key:
+            message("This app is managed separately by SerrebiOS.")
+            return
+        dialog = Gtk.MessageDialog(transient_for=window, modal=True, text="Review removal?",
+                                   buttons=Gtk.ButtonsType.CANCEL)
+        dialog.format_secondary_text(f"{detail}\nOther apps may depend on this package. "
+                                     "Read the complete removal list in MATE Terminal before confirming.")
+        dialog.add_button("_Review removal", Gtk.ResponseType.OK)
+        dialog.set_default_response(Gtk.ResponseType.CANCEL)
+        response = dialog.run()
+        dialog.destroy()
+        if response != Gtk.ResponseType.OK:
+            return
+        transaction = (["flatpak", "--user", "uninstall", key] if source == "Flatpak" else
+                       ["sudo", "/usr/bin/dnf5", "remove", "--no-autoremove", key])
+    elif updates and len({row[2] for row in model}) == 2:
+        transaction = ["/bin/sh", "-c", "sudo /usr/bin/dnf5 upgrade && flatpak --user update"]
+    elif model[selected][2] == "Flatpak":
         transaction = ["flatpak", "--user", "update"] if updates else [
             "flatpak", "--user", "install", "flathub", model[selected][0]]
     else:
@@ -162,41 +314,123 @@ window.set_border_width(12)
 window.connect("destroy", Gtk.main_quit)
 box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
 window.add(box)
-controls = Gtk.Box(spacing=8)
-box.pack_start(controls, False, False, 0)
-entry = Gtk.Entry()
+source_box = Gtk.Box(spacing=12)
+source_buttons = {"System": Gtk.CheckButton.new_with_mnemonic("S_ystem packages"),
+                  "Flatpak": Gtk.CheckButton.new_with_mnemonic("Flat_pak (Flathub)")}
+for button in source_buttons.values():
+    button.set_active(True)
+    source_box.add(button)
+box.add(source_box)
+tabs = Gtk.Notebook()
+box.pack_start(tabs, True, True, 0)
+home = Page("Home", "Search by name or keyword. Searching or browsing Flatpak adds Flathub to your account.")
+entry = home.target = Gtk.Entry()
 label = Gtk.Label.new_with_mnemonic("_Find software")
 label.set_mnemonic_widget(entry)
-controls.add(label)
-controls.pack_start(entry, True, True, 0)
+home.controls.add(label)
+home.controls.pack_start(entry, True, True, 0)
 search = Gtk.Button.new_with_mnemonic("_Search")
-search.connect("clicked", lambda _: start(entry.get_text().strip().casefold()))
+search.connect("clicked", lambda _: home.start(entry.get_text().strip().casefold()))
 entry.connect("activate", lambda _: search.clicked())
-controls.add(search)
-flatpak = Gtk.CheckButton.new_with_mnemonic("Flat_pak (Flathub)")
-flatpak.connect("toggled", switch_source)
-controls.add(flatpak)
-check = Gtk.Button.new_with_mnemonic("_Check for updates")
-check.connect("clicked", lambda _: start(None))
-controls.add(check)
-status = Gtk.Label(label="Enter a keyword or press Alt+C to check for updates.")
-status.set_selectable(True)
-box.add(status)
-model = Gtk.ListStore(str, str)
-view = Gtk.TreeView(model=model)
-view.append_column(Gtk.TreeViewColumn("Package details", Gtk.CellRendererText(), text=1))
-view.get_accessible().set_name("Packages")
-view.connect("row-activated", review)
-scroll = Gtk.ScrolledWindow()
-scroll.add(view)
-box.pack_start(scroll, True, True, 0)
-action = Gtk.Button.new_with_mnemonic("_Install selected")
-action.set_sensitive(False)
-action.connect("clicked", review)
-box.add(action)
-box.add(Gtk.Label(label="Use arrows to browse. Enter reviews changes in MATE Terminal. Alt+F4 closes the store."))
+home.controls.add(search)
+
+browse = Page("Browse", "Select a category and press Alt+L for a selection of available apps.")
+category = browse.target = Gtk.ComboBoxText()
+for name in CATEGORIES:
+    category.append_text(name)
+category.set_active(0)
+category.connect("changed", lambda _: browse.reset())
+label = Gtk.Label.new_with_mnemonic("Cate_gory")
+label.set_mnemonic_widget(category)
+browse.controls.add(label)
+browse.controls.add(category)
+listing = Gtk.Button.new_with_mnemonic("_List apps")
+listing.connect("clicked", lambda _: browse.start(CATEGORIES[category.get_active_text()]))
+browse.controls.add(listing)
+
+installed = Page("Installed", "Review installed desktop apps. Alt+R refreshes the list.")
+installed.action.set_label("Review re_moval")
+installed.view.set_enable_search(False)
+filtered = installed.model.filter_new()
+installed.view.set_model(filtered)
+app_filter = installed.target = Gtk.Entry()
+filter_label = Gtk.Label.new_with_mnemonic("App _name")
+filter_label.set_mnemonic_widget(app_filter)
+installed.controls.add(filter_label)
+installed.controls.pack_start(app_filter, True, True, 0)
+
+
+def filter_installed(*args):
+    filtered.refilter()
+    found = len(filtered)
+    installed.action.set_sensitive(bool(found))
+    if found:
+        installed.view.set_cursor(0)
+    if app_filter.get_text():
+        text = "1 installed app" if found == 1 else f"{found} installed apps"
+        installed.view.get_accessible().set_name(text)
+    else:
+        installed.view.get_accessible().set_name(installed.status.get_text())
+
+
+def show_installed(*args):
+    if len(filtered):
+        installed.view.grab_focus()
+    else:
+        message("No matching installed apps. Try another name.")
+
+
+filtered.set_visible_func(lambda model, it, data: app_filter.get_text().strip().casefold() in model[it][1].casefold())
+app_filter.connect("changed", filter_installed)
+app_filter.connect("activate", show_installed)
+refresh = Gtk.Button.new_with_mnemonic("_Refresh installed apps")
+refresh.connect("clicked", lambda _: installed.start(None))
+installed.controls.add(refresh)
+
+updates = Page("Updates", "Check for available updates.")
+check = updates.target = Gtk.Button.new_with_mnemonic("_Check again")
+check.connect("clicked", lambda _: updates.start(None))
+updates.controls.add(check)
+
+
+def switch_source(button):
+    if not any(item.get_active() for item in source_buttons.values()):
+        button.set_active(True)
+        message("Keep at least one source selected.")
+        return
+    for page in tabs.get_children():
+        page.reset()
+    page = tabs.get_nth_page(tabs.get_current_page())
+    if page in (installed, updates):
+        page.start(None)
+
+
+def open_page(book, page, number):
+    if page in (installed, updates) and page.controls.get_sensitive():
+        page.start(None)
+
+
+def shortcut(window, event):
+    if event.state & Gdk.ModifierType.MOD1_MASK:
+        page = {"f": home, "b": browse, "d": installed, "c": updates}.get(Gdk.keyval_name(event.keyval))
+        if page:
+            if tabs.get_current_page() != tabs.page_num(page):
+                tabs.set_current_page(tabs.page_num(page))
+            elif page in (installed, updates) and page.controls.get_sensitive():
+                page.start(None)
+            if page.controls.get_sensitive():
+                page.target.grab_focus()
+            return True
+    return False
+
+
+for button in source_buttons.values():
+    button.connect("toggled", switch_source)
+tabs.connect_after("switch-page", open_page)
+window.connect("key-press-event", shortcut)
+box.add(Gtk.Label(label="Alt+F Home search. Alt+B Browse. Alt+D Installed. Alt+C Updates. Enter reviews changes."))
 window.show_all()
 entry.grab_focus()
 if "--updates" in sys.argv:
-    start(None)
+    tabs.set_current_page(tabs.page_num(updates))
 Gtk.main()

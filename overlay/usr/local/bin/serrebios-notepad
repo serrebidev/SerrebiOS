@@ -1,0 +1,9 @@
+#!/bin/bash
+set -eu
+prefix=${WINEPREFIX:-"$HOME/.wine"}
+if [[ ! -f $prefix/system.reg || ! -d $prefix/drive_c/windows/system32 ]] || ! flock -n "$prefix/.serrebios-init.lock" true; then
+    if ! serrebios-wine-init > >(zenity --progress --title="Starting Notepad" --text="Preparing Wine for first use. Please wait." --pulsate --auto-close --no-cancel); then
+        exec zenity --error --text="Wine could not prepare Notepad. Check free disk space and try again."
+    fi
+fi
+exec /usr/bin/notepad "$@"

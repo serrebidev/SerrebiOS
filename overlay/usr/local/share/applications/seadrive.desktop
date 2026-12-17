@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=SeaDrive
+Comment=Set up or start SeaDrive after installation
+Exec=serrebios-cloud SeaDrive
+Icon=folder-remote
+Categories=Network;FileTransfer;

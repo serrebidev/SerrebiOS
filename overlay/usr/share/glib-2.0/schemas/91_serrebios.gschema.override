@@ -10,3 +10,9 @@ picture-filename='/usr/share/backgrounds/serrebios.png'
 [x.dm.slick-greeter]
 logo='/usr/share/pixmaps/serrebios.png'
 background='/usr/share/backgrounds/serrebios.png'
+
+[org.mate.Marco.global-keybindings]
+run-command-1='<Alt>F3'
+
+[org.mate.Marco.keybinding-commands]
+command-1='/usr/local/bin/serrebios-launcher'

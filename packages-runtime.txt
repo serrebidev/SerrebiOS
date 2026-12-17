@@ -6,12 +6,22 @@ dnf5-plugin-automatic
 minisign
 python3
 python3-gobject
+python3-rpm
 gtk3
 flatpak
 flatpak-session-helper
 xdg-desktop-portal-gtk
 at-spi2-core
 mate-terminal
+pluma
+evolution
+evolution-ews
+python3-caja
+seadrive-gui
+seadrive-daemon
+dropbox
+onedrive
+zenity
 sudo
 git
 firefox
@@ -32,6 +42,7 @@ gstreamer1-plugins-bad-freeworld
 gstreamer1-plugin-libav
 nodejs
 wine
+xorg-x11-server-Xvfb
 # audiogame-manager (its wine/install-dependencies-fedora.sh and .includes/checkup.sh), and
 # what its speech bridge for Arcadelux and Tekken 3 is built with.
 winetricks
@@ -41,6 +52,7 @@ sox
 w3m
 xclip
 xdotool
+libXtst-devel
 translate-shell
 cabextract
 7zip
@@ -68,11 +80,10 @@ libevdev-devel
 libvterm-devel
 ninja-build
 policycoreutils-python-utils
-at-spi2-core
 # NTFS: ntfs-3g (udisks tries it first, then the kernel ntfs3 driver) and ntfsfix
 ntfs-3g
 ntfsprogs
-# Every firmware package (sound cards, GPUs, Wi-Fi, TV cards...) Fedora ships for x86 PCs.
+# Desktop firmware packages (sound cards, GPUs, Wi-Fi, TV cards...) Fedora ships for x86 PCs.
 linux-firmware
 linux-firmware-vendor
 alsa-firmware
@@ -83,8 +94,6 @@ dvb-firmware
 liquidio-firmware
 mediatek-firmware
 midisport-firmware
-mlxsw_spectrum-firmware
-mrvlprestera-firmware
 netronome-firmware
 qcom-firmware
 qed-firmware

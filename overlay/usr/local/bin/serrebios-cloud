@@ -1,0 +1,34 @@
+#!/bin/bash
+set -eu
+if grep -Eq '(^| )rd\.live\.image(=| |$)' /proc/cmdline; then
+    exec zenity --info --text="Install SerrebiOS and restart before setting up cloud storage."
+fi
+case "$1" in
+    SeaDrive|Dropbox|OneDrive) folder="$HOME/$1" ;;
+    *) exit 2 ;;
+esac
+if [[ ${2:-} == open ]]; then
+    if [[ $1 == SeaDrive ]]; then
+        if mountpoint -q "$folder"; then exec caja "$folder"; fi
+    elif [[ -d $folder ]]; then
+        exec caja "$folder"
+    fi
+    zenity --question --default-cancel --text="$1 folder unavailable. Start $1 setup?"
+fi
+case "$1" in
+    SeaDrive) exec seadrive-gui ;;
+    Dropbox) exec dropbox start -i ;;
+    OneDrive)
+        exec mate-terminal -x /bin/bash -c '
+            echo "Follow the OneDrive sign-in instructions. Paste the redirect URL only in this terminal."
+            if onedrive; then
+                echo "Enable two-way sync at login? By default this syncs all files with ~/OneDrive."
+                echo "Changes and deletions can affect both copies. Type yes to enable sync."
+                read -r answer
+                if [[ $answer == yes ]]; then
+                    systemctl --user enable --now onedrive.service && echo "OneDrive sync enabled."
+                fi
+            fi
+            read -r -p "Press Enter to close."
+        ' ;;
+esac

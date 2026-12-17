@@ -16,6 +16,18 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	mkdir -p /nix/var/nix/daemon-socket
 
 	bash /var/tmp/serrebios-branding.sh
+	# Map a Super tap on release so Super chords still reach Marco and Linda.
+	(
+		work=$(mktemp -d)
+		trap 'rm -rf "$work"' EXIT
+		cd "$work"
+		curl -fsSL https://deb.debian.org/debian/pool/main/x/xcape/xcape_1.2.orig.tar.gz -o xcape.tar.gz
+		echo 'a27ed884fd94f03058af65a39edfe3af3f2f8fbb76ba9920002a76be07fb2821  xcape.tar.gz' | sha256sum -c -
+		tar xf xcape.tar.gz
+		make -C xcape-1.2
+		install -s -m755 xcape-1.2/xcape /usr/local/bin/xcape
+		install -Dm644 xcape-1.2/LICENSE /usr/local/share/licenses/xcape/LICENSE
+	)
 	# Use Flatpak's filtered AT-SPI bus for both readers, including D-Bus activated apps.
 	flatpak override --system --env=ACCESSIBILITY_ENABLED=1 --env=GNOME_ACCESSIBILITY=1 \
 		--env=QT_ACCESSIBILITY=1 --env=QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1 \
@@ -36,6 +48,8 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	mkdir -p /etc/skel/.config/linda/addons
 	ln -sfn /opt/reloq-c/reloqC /etc/skel/.config/linda/addons/reloqC
 	/usr/local/bin/openevv-update
+	# The updaters clone missing sources on demand. Keep their installed files and revision stamps.
+	rm -rf /var/cache/fauxdacious-src /var/cache/openevv-src
 	git clone -q --depth 1 https://git.stormux.org/storm/audiogame-manager /opt/audiogame-manager
 	ln -sfn /opt/fauxdacious/bin/fauxdacious /usr/local/bin/fauxdacious
 	ln -sfn /opt/fauxdacious/share/applications/fauxdacious.desktop /usr/local/share/applications/fauxdacious.desktop

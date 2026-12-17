@@ -107,7 +107,7 @@ run("stty -echo; export TERM=dumb SYSTEMD_PAGER= PAGER=cat")
 identity = run("cat /etc/os-release /etc/system-release; grep ^Name= /usr/share/applications/liveinst.desktop")
 check("SerrebiOS identity and installer", all(s in identity for s in (
     'NAME="SerrebiOS"', 'PRETTY_NAME="SerrebiOS 45 (MATE)"', 'SerrebiOS release 45', 'Name=Install SerrebiOS')), identity)
-U = "runuser -u liveuser -- env DISPLAY=:0 XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus"
+U = "runuser -u liveuser -- env DISPLAY=:0 XDG_CURRENT_DESKTOP=MATE XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus"
 
 sb = run("mokutil --sb-state; cat /sys/kernel/security/lockdown; modprobe nvidia 2>&1; modprobe nouveau 2>&1 && echo nouveau-ok; "
          "dmesg | grep -i -E 'snd|hda|lockdown|secure|nouveau|nvidia|patch' | tail -40")
@@ -133,6 +133,15 @@ check("Fenrir and Fast apps installed with runtime libraries", apps.count("ready
 trim = run("rpm -q marco mate-desktop vlc >/dev/null && test -x /usr/local/bin/serrebitorrent && "
            "! rpm -q --quiet compiz && ! rpm -q --quiet parole && ! rpm -q --quiet transmission-gtk && echo trim-ok")
 check("Marco, VLC and SerrebiTorrent kept without duplicate apps", "trim-ok" in trim, trim)
+slim = run("rpm -q pluma evolution evolution-ews seadrive-gui seadrive-daemon dropbox onedrive python3-caja && "
+           "test -x /usr/local/bin/serrebios-cloud && "
+           "test -f /usr/share/caja-python/extensions/serrebios_cloud.py && "
+           "test ! -d /var/cache/fauxdacious-src && test ! -d /var/cache/openevv-src && "
+           "! rpm -q --quiet libreoffice-core && ! rpm -q --quiet thunderbird && echo slim-ok")
+check("Pluma, Evolution and cloud clients installed without office suite or build caches", "slim-ok" in slim, slim)
+cloud = run(f"{U} systemctl --user is-enabled onedrive.service; "
+            "pgrep -u liveuser -ax 'onedrive|dropbox|seadrive-gui|seadrive' || echo idle")
+check("Cloud clients wait for user setup", "disabled" in cloud and "idle" in cloud, cloud)
 
 # Restart Linda with speech logging, then open the installer.
 run("pkill -u liveuser -f nix/store.*bin/linda; sleep 3")
@@ -140,6 +149,10 @@ run(f"({U} setsid /usr/local/bin/linda --debug-logging >/dev/null 2>&1 < /dev/nu
 LOG = "/home/liveuser/.local/state/linda/nvda.log"
 out = wait_for(f"grep -c -i 'speak' {LOG}", r"(?m)^[1-9]", 120)
 check("Linda speaks after restart", bool(re.search(r"^[1-9]", out.strip(), re.M)), run(f"tail -30 {LOG}"))
+voice = run(f"grep 'Loaded synthDriver' {LOG} | tail -1")
+check("Linda loads ReLoq C by default", "Loaded synthDriver reloqC" in voice, voice)
+volume = run(f"{U} wpctl get-volume @DEFAULT_AUDIO_SINK@")
+check("Fresh audio output starts at 70 percent", "Volume: 0.70" in volume and "MUTED" not in volume, volume)
 
 
 def loud_bytes() -> int:
@@ -155,6 +168,15 @@ check("speech reaches the sound card", heard > 1000,
       f"{heard} loud samples\n" + run(f"{U} wpctl status; {U} pactl list sinks short; tail -20 {LOG}", 30))
 run("pkill -u liveuser mate-terminal; sleep 3")  # its focus would keep the installer from being read
 
+run(f"{U} xdotool key Super_L")
+launcher = wait_for(f"{U} xdotool getactivewindow getwindowname", "Applications", 12)
+if "Applications" in launcher:
+    run(f"{U} xdotool type pluma; {U} xdotool key Return")
+    launcher = wait_for(f"{U} xdotool getactivewindow getwindowname", "Pluma", 15)
+check("Windows key search launches Pluma with Enter", "Pluma" in launcher, launcher)
+if "Pluma" in launcher:
+    run(f"{U} xdotool key alt+F4; sleep 1")
+
 # Keep the speech test independent of mirrors and today's available updates.
 settings = run(f"{U} flatpak override --system --show; rpm -q xdg-desktop-portal-gtk at-spi2-core")
 check("Flatpak accessibility for Linda and Orca", all(value in settings for value in (
@@ -166,7 +188,9 @@ check("App Store and Software Updates replace Dragora", store.count("not install
       and "Name=App Store" in store and "Name=Software Updates" in store, store)
 run("mkdir -p /tmp/store-test; printf '%s\\n' '#!/bin/sh' "
     "'echo \"apricot.x86_64|1|Fruit browser\"' 'echo \"plum.noarch|2|Fruit editor\"' "
+    "'echo \"speech-dispatcher.x86_64|3|Speech service\"' "
     ">/tmp/store-test/dnf5; printf '%b\\n' '#!/bin/sh' "
+    "'if [ \"$1\" = list ]; then echo \"org.example.Fruit\\tx86_64\\tstable\\tFruit reader\\t1\"; exit; fi' "
     "'echo \"app/org.example.Fruit/x86_64/stable\\tFruit reader\"' "
     ">/tmp/store-test/flatpak; chmod 755 /tmp/store-test/{dnf5,flatpak}; "
     f"({U} PATH=/tmp/store-test:/usr/local/bin:/usr/bin setsid serrebios-store "
@@ -178,9 +202,17 @@ for key, button in (("Return", "Install selected"), ("alt+c", "Update all")):
                  f"tail -c +$((start+1)) {LOG} | grep -i speak | tail -15")
     check(f"Linda reads packages and {button}", "Fruit editor" in spoken and button in spoken,
           spoken + run("cat /tmp/store.log"))
-spoken = run(f"start=$(stat -c%s {LOG}); {U} xdotool key alt+p sleep 1 key alt+c sleep 3; "
+spoken = run(f"start=$(stat -c%s {LOG}); {U} xdotool key alt+y sleep 1 key alt+c sleep 3; "
              f"tail -c +$((start+1)) {LOG} | grep -i speak | tail -12")
 check("Linda reads Flatpak updates", "Fruit reader" in spoken, spoken + run("cat /tmp/store.log"))
+spoken = run(f"start=$(stat -c%s {LOG}); {U} xdotool key alt+b sleep 1 key alt+y sleep 1 key alt+l sleep 3; "
+             f"tail -c +$((start+1)) {LOG} | grep -i speak | tail -15")
+check("Linda reads the Accessibility category listing", "Speech service" in spoken, spoken + run("cat /tmp/store.log"))
+spoken = run(f"start=$(stat -c%s {LOG}); {U} xdotool key alt+d sleep 4; "
+             f"{U} xdotool type --delay 150 pluma; sleep 1; {U} xdotool key Return sleep 2; "
+             f"tail -c +$((start+1)) {LOG} | grep -i speak")
+check("Linda reads installed apps", "pluma" in spoken.lower() and "Installed apps" in spoken,
+      spoken + run("cat /tmp/store.log"))
 run(f"{U} xdotool key alt+F4; sleep 1")
 
 # Exercise the actual Marco grabs and Linda's browse-mode commands in a local table.

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=OneDrive
+Comment=Set up or start OneDrive after installation
+Exec=serrebios-cloud OneDrive
+Icon=folder-remote
+Categories=Network;FileTransfer;

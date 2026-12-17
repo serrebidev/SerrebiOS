@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Notepad
+Comment=Windows text editor under Wine
+Exec=/usr/local/bin/serrebios-notepad
+Icon=notepad
+StartupWMClass=notepad.exe
+Categories=Utility;X-Wine;

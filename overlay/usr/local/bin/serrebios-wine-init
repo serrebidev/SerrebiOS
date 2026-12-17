@@ -1,0 +1,10 @@
+#!/bin/sh
+# Initialize a new prefix away from the desktop. Never hide dialogs from the actual app.
+set -eu
+prefix=${WINEPREFIX:-"$HOME/.wine"}
+mkdir -p "$prefix"
+exec 9>"$prefix/.serrebios-init.lock"
+flock 9
+if [ ! -f "$prefix/system.reg" ] || [ ! -d "$prefix/drive_c/windows/system32" ]; then
+    xvfb-run -n 120 -a -w 1 sh -c 'wine wineboot --init && wineserver -w' 9>&- >&2
+fi

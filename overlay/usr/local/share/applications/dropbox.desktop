@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Dropbox
+Comment=Set up or start Dropbox after installation
+Exec=serrebios-cloud Dropbox
+Icon=folder-remote
+Categories=Network;FileTransfer;

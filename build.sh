@@ -47,6 +47,8 @@ find "$HERE/overlay" -type d | sed "s#^$HERE/overlay##" | while read -r d; do ch
 chmod 1777 "$DESC/root/var/tmp"
 curl -fsSL -o "$WORK/keys/brave-core.asc" https://brave-browser-rpm-release.s3.brave.com/brave-core.asc
 
+# Offer office and email clients through Browse. Exclude switch ASIC firmware and developer manuals.
+sed -i '/<namedCollection name="libreoffice"\/>/d' "$DESC/components/desktops/mate.xml"
 pkgs() { sed 's/\r$//' "$@" | grep -v -E '^(#|$)' | sed 's#.*#\t\t<package name="&"/>#'; }
 {
 	echo '<image>'
@@ -63,7 +65,8 @@ pkgs() { sed 's/\r$//' "$@" | grep -v -E '^(#|$)' | sed 's#.*#\t\t<package name=
 		emerald emerald-themes fusion-icon ccsm simple-ccsm compizconfig-python libcompizconfig compiz-bcop \
 		mate-backgrounds f38-backgrounds-base f38-backgrounds-mate f38-backgrounds-extras-base \
 		f38-backgrounds-extras-mate caja-wallpaper transmission-gtk transmission-common parole \
-		dnfdragora dnfdragora-updater; do
+		dnfdragora dnfdragora-updater thunderbird libreoffice-core nodejs22-docs python3-boto3 \
+		mlxsw_spectrum-firmware mrvlprestera-firmware; do
 		printf '\t\t<ignore name="%s"/>\n' "$p"
 	done
 	echo '	</packages>'
@@ -87,8 +90,8 @@ grep -qx 'set default="0"' "$DESC/grub-x86.cfg.iso-template"
 # and Linda is over a thousand small files, so a virtual machine took minutes to start speaking.
 # Zstd in 128 KB blocks reads them about ten times faster, for a larger ISO.
 live=$DESC/components/liveinstall.xml
-sed -i 's/erofscompression="lzma,level=6"/erofscompression="zstd,level=3"/; s/-C 1048576"/-C 131072"/' "$live"
-grep -q 'erofscompression="zstd,level=3"' "$live" && grep -q -- '-C 131072"' "$live"
+sed -i 's/erofscompression="lzma,level=6"/erofscompression="zstd,level=6"/; s/-C 1048576"/-C 131072"/' "$live"
+grep -q 'erofscompression="zstd,level=6"' "$live" && grep -q -- '-C 131072"' "$live"
 # kiwi 11.1.31 dropped this option, which Fedora's script still passes.
 sed -i 's/ --color-output//' "$DESC/kiwi-build"
 # Hook into Fedora's config.sh just before its final "exit 0".
