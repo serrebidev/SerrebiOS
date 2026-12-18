@@ -1,0 +1,11 @@
+# Goodix 27c6:550a fingerprint reader (some Lenovo laptops), which Fedora's libfprint does not
+# support. serrebios-drivers installs it only where that reader is present. includepkgs keeps
+# this third-party repository from replacing anything else on the system.
+[goodix-fingerprint]
+name=Goodix fingerprint reader driver (antiderivative)
+baseurl=https://download.copr.fedorainfracloud.org/results/antiderivative/libfprint-tod-goodix-0.0.9/fedora-$releasever-$basearch/
+includepkgs=libfprint-tod,libfprint-tod-goodix
+skip_if_unavailable=1
+enabled=1
+gpgcheck=1
+gpgkey=https://download.copr.fedorainfracloud.org/results/antiderivative/libfprint-tod-goodix-0.0.9/pubkey.gpg

@@ -54,11 +54,13 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	ln -sfn /opt/fauxdacious/bin/fauxdacious /usr/local/bin/fauxdacious
 	ln -sfn /opt/fauxdacious/share/applications/fauxdacious.desktop /usr/local/share/applications/fauxdacious.desktop
 
-	# NVIDIA's driver, built now for the image's kernel (akmods would only build it at boot,
-	# into a live image that cannot keep it). Later kernels get theirs from akmods.service.
+	# NVIDIA's and the Sound Blaster AE-9's drivers, built now for the image's kernel (akmods
+	# would only build them at boot, into a live image that cannot keep them). Later kernels
+	# get theirs from akmods.service.
 	kv=$(rpm -q --qf '%{VERSION}-%{RELEASE}.%{ARCH}\n' kernel-core | sort -V | tail -1)
 	akmods --force --kernels "$kv"
 	[ -n "$(find "/usr/lib/modules/$kv" -name 'nvidia.ko*')" ] || { echo "nvidia module not built for $kv" >&2; exit 1; }
+	[ -n "$(find "/usr/lib/modules/$kv" -name 'snd-hda-codec-creative-ae9.ko*')" ] || { echo "AE-9 module not built for $kv" >&2; exit 1; }
 	# The NVIDIA package blacklists nouveau on the kernel command line (for kernels installed
 	# later), which would stop gpu-fallback-nouveau from loading it; the modprobe.d blacklist
 	# in the overlay does the same job and still lets the fallback in.
@@ -69,7 +71,7 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 
 	systemctl enable nix-daemon.socket dnf5-automatic.timer linda-update.timer \
 		source-app-update@fenrir.timer source-app-update@fastroute.timer \
-		fauxdacious-update.timer openevv-update.timer serrebi-apps-update.timer gpu-fallback-nouveau.service \
+		fauxdacious-update.timer openevv-update.timer serrebi-apps-update.timer zoom-update.timer driver-install.timer gpu-fallback-nouveau.service \
 		akmods.service
 	set +euo pipefail
 fi

@@ -1,0 +1,29 @@
+#!/bin/bash
+# Install or update Zoom from Zoom's own server. Its licence does not allow copies in the
+# image, so an installed system gets it after the first boot (zoom-update.timer).
+set -euo pipefail
+
+url=$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://zoom.us/client/latest/zoom_x86_64.rpm)
+[[ $url =~ ^https://cdn\.zoom\.us/prod/([0-9.]+)/zoom_x86_64\.rpm$ ]] || { echo "Unexpected Zoom download: $url" >&2; exit 1; }
+version=${BASH_REMATCH[1]}
+if [[ $(rpm -q --qf '%{VERSION}' zoom) == "$version" ]]; then
+	echo "Zoom $version is current"
+	exit 0
+fi
+if pgrep -x zoom >/dev/null; then
+	echo "Zoom $version waits, Zoom is running"
+	exit 0
+fi
+
+work=$(mktemp -d /var/tmp/zoom-update.XXXXXX)
+trap 'rm -rf "$work"' EXIT
+curl -fsSL -o "$work/zoom.rpm" "$url"
+# dnf does not check the signature of a local file. A keyring holding only Zoom's current
+# key does. Zoom changes keys, so the key is not kept in the image. The exact text matters:
+# rpmkeys can also succeed with "digests OK" for an unsigned package.
+curl -fsSL -o "$work/key.asc" https://zoom.us/linux/download/pubkey
+rpmkeys --dbpath "$work/keys" --import "$work/key.asc"
+result=$(LC_ALL=C rpmkeys --dbpath "$work/keys" --checksig "$work/zoom.rpm") || { echo "$result" >&2; exit 1; }
+[[ $result == "$work/zoom.rpm: digests signatures OK" ]] || { echo "Zoom is not signed by Zoom: $result" >&2; exit 1; }
+dnf5 -y install "$work/zoom.rpm"
+echo "Zoom $version installed"

@@ -108,6 +108,10 @@ def packages(term):
     return sorted(rows.items(), key=rank)[:101]
 
 
+def driver_rows():
+    return [("", line) for line in output(["/usr/local/bin/serrebios-drivers", "list"])]
+
+
 def message(text, detail=""):
     dialog = Gtk.MessageDialog(transient_for=window, modal=True, text=text,
                                buttons=Gtk.ButtonsType.OK)
@@ -161,6 +165,9 @@ def load(page, term, sources):
             if page is installed:
                 jobs[source] = pool.submit(installed_apps, source)
                 continue
+            if page is drivers:
+                jobs[source] = pool.submit(driver_rows)
+                continue
             query = packages if source == "System" else flatpaks
             value = term[source == "Flatpak"] if isinstance(term, tuple) else term
             jobs[source] = pool.submit(query, value)
@@ -173,7 +180,7 @@ def load(page, term, sources):
             shown = "first 100 matches" if term is not None and len(matches) > 100 else str(len(matches))
             counts.append(f"{source} {shown}")
             for key, detail in matches if term is None else matches[:100]:
-                rows.append((key, f"{source}, {detail}", source))
+                rows.append((key, detail if page is drivers else f"{source}, {detail}", source))
     GLib.idle_add(page.finish, rows, counts, errors)
 
 
@@ -215,9 +222,11 @@ class Page(Gtk.Box):
         self.controls.set_sensitive(False)
         source_box.set_sensitive(False)
         self.status.set_text("Reading installed apps…" if self is installed else
-                             "Checking for updates…" if self is updates else "Searching repositories…")
+                             "Checking for updates…" if self is updates else
+                             "Checking hardware and drivers…" if self is drivers else "Searching repositories…")
         self.status.grab_focus()
-        sources = [name for name, button in source_buttons.items() if button.get_active()]
+        sources = ["Devices"] if self is drivers else [
+            name for name, button in source_buttons.items() if button.get_active()]
         threading.Thread(target=load, args=(self, term, sources), daemon=True).start()
 
     def finish(self, rows, counts, errors):
@@ -228,6 +237,7 @@ class Page(Gtk.Box):
             text = ("Check failed. Try again." if errors else
                     "No installed apps for this source." if self is installed else
                     "No package updates available." if self is updates else
+                    "No devices found." if self is drivers else
                     "No listed apps available in this category." if self is browse else
                     "No matches. Try another keyword.")
             self.status.set_text(text)
@@ -235,7 +245,8 @@ class Page(Gtk.Box):
                 message(text, "\n".join(errors))
                 self.target.grab_focus()
             return
-        count = ("Updates. " if self is updates else "Installed apps. " if self is installed else "Results. ")
+        count = ("Updates. " if self is updates else "Installed apps. " if self is installed else
+                 "Drivers. " if self is drivers else "Results. ")
         count += ", ".join(counts)
         if errors:
             count += ". " + " ".join(error.split(". ", 1)[0] for error in errors) + ". Check again to retry."
@@ -284,6 +295,8 @@ def review(view, model, updates, remove):
             return
         transaction = (["flatpak", "--user", "uninstall", key] if source == "Flatpak" else
                        ["sudo", "/usr/bin/dnf5", "remove", "--no-autoremove", key])
+    elif model[selected][2] == "Devices":
+        transaction = ["/usr/local/bin/serrebios-drivers", "install"]
     elif updates and len({row[2] for row in model}) == 2:
         transaction = ["/bin/sh", "-c", "sudo /usr/bin/dnf5 upgrade && flatpak --user update"]
     elif model[selected][2] == "Flatpak":
@@ -392,6 +405,13 @@ check = updates.target = Gtk.Button.new_with_mnemonic("_Check again")
 check.connect("clicked", lambda _: updates.start(None))
 updates.controls.add(check)
 
+drivers = Page("Drivers", "Check this PC's hardware and its drivers.")
+drivers.action.set_label("Install and _update drivers")
+recheck = drivers.target = Gtk.Button.new_with_mnemonic("Check _hardware again")
+recheck.connect("clicked", lambda _: drivers.start(None))
+drivers.controls.add(recheck)
+CHECKED = (installed, updates, drivers)  # These pages fill themselves when opened.
+
 
 def switch_source(button):
     if not any(item.get_active() for item in source_buttons.values()):
@@ -401,22 +421,22 @@ def switch_source(button):
     for page in tabs.get_children():
         page.reset()
     page = tabs.get_nth_page(tabs.get_current_page())
-    if page in (installed, updates):
+    if page in CHECKED:
         page.start(None)
 
 
 def open_page(book, page, number):
-    if page in (installed, updates) and page.controls.get_sensitive():
+    if page in CHECKED and page.controls.get_sensitive():
         page.start(None)
 
 
 def shortcut(window, event):
     if event.state & Gdk.ModifierType.MOD1_MASK:
-        page = {"f": home, "b": browse, "d": installed, "c": updates}.get(Gdk.keyval_name(event.keyval))
+        page = {"f": home, "b": browse, "d": installed, "c": updates, "v": drivers}.get(Gdk.keyval_name(event.keyval))
         if page:
             if tabs.get_current_page() != tabs.page_num(page):
                 tabs.set_current_page(tabs.page_num(page))
-            elif page in (installed, updates) and page.controls.get_sensitive():
+            elif page in CHECKED and page.controls.get_sensitive():
                 page.start(None)
             if page.controls.get_sensitive():
                 page.target.grab_focus()
@@ -428,9 +448,11 @@ for button in source_buttons.values():
     button.connect("toggled", switch_source)
 tabs.connect_after("switch-page", open_page)
 window.connect("key-press-event", shortcut)
-box.add(Gtk.Label(label="Alt+F Home search. Alt+B Browse. Alt+D Installed. Alt+C Updates. Enter reviews changes."))
+box.add(Gtk.Label(label="Alt+F Home search. Alt+B Browse. Alt+D Installed. Alt+C Updates. Alt+V Drivers. Enter reviews changes."))
 window.show_all()
 entry.grab_focus()
 if "--updates" in sys.argv:
     tabs.set_current_page(tabs.page_num(updates))
+elif "--drivers" in sys.argv:
+    tabs.set_current_page(tabs.page_num(drivers))
 Gtk.main()

@@ -27,4 +27,11 @@
 			<signing key="file:///work/keys/brave-core.asc"/>
 		</source>
 	</repository>
+	<!-- Sound Blaster AE-9 driver. The image keeps the same repo in
+	     /etc/yum.repos.d/sound-blaster-ae9.repo. -->
+	<repository type="rpm-md" alias="sound-blaster-ae9">
+		<source path="https://download.copr.fedorainfracloud.org/results/3xhelix/SbAe9-Drv/fedora-$releasever-$basearch/">
+			<signing key="file:///work/keys/sound-blaster-ae9.asc"/>
+		</source>
+	</repository>
 </image>

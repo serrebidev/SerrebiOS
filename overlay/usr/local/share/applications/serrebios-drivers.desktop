@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Drivers
+Comment=Check hardware, then install and update drivers
+Exec=/usr/local/bin/serrebios-store --drivers
+Icon=preferences-system
+Categories=Settings;HardwareSettings;
+Keywords=Driver;Hardware;Device;Firmware;NVIDIA;Printer;Sound;

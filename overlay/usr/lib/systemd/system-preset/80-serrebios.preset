@@ -6,6 +6,8 @@ enable linda-update.timer
 enable fauxdacious-update.timer
 enable openevv-update.timer
 enable serrebi-apps-update.timer
+enable zoom-update.timer
+enable driver-install.timer
 enable source-app-update@.timer fenrir fastroute
 enable gpu-fallback-nouveau.service
 disable live-sound-report.timer

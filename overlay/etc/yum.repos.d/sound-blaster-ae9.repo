@@ -1,0 +1,10 @@
+# Creative Sound Blaster AE-9 driver. includepkgs keeps this third-party repository from
+# replacing anything else on the system.
+[sound-blaster-ae9]
+name=Sound Blaster AE-9 driver (3xHelix)
+baseurl=https://download.copr.fedorainfracloud.org/results/3xhelix/SbAe9-Drv/fedora-$releasever-$basearch/
+includepkgs=creative-ae9,akmod-creative-ae9,kmod-creative-ae9*
+skip_if_unavailable=1
+enabled=1
+gpgcheck=1
+gpgkey=https://download.copr.fedorainfracloud.org/results/3xhelix/SbAe9-Drv/pubkey.gpg

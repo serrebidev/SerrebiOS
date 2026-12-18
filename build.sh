@@ -46,6 +46,7 @@ done
 find "$HERE/overlay" -type d | sed "s#^$HERE/overlay##" | while read -r d; do chmod 755 "$DESC/root$d"; done
 chmod 1777 "$DESC/root/var/tmp"
 curl -fsSL -o "$WORK/keys/brave-core.asc" https://brave-browser-rpm-release.s3.brave.com/brave-core.asc
+curl -fsSL -o "$WORK/keys/sound-blaster-ae9.asc" https://download.copr.fedorainfracloud.org/results/3xhelix/SbAe9-Drv/pubkey.gpg
 
 # Offer office and email clients through Browse. Exclude switch ASIC firmware and developer manuals.
 sed -i '/<namedCollection name="libreoffice"\/>/d' "$DESC/components/desktops/mate.xml"

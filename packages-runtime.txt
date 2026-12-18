@@ -1,6 +1,11 @@
 # Added to Fedora's MATE live spin, one per line.
 rpmfusion-free-release
 rpmfusion-nonfree-release
+rpmfusion-free-release-tainted
+rpmfusion-nonfree-release-tainted
+# Lists the hardware each RPM Fusion driver supports, for serrebios-drivers.
+rpmfusion-free-appstream-data
+rpmfusion-nonfree-appstream-data
 nix
 dnf5-plugin-automatic
 minisign
@@ -27,6 +32,7 @@ sudo
 git
 firefox
 brave-browser
+telegram-desktop
 # TeamTalk's Linux client
 qt6-qtbase-gui
 qt6-qtmultimedia
@@ -58,6 +64,7 @@ translate-shell
 cabextract
 7zip
 unzip
+unrar
 xz
 gawk
 sqlite
@@ -123,6 +130,29 @@ nvidia-settings
 nvidia-modprobe
 nvidia-persistenced
 libva-nvidia-driver
+# Sound Blaster AE-9: the kernel's own driver does not support it and can freeze the PC.
+# innoextract lets ae9-get-firmware unpack Creative's installer.
+creative-ae9
+akmod-creative-ae9
+innoextract
+# Printers, scanners, device firmware and VPN types that Windows PCs commonly use.
+cups
+cups-filters
+ipp-usb
+printer-driver-brlaser
+gutenprint-cups
+hplip
+sane-airscan
+fwupd
+mokutil
+# Heat and power control on Intel PCs.
+thermald
+tailscale
+NetworkManager-openvpn-gnome
+NetworkManager-l2tp-gnome
+NetworkManager-pptp-gnome
+NetworkManager-sstp-gnome
+NetworkManager-strongswan-gnome
 # Video decoding and Vulkan with RPM Fusion's full codecs.
 mesa-va-drivers-freeworld
 mesa-vulkan-drivers-freeworld

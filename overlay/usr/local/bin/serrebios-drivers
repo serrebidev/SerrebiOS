@@ -1,0 +1,236 @@
+#!/usr/bin/python3
+"""Find hardware without a working driver, install what it needs and update the rest.
+
+serrebios-drivers list             one line per device, problems first
+serrebios-drivers install          install and update, asking before each change
+serrebios-drivers install --auto   only devices that do not work, without questions
+serrebios-drivers match MODALIAS   the package with a driver for this hardware ID
+"""
+import gzip
+import os
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+from fnmatch import fnmatchcase
+from pathlib import Path
+
+# Creative makes people accept its licence on this page, so the download cannot be automatic.
+AE9_PAGE = "https://support.creative.com/downloads/download.aspx?nDownloadId=100330"
+# Storage, network, display, sound, ports, input, wireless and satellite. The other PCI classes
+# are bridges and parts of the processor, many of which never have a driver.
+PCI_CLASSES = {1, 2, 3, 4, 7, 9, 0xD, 0xE}
+# The one driver here that runs as a program, not in the kernel. It replaces Fedora's libfprint.
+FINGERPRINT = "libfprint-tod-goodix"
+DRIVER_PACKAGES = ("kernel", "kernel-core", "kernel-modules*", "kernel-devel*", "*-firmware", "linux-firmware*",
+                   "microcode_ctl", "akmod-*", "*nvidia*", "broadcom-wl", "creative-ae9", "mesa-*", "libva-*",
+                   "alsa-*", "sane-*", "cups-filters*", "hplip*", "gutenprint*", "printer-driver-*", "libfprint*",
+                   "fwupd*")
+
+
+def read(*command):
+    return subprocess.run(command, capture_output=True, text=True, errors="replace", timeout=170)
+
+
+def catalog():
+    """RPM Fusion publishes which hardware IDs each of its driver packages supports."""
+    drivers = [(FINGERPRINT, ["usb:v27c6p550a*"])]
+    for path in Path("/usr/share/swcatalog/xml").glob("rpmfusion-*.xml.gz"):
+        with gzip.open(path) as stream:
+            for component in ET.parse(stream).getroot().iter("component"):
+                package = component.findtext("pkgname") or ""
+                # The other driver entries only add video decoding to a working graphics card.
+                if package.startswith(("xorg-x11-drv-", "broadcom-wl")):
+                    drivers.append((package, [item.text.lower() for item in component.iter("modalias")]))
+    # Several NVIDIA series can list one card. Take the current one, then the newest legacy one.
+    def age(driver):
+        legacy = re.search(r"-(\d+)xx$", driver[0])
+        return -int(legacy[1]) if legacy else -10**6
+
+    return sorted(drivers, key=age)
+
+
+def match(modalias, drivers):
+    return next((package for package, patterns in drivers
+                 if any(fnmatchcase(modalias.lower(), pattern) for pattern in patterns)), "")
+
+
+def installed(package):
+    return read("rpm", "-q", package).returncode == 0
+
+
+def secure_boot():
+    return "SecureBoot enabled" in read("mokutil", "--sb-state").stdout
+
+
+def devices(database):
+    """PCI and USB devices from udev's database, each with name, driver, hardware ID and path."""
+    found, usb = [], {}
+    for block in database.split("\n\n"):
+        prop = dict(line[3:].split("=", 1) for line in block.splitlines() if line.startswith("E: ") and "=" in line)
+        path = prop.get("DEVPATH", "")
+        name = " ".join(filter(None, (prop.get("ID_VENDOR_FROM_DATABASE") or prop.get("ID_VENDOR"),
+                                      prop.get("ID_MODEL_FROM_DATABASE") or prop.get("ID_MODEL"))))
+        if prop.get("SUBSYSTEM") == "pci" and "PCI_CLASS" in prop:
+            found.append({"name": name or f"PCI device {prop['PCI_ID']}", "driver": prop.get("DRIVER", ""),
+                          "modalias": prop.get("MODALIAS", ""), "path": path, "class": int(prop["PCI_CLASS"], 16) >> 16,
+                          "ae9": (prop["PCI_ID"], prop.get("PCI_SUBSYS_ID")) == ("1102:0010", "1102:0071")})
+        elif prop.get("DEVTYPE") == "usb_device":
+            vendor, product = prop.get("PRODUCT", "0/0/0").split("/")[:2]
+            usb.setdefault(path, {"drivers": set()}).update(
+                name=name or f"USB device {vendor}:{product}", modalias=f"usb:v{vendor:0>4}p{product:0>4}")
+        elif prop.get("DEVTYPE") == "usb_interface":
+            usb.setdefault(path.rsplit("/", 1)[0], {"drivers": set()})["drivers"].add(prop.get("DRIVER", ""))
+    for path, device in usb.items():
+        drivers = sorted(device["drivers"] - {"", "usbfs"})  # usbfs is an app using the device.
+        if drivers != ["hub"] and "name" in device:
+            found.append({"name": device["name"], "driver": ", ".join(drivers), "modalias": device["modalias"], "path": path,
+                          "class": None, "ae9": False})
+    return found
+
+
+def works(device):
+    if device["class"] == 2:  # A network driver without its firmware loads but gives no network interface.
+        base = Path("/sys" + device["path"])
+        return bool(device["driver"]) and any(next(base.glob(pattern), None) for pattern in ("net/*", "*/net/*"))
+    return bool(device["driver"])
+
+
+def survey():
+    """Return (order, sentence, package to install, device) for each device, problems first."""
+    drivers, secure, rows = catalog(), secure_boot(), []
+    for device in devices(read("udevadm", "info", "--export-db").stdout):
+        name, driver, package = device["name"], device["driver"], match(device["modalias"], drivers)
+        fallback = driver == "nouveau"
+        ok = works(device)
+        blocked = secure and package != FINGERPRINT
+        hidden = Path("/sys" + device["path"], "remapped_nvme")
+        if hidden.exists() and int(hidden.read_text()):
+            rows.append((0, "Disk hidden. Intel RAID mode hides an NVMe disk from Linux. Change the storage mode to AHCI in "
+                            "the firmware settings. Prepare Windows for AHCI first, or it will not start.", "", device))
+        if device["class"] is not None and device["class"] not in PCI_CLASSES and not package:
+            continue
+        if ok and device["ae9"] and read("ae9-get-firmware", "--check").returncode:
+            rows.append((0, f"Needs firmware. {name}. Install and update opens Creative's download page.", "", device))
+        elif ok and not (fallback and package):
+            rows.append((3, f"Working. {name}, driver {driver}", "", device))
+        elif package == FINGERPRINT and installed(package):
+            rows.append((3, f"Working. {name}, driver {package}", "", device))
+        elif (package and installed(package)) or device["ae9"]:
+            why = "Secure Boot blocks it. Turn off Secure Boot in the firmware settings." if blocked else "Restart the PC."
+            rows.append((1, f"{'Basic driver in use' if ok else 'Not working'}. {name}. "
+                            f"Its driver is installed but not in use. {why}", "", device))
+        elif package:
+            why = ("Turn off Secure Boot in the firmware settings first." if blocked
+                   else "Install and update adds it.")
+            rows.append((0, f"{'Better driver available' if ok else 'Needs a driver'}. {name}, {package}. {why}",
+                         package, device))
+        elif device["class"] is None:
+            rows.append((2, f"No system driver. {name}. An app may use this USB device directly.", "", device))
+        else:
+            rows.append((0, f"Not working. {name}. No driver or firmware found in Fedora or RPM Fusion.", "", device))
+    return sorted(rows, key=lambda row: row[:2])
+
+
+def driver_packages():
+    return sorted(set(read("rpm", "-qa", "--qf", "%{NAME}\\n", *DRIVER_PACKAGES).stdout.split()))
+
+
+def show():
+    rows = [row[1] for row in survey()]
+    try:
+        check = read("dnf5", "-q", "--refresh", "repoquery", "--upgrades", "--latest-limit=1",
+                     "--qf", "%{name} %{version}\\n", *driver_packages())
+        updates = sorted(set(check.stdout.splitlines()))
+        failed = check.returncode
+    except subprocess.TimeoutExpired:
+        failed = True
+    if failed:
+        rows.insert(0, "Could not check for driver updates. Connect to the internet and check again.")
+    elif updates:
+        rows.insert(0, f"Driver updates available, {len(updates)}. " + ", ".join(updates))
+    else:
+        rows.append("Driver packages are up to date.")
+    print("\n".join(rows))
+
+
+def root(*command):
+    """Run a command as root, with its questions and messages in this terminal."""
+    print("\n" + " ".join(command), flush=True)
+    return subprocess.run([*(["sudo"] if os.geteuid() else []), *command]).returncode
+
+
+def ae9_firmware():
+    folder = Path(read("xdg-user-dir", "DOWNLOAD").stdout.strip() or Path.home() / "Downloads")
+
+    def ready():
+        if next(folder.glob("AECMDMasterInstaller*.part"), None):
+            return None
+        return next((path for path in folder.glob("AECMDMasterInstaller*.exe") if path.stat().st_size), None)
+
+    installer = ready()
+    if not installer:
+        print("\nThe Sound Blaster AE-9 needs firmware that only Creative may distribute."
+              "\nCreative's download page opens now. Read the terms and press the Agree link to download."
+              f"\nSave the file in {folder}. This window continues by itself. Press Ctrl+C to skip.", flush=True)
+        subprocess.Popen(["xdg-open", AE9_PAGE], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        while not installer:
+            time.sleep(2)
+            installer = ready()
+        print("Download finished.", flush=True)
+    failed = root("ae9-get-firmware", str(installer))
+    if not failed:
+        print("Firmware installed. Shut down, switch off the power supply for 30 seconds, then start the PC."
+              "\nA restart is not enough.")
+    return failed
+
+
+def install(auto):
+    rows, failed = survey(), 0
+    packages = sorted({package for _, _, package, _ in rows if package})
+    yes = ["-y"] if auto else []
+    if FINGERPRINT in packages:
+        packages.remove(FINGERPRINT)
+        failed |= root("dnf5", *yes, "--refresh", "swap", "--allowerasing", "libfprint", FINGERPRINT)
+        failed |= root("systemctl", "try-restart", "fprintd")
+    if packages and secure_boot():
+        print("Secure Boot blocks these drivers, so they were not installed:", ", ".join(packages))
+        packages = []
+    if packages:
+        # A legacy NVIDIA series replaces the one in the image.
+        failed |= root("dnf5", *yes, "--refresh", "install", "--allowerasing", *packages)
+        if any("nvidia" in package for package in packages):
+            # The package blocks nouveau on the kernel command line, which would also stop
+            # gpu-fallback-nouveau. The modprobe.d blacklist in the image does that job.
+            blacklist = "blacklist=nouveau,nova_core"
+            failed |= root("grubby", "--update-kernel=ALL",
+                           f"--remove-args=rd.driver.{blacklist} modprobe.{blacklist}")
+    if not auto:  # dnf5-automatic keeps installed packages current by itself.
+        failed |= root("dnf5", "--refresh", "upgrade", *driver_packages())
+    if packages or not auto:
+        failed |= root("akmods")
+    if not auto:
+        print("\nChecking the PC's own firmware, such as its BIOS and disks.", flush=True)
+        read("fwupdmgr", "refresh", "--force")
+        # 2 means nothing to do.
+        failed |= subprocess.run(["fwupdmgr", "update"]).returncode not in (0, 2)
+        if any(text.startswith("Needs firmware.") for _, text, _, _ in rows):
+            try:
+                failed |= ae9_firmware()
+            except KeyboardInterrupt:
+                print("\nSkipped the AE-9 firmware.")
+    if packages:
+        print("Restart the PC to use the new drivers.")
+    return int(bool(failed))
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["list"]:
+        show()
+    elif sys.argv[1:] in (["install"], ["install", "--auto"]):
+        sys.exit(install("--auto" in sys.argv))
+    elif len(sys.argv) == 3 and sys.argv[1] == "match":
+        print(match(sys.argv[2], catalog()) or "none")
+    else:
+        sys.exit(__doc__)

@@ -1,0 +1,12 @@
+[Unit]
+Description=Check Zoom for updates every hour
+
+[Timer]
+# Soon after the first boot, because the image cannot contain Zoom. Hourly, because a
+# running Zoom is skipped and waits for the next check.
+OnBootSec=2min
+OnCalendar=hourly
+RandomizedDelaySec=1min
+
+[Install]
+WantedBy=timers.target

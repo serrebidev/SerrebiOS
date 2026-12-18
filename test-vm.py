@@ -3,9 +3,14 @@
 speaks in the live session and in the installer, the accessibility switches reached the
 session, and the login screen starts Orca.
 
-Run as root on a Linux host with KVM:  python3 test-vm.py /path/to.iso
+With --install it instead erases a disk that holds Windows through the installer, as a person
+with a screen reader does, then starts the installed system without the USB stick.
+
+Run as root on a Linux host with KVM and ntfs-3g:  python3 test-vm.py /path/to.iso [--install]
 """
 
+import base64
+import hashlib
 import mmap
 import os
 import re
@@ -17,7 +22,8 @@ import tempfile
 import time
 
 ISO = sys.argv[1]
-WORK = tempfile.mkdtemp(prefix="serrebios-vm-")
+INSTALL = "--install" in sys.argv
+WORK = tempfile.mkdtemp(prefix="serrebios-vm-", dir="/var/tmp")  # /tmp can be too small for an installed system
 SOCK = f"{WORK}/serial.sock"
 MNT = f"{WORK}/iso"
 os.mkdir(MNT)
@@ -47,23 +53,47 @@ subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", "-F", "raw", "-b", os
 subprocess.run(["qemu-io", "-c", f"write -s {WORK}/grub.cfg {at} {size}", f"{WORK}/usb.qcow2"], check=True, stdout=subprocess.DEVNULL)
 shutil.copy("/usr/share/OVMF/OVMF_VARS_4M.ms.fd", f"{WORK}/vars.fd")
 
-qemu = subprocess.Popen([
+# An internal NVMe disk with a Windows partition. Nothing may write to it before someone installs.
+DISK = f"{WORK}/windows.img"
+subprocess.run(f"""truncate -s {'64G' if INSTALL else '1G'} {DISK} && truncate -s 1022M {WORK}/ntfs.img && mkntfs -q -F -Q -L Windows {WORK}/ntfs.img
+printf 'label: gpt\nstart=2048, size=2093056, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7\n' | sfdisk -q {DISK}
+dd if={WORK}/ntfs.img of={DISK} bs=1M seek=1 conv=notrunc,sparse status=none && rm {WORK}/ntfs.img""", shell=True, check=True)
+
+
+def disk_hash() -> str:
+    with open(DISK, "rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+untouched = None if INSTALL else disk_hash()
+
+QEMU = [
     "qemu-system-x86_64", "-enable-kvm", "-cpu", "host", "-m", "4096", "-smp", "4", "-machine", "q35,smm=on",
     "-global", "driver=cfi.pflash01,property=secure,value=on", "-global", "ICH9-LPC.disable_s3=1",
     "-drive", "if=pflash,format=raw,unit=0,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.secboot.fd",
     "-drive", f"if=pflash,format=raw,unit=1,file={WORK}/vars.fd",
-    "-drive", f"if=none,id=usb,format=qcow2,file={WORK}/usb.qcow2",
-    "-device", "qemu-xhci", "-device", "usb-storage,drive=usb,removable=on",
+    "-drive", f"if=none,id=win,format=raw,cache=unsafe,file={DISK}", "-device", "nvme,drive=win,serial=windows",
     "-display", "none", "-vga", "virtio",
     # The sound card plays into a WAV file, so the test hears what the session plays.
     "-audiodev", f"wav,id=snd,path={WORK}/audio.wav", "-device", "intel-hda", "-device", "hda-output,audiodev=snd",
     "-serial", f"file:{WORK}/console.log",
     "-serial", f"unix:{SOCK},server=on,wait=off",
-])
-time.sleep(3)
-s = socket.socket(socket.AF_UNIX)
-s.connect(SOCK)
-s.settimeout(1)
+]
+USB = ["-drive", f"if=none,id=usb,format=qcow2,file={WORK}/usb.qcow2",
+       "-device", "qemu-xhci", "-device", "usb-storage,drive=usb,removable=on"]
+
+
+def start(*extra: str) -> tuple[subprocess.Popen, socket.socket]:
+    """Start the VM and connect to its serial root shell."""
+    vm = subprocess.Popen([*QEMU, *extra])
+    time.sleep(3)
+    shell = socket.socket(socket.AF_UNIX)
+    shell.connect(SOCK)
+    shell.settimeout(1)
+    return vm, shell
+
+
+qemu, s = start(*USB)
 
 
 def run(cmd: str, wait: float = 60) -> str:
@@ -101,9 +131,24 @@ def check(name: str, ok: bool, detail: str = "") -> None:
     print(("PASS " if ok else "FAIL ") + name + ("" if ok else "\n" + detail[-1500:]))
 
 
-print("waiting for the debug shell")
-wait_for("echo shell-ready", "shell-ready", 300)
-run("stty -echo; export TERM=dumb SYSTEMD_PAGER= PAGER=cat")
+def finish() -> None:
+    print(f"{sum(results)}/{len(results)} passed")
+    if not all(results):  # keep the VM for a look: vmsh.py SOCKET 'command'
+        s.close()
+        print(f"VM left running, shell: {SOCK}")
+        sys.exit(1)
+    qemu.kill()
+    subprocess.run(["umount", MNT])
+    sys.exit(0)
+
+
+def shell_ready() -> None:
+    print("waiting for the debug shell")
+    wait_for("echo shell-ready", "shell-ready", 300)
+    run("stty -echo; export TERM=dumb SYSTEMD_PAGER= PAGER=cat")
+
+
+shell_ready()
 identity = run("cat /etc/os-release /etc/system-release; grep ^Name= /usr/share/applications/liveinst.desktop")
 check("SerrebiOS identity and installer", all(s in identity for s in (
     'NAME="SerrebiOS"', 'PRETTY_NAME="SerrebiOS 45 (MATE)"', 'SerrebiOS release 45', 'Name=Install SerrebiOS')), identity)
@@ -117,6 +162,121 @@ print(sb)
 
 out = wait_for("pgrep -u liveuser -a -f nix/store.*linda | head -3", "linda", 300)
 check("Linda runs in the live session", "linda" in out, out)
+
+# Finds installer controls by role and name, and presses them, as a screen reader does.
+UI = base64.b64encode(rb"""
+import re, sys, time
+import gi
+gi.require_version("Atspi", "2.0")
+from gi.repository import Atspi
+S = Atspi.StateType
+
+def nodes():
+    desktop = Atspi.get_desktop(0)
+    todo = [desktop.get_child_at_index(i) for i in range(desktop.get_child_count())]
+    todo = [app for app in todo if app and "firefox" in (app.get_name() or "").lower()]
+    while todo:
+        node = todo.pop()
+        try:
+            state = node.get_state_set()
+            if state.contains(S.SHOWING):
+                yield node, f"{node.get_role_name()} | {(node.get_name() or '').strip()}", state
+            todo += filter(None, (node.get_child_at_index(i) for i in reversed(range(node.get_child_count()))))
+        except Exception:  # the page replaced this part while we read it
+            pass
+
+action, pattern, wait = sys.argv[1], sys.argv[2], float(sys.argv[3])
+end = time.time() + wait
+while time.time() < end:
+    for node, text, state in nodes():
+        if re.search(pattern, text) and state.contains(S.ENABLED):
+            if action == "press":
+                node.get_action_iface().do_action(0)
+            elif action == "focus":
+                node.get_component_iface().grab_focus()
+            print("found", text)
+            sys.exit()
+    time.sleep(1)
+print("not found:", pattern)
+for _, text, state in nodes():
+    print("  ", text[:150], "" if state.contains(S.ENABLED) else "(disabled)")
+""").decode()
+
+
+def ui(action: str, pattern: str, wait: int = 60) -> bool:
+    out = run(f"{U} python3 /tmp/ui.py {action} '{pattern}' {wait}", wait + 60)
+    ok = "found " in out and "not found" not in out
+    if not ok:
+        print(out)
+    return ok
+
+
+def fill(text: str) -> None:
+    run(f"sleep 1; {U} xdotool key ctrl+a sleep .5 type --delay 80 '{text}'; sleep 1")
+
+
+if INSTALL:
+    PASSPHRASE = "correct horse 45"
+    run(f"echo {UI} | base64 -d >/tmp/ui.py")
+    # Close Linda's welcome window, which holds the focus.
+    wait_for(f"{U} xdotool getactivewindow getwindowname", "Welcome to Linda", 60)
+    run(f"{U} xdotool key Escape; {U} xhost +si:localuser:root; "
+        "(PKEXEC_UID=1000 DISPLAY=:0 setsid liveinst >/tmp/liveinst.log 2>&1 < /dev/null &)")
+    steps = [ui("press", r"^button \| Next$", 300), ui("find", r"^heading \| Date and time"),
+             ui("press", r"^button \| Next$"), ui("find", r"^heading \| How would you like"),
+             ui("press", r"^radio button \| Use entire disk"), ui("press", r"^button \| Next$"),
+             ui("find", r"^check box \| Encrypt my data"), ui("press", r"^button \| Next$"),
+             ui("focus", r"^entry \| Full name")]
+    fill("Test User")
+    steps.append(ui("focus", r"^password text"))
+    fill(PASSPHRASE)
+    run(f"{U} xdotool key Tab sleep .5 key Tab")
+    fill(PASSPHRASE)
+    steps += [ui("press", r"^button \| Next$"), ui("find", r"Test User \(")]
+    check("The installer reaches its review page with named controls", all(steps), str(steps))
+    check("The review says Windows will be deleted", ui("find", "Windows will be deleted"))
+    before = run("blkid /dev/nvme0n1p1")
+    check("The disk still holds Windows on the review page", 'LABEL="Windows"' in before, before)
+    ui("press", r"^check box \| I understand")
+    pressed = ui("press", r"^button \| Erase data and install")
+    done = pressed and ui("find", r"Successfully installed|Installation failed", 1500) and ui("find", "Successfully installed", 5)
+    check("The installer erases the disk and finishes", done)
+    if not done:
+        print(run("grep -hE 'rsync: |rsync error|^ERROR|Error: ' /tmp/packaging.log | cut -c1-400 | tail -20; "
+                  "grep -hE ' (ERR|CRT) ' /tmp/anaconda.log /tmp/storage.log | tail -20; lsblk /dev/nvme0n1"))
+        finish()
+    # Only this test needs a serial root shell in the installed system.
+    added = run("mkdir -p /tmp/boot; mount /dev/nvme0n1p2 /tmp/boot && "
+                "sed -i '/^options /s/$/ console=ttyS0,115200 systemd.debug_shell=ttyS1/' /tmp/boot/loader/entries/*.conf; "
+                "cat /tmp/boot/loader/entries/*.conf; umount /tmp/boot; sync")
+    print(added)
+    s.sendall(b"\nsystemctl poweroff\n")
+    qemu.wait(180)
+    s.close()
+    qemu, s = start()
+    shell_ready()
+    system = run("findmnt -no SOURCE,FSTYPE /; mokutil --sb-state; getent passwd 1000; id liveuser; cat /etc/os-release; cat /proc/cmdline")
+    check("The installed system starts from the disk with Secure Boot on", "/dev/nvme0n1p3" in system and "btrfs" in system
+          and "SecureBoot enabled" in system and ":Test User:" in system and 'PRETTY_NAME="SerrebiOS 45 (MATE)"' in system
+          and "rd.live.image" not in system, system)
+    check("The live user is gone", "no such user" in system, system)
+    ssd = run("basename $(readlink -f /sys/block/nvme0n1/device/device/driver); cat /sys/block/nvme0n1/queue/scheduler; "
+              "grep -c 'nvme0q[1-9]' /proc/interrupts; lsblk -no NAME,TYPE /dev/nvme0n1")
+    print(ssd)
+    check("The disk uses the kernel's NVMe driver with one queue per CPU", ssd.split()[:1] == ["nvme"]
+          and re.search(r"(?m)^[4-9]\s*$", ssd) and "crypt" not in ssd, ssd)
+    out = wait_for("pgrep -a -u lightdm orca", "orca", 180)
+    check("Orca speaks at the login screen", "orca" in out, out + run("pgrep -a -u lightdm"))
+    run("DISPLAY=:0 XAUTHORITY=$(ls /run/lightdm/root/:0 /var/run/lightdm/root/:0 2>/dev/null | head -1) "
+        f"xdotool sleep 5 type --delay 80 '{PASSPHRASE}'; "
+        "DISPLAY=:0 XAUTHORITY=/run/lightdm/root/:0 xdotool key Return")
+    out = wait_for("pgrep -u 1000 -a -f nix/store.*linda | head -3", "linda", 240)
+    check("Linda starts after login", "linda" in out, out + run("loginctl; journalctl -b -p err --no-pager | tail -20"))
+    U = U.replace("liveuser", run("id -nu 1000").strip())
+    voice = run(f"{U} gsettings get org.mate.interface accessibility; systemctl is-active driver-install.timer; systemctl --failed --no-legend")
+    print(voice)
+    check("Accessibility is on and driver updates are scheduled", voice.split()[:2] == ["true", "active"], voice)
+    finish()
 
 env = run("tr '\\0' '\\n' </proc/$(pgrep -u liveuser -x mate-session | head -1)/environ | grep -E 'ACCESSIBILITY|QT_|GTK_MODULES'")
 check("accessibility variables in the session", "ACCESSIBILITY_ENABLED=1" in env and "QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1" in env, env)
@@ -255,6 +415,9 @@ spoken = run(f"start=$(stat -c%s {LOG}); {U} xdotool key alt+d sleep 4; "
              f"tail -c +$((start+1)) {LOG} | grep -i speak")
 check("Linda reads installed apps", "pluma" in spoken.lower() and "Installed apps" in spoken,
       spoken + run("cat /tmp/store.log"))
+spoken = hear("alt+v", "1 of [0-9]", 90) + hear("End", "Working") + hear("Tab", "Install and update drivers")
+check("Linda reads the Drivers tab", "driver" in spoken and "Working." in spoken and "Install and update drivers" in spoken,
+      spoken + run("cat /tmp/store.log"))
 run(f"{U} xdotool key alt+F4; sleep 1")
 
 # Exercise the actual Marco grabs and Linda's browse-mode commands in a local table.
@@ -285,6 +448,9 @@ time.sleep(30)
 spoken = run(f"grep -i -E 'speak' {LOG} | tail -40", 30)
 check("Linda speaks the installer", bool(re.search(r"(?i)anaconda|install|serrebios|welcome|language", spoken)), spoken)
 
+disk = run("sync; lsblk -no NAME,LABEL,MOUNTPOINTS /dev/nvme0n1")
+check("The live session and the open installer leave the internal disk unchanged",
+      "Windows" in disk and "/" not in disk and disk_hash() == untouched, disk)
 ntfs = run("rpm -q ntfs-3g ntfsprogs; ls /etc/polkit-1/rules.d/")
 check("NTFS support present", "ntfs-3g-" in ntfs and "50-mount-internal-drives.rules" in ntfs, ntfs)
 drv = run("KV=$(uname -r); find /usr/lib/modules/$KV -name 'nvidia.ko*' | head -1; "
@@ -293,6 +459,49 @@ drv = run("KV=$(uname -r); find /usr/lib/modules/$KV -name 'nvidia.ko*' | head -
           "systemctl is-active gpu-fallback-nouveau; systemctl is-enabled live-sound-report.timer akmods")
 check("all drivers present", all(x in drv for x in ("nvidia.ko", "patch:", "PATCH_LOADER=y", "hda.fw", "pkgs-ok")), drv)
 check("Driver services enabled and automatic NTFS reports disabled", "disabled" in drv and drv.count("enabled") == 1 and "\nactive" in drv, drv)
+repos = run("dnf5 repo list --enabled")
+check("RPM Fusion Free and Nonfree enabled with their source packages",
+      all(re.search(rf"(?m)^rpmfusion-{kind}{part}{source}\s", repos) for kind in ("free", "nonfree")
+          for part in ("", "-updates", "-tainted") for source in ("", "-source")), repos)
+ae9 = run("modinfo -F vermagic snd-hda-codec-creative-ae9; uname -r; cat /usr/lib/udev/rules.d/00-ae9-override.rules; "
+          "command -v ae9-get-firmware innoextract")
+check("Sound Blaster AE-9 driver matches the kernel and claims the card",
+      ae9.count(run("uname -r").strip()) == 2 and "driver_override" in ae9 and "bin/innoextract" in ae9
+      and "bin/ae9-get-firmware" in ae9, ae9)
+# Hardware of three real PCs with the kernel module for each device: Alienware Area-51 R7,
+# then Lenovo IdeaPad 82X7, then ASUS ROG Strix GL10CS.
+PC = {"pci:v000010DEd00001F08sv00001028sd00003758bc03sc00i00": "nvidia", "pci:v000010DEd000010F9sv00001028sd00003758bc04sc03i00": "snd_hda_intel",
+      "pci:v000010DEd00001ADBsv00001028sd00003758bc0Csc80i00": "i2c_nvidia_gpu", "pci:v00001022d00001457sv00001028sd00000901bc04sc03i00": "snd_hda_intel",
+      "pci:v00001102d00000010sv00001102sd00000071bc04sc03i00": "snd_hda_codec_creative_ae9", "pci:v0000168Cd0000003Esv00001028sd00000310bc02sc80i00": "ath10k_pci",
+      "pci:v00001969d0000E0B1sv00001028sd00000901bc02sc00i00": "alx", "pci:v0000144Dd0000A808sv0000144Dsd0000A801bc01sc08i02": "nvme",
+      "pci:v00001022d000043B6sv00001028sd00000901bc01sc06i01": "ahci", "pci:v00001022d000043BAsv00001028sd00000901bc0Csc03i30": "xhci_pci",
+      "usb:v1235p8210d0100dc00dsc00dp00ic01isc01ip20in00": "snd_usb_audio",
+      "pci:v00008086d0000A7A1sv000017AAsd00003C96bc03sc00i00": "i915", "pci:v00008086d000051F1sv00008086sd00000274bc02sc80i00": "iwlwifi",
+      "pci:v00008086d000051CAsv000017AAsd00003858bc04sc01i00": "snd_sof_pci_intel_tgl", "hdaudio:v10EC0257r00100001a01": "snd_hda_codec_alc269",
+      "pci:v000010ECd0000522Asv000017AAsd000038B7bcFFsc00i00": "rtsx_pci", "pci:v00008086d000051E8sv000017AAsd00003845bc0Csc80i00": "intel_lpss_pci",
+      "pci:v00001344d00005425sv00001344sd00002100bc01sc08i02": "nvme", "acpi:PNP0C50:": "i2c_hid_acpi", "acpi:VPC2004:": "ideapad_laptop",
+      "usb:v13D3p54B1d2209dcEFdsc02dp01ic0Eisc01ip00in00": "uvcvideo", "usb:v8087p0026d0002dcE0dsc01dp01icE0isc01ip01in00": "btusb",
+      "pci:v000010DEd00002182sv00001043sd000086ABbc03sc00i00": "nvidia", "pci:v000010ECd00008168sv00001043sd0000205Fbc02sc00i00": "r8169",
+      "pci:v00008086d0000A370sv00008086sd00000034bc02sc80i00": "iwlwifi", "pci:v00008086d0000A348sv00001043sd00002180bc04sc03i00": "snd_hda_intel",
+      "hdaudio:v10EC0887r00100000a01": "snd_hda_codec_alc882", "pci:v00008086d00002822sv00001043sd000013C1bc01sc04i00": "ahci",
+      "usb:v8087p0AAAd0002dcE0dsc01dp01icE0isc01ip01in00": "btusb"}
+missing = [alias for alias, module in PC.items() if module not in run(f"modprobe -R '{alias}'").split()]
+firmware = run("cd /usr/lib/firmware && ls ath10k/QCA6174/hw3.0/board-2.bin* iwlwifi-so-a0-hr-b0-89* iwlwifi-9000-pu-b0-jf-b0-* "
+               "intel/ibt-19-0-4.sfi* intel/ibt-17-16-1.sfi* intel/sof/sof-rpl.ri* i915/adlp_dmc.bin* rtl_nic/rtl8168h-2.fw* 2>&1; modinfo -n btusb uvcvideo ucsi_ccg alienware_wmi xpad tun ovpn; "
+               "rpm -q thermald tailscale printer-driver-brlaser sane-airscan fwupd NetworkManager-{openvpn,l2tp,pptp,sstp,strongswan}-gnome")
+check("The three reference PCs' hardware has drivers", not missing and "cannot access" not in firmware
+      and "ERROR" not in firmware and "not installed" not in firmware, f"{missing}\n{firmware}")
+found = run("serrebios-drivers match pci:v000010DEd00001F08sv0sd0bc03sc00i00; serrebios-drivers match pci:v000010DEd00001B81sv0sd0bc03sc00i00; "
+            "serrebios-drivers match pci:v000014E4d00004331sv0sd0bc02sc80i00; serrebios-drivers match pci:v0000168Cd0000003Esv0sd0bc02sc80i00; "
+            "serrebios-drivers match usb:v27C6p550Ad0100")
+check("Driver detection picks the right package", found.split() == [
+    "xorg-x11-drv-nvidia", "xorg-x11-drv-nvidia-580xx", "broadcom-wl", "none", "libfprint-tod-goodix"], found)
+hardware = run(f"{U} serrebios-drivers list", 180)
+print(hardware)
+check("The driver list shows this VM's hardware and the update check", "Working." in hardware and "driver e1000e" in hardware
+      and re.search("up to date|updates available", hardware) and "Traceback" not in hardware, hardware)
+auto = run("systemctl start driver-install.service; systemctl show -p ConditionResult driver-install.service")
+check("Automatic driver installation stays off in the live session", "ConditionResult=no" in auto, auto)
 bl = run("grep -c nouveau /etc/kernel/cmdline; ls /etc/modprobe.d/")
 check("nouveau left to the fallback", bl.strip().startswith("0") and "serrebios-nvidia.conf" in bl, bl)
 hdmi = run(f"{U} wpctl status | grep -i -c hdmi; ls /etc/wireplumber/wireplumber.conf.d/")
@@ -302,9 +511,9 @@ check("OpenEVV and audiogame-manager present", all(x in evv for x in ("\nopenevv
 rq = run(f"{U} spd-say -o reloq -w 'ReLoq speech test' && "
          f"{U} test -r /home/liveuser/.config/linda/addons/reloqC/synthDrivers/reloqC/libreloq_eci.so && echo reloq-ok")
 check("ReLoq C available to Speech Dispatcher and Linda", "\nreloq" in evv and "reloq-ok" in rq, evv + rq)
-timers = run("for t in linda-update fauxdacious-update openevv-update serrebi-apps-update dnf5-automatic "
+timers = run("for t in linda-update fauxdacious-update openevv-update serrebi-apps-update zoom-update driver-install dnf5-automatic "
              "source-app-update@fenrir source-app-update@fastroute; do echo $t $(systemctl is-enabled $t.timer); done")
-check("update timers enabled", timers.count(" enabled") == 7, timers)
+check("update timers enabled", timers.count(" enabled") == 9, timers)
 sock = run("systemctl is-active nix-daemon.socket && test -S /nix/var/nix/daemon-socket/socket && echo nix-ok")
 check("Nix daemon socket available", "nix-ok" in sock, sock)
 
@@ -316,16 +525,28 @@ for app in ("teamtalk", "fastedit", "fastsmrw", "fastplay", "fastroute", "fenrir
                  'echo "started $(readlink "$p")"; pid=${p#/proc/}; kill "${pid%/exe}";; esac; done')
     check(f"{app} launches", f"started /opt/{app}/" in launch, launch + run(f"tail -8 /tmp/{app}.log"))
 
+# Telegram draws its own controls, so check that a screen reader can find them by name.
+tree = base64.b64encode(b"""
+import gi
+gi.require_version("Atspi", "2.0")
+from gi.repository import Atspi
+desktop = Atspi.get_desktop(0)
+todo = [desktop.get_child_at_index(i) for i in range(desktop.get_child_count())]
+todo = [app for app in todo if app and "telegram" in (app.get_name() or "").lower()]
+while todo:
+    node = todo.pop()
+    print("node:", node.get_role_name(), "|", node.get_name())
+    todo += filter(None, (node.get_child_at_index(i) for i in range(node.get_child_count())))
+""").decode()
+run(f"{U} gtk-launch $(basename $(rpm -ql telegram-desktop | grep 'applications/.*desktop$')) >/tmp/telegram.log 2>&1; sleep 10")
+telegram = run(f"echo {tree} | base64 -d | {U} python3 -")
+check("Telegram opens with named buttons for the screen reader",
+      bool(re.search(r"node: (push )?button \| \S", telegram)), telegram + run("tail -8 /tmp/telegram.log"))
+run("pkill -i telegram")
+
 # The login screen: drop live autologin and restart LightDM so slick-greeter shows.
 run("pkill -f anaconda; sed -i 's/^autologin-user=.*/#autologin-user=/' /etc/lightdm/lightdm.conf; systemctl restart lightdm", 60)
 out = wait_for("pgrep -a -u lightdm orca", "orca", 120)
 check("Orca speaks at the login screen", "orca" in out, out + run("pgrep -a -u lightdm"))
 
-print(f"{sum(results)}/{len(results)} passed")
-if not all(results):  # keep the VM for a look: vmsh.py SOCKET 'command'
-    s.close()
-    print(f"VM left running, shell: {SOCK}")
-    sys.exit(1)
-qemu.kill()
-subprocess.run(["umount", MNT])
-sys.exit(0 if all(results) else 1)
+finish()

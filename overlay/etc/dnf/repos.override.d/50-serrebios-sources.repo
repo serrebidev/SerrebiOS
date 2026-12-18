@@ -1,0 +1,24 @@
+# RPM Fusion's source packages. A mirror without them must not stop system updates.
+[rpmfusion-free-source]
+enabled=1
+skip_if_unavailable=1
+
+[rpmfusion-free-updates-source]
+enabled=1
+skip_if_unavailable=1
+
+[rpmfusion-free-tainted-source]
+enabled=1
+skip_if_unavailable=1
+
+[rpmfusion-nonfree-source]
+enabled=1
+skip_if_unavailable=1
+
+[rpmfusion-nonfree-updates-source]
+enabled=1
+skip_if_unavailable=1
+
+[rpmfusion-nonfree-tainted-source]
+enabled=1
+skip_if_unavailable=1
