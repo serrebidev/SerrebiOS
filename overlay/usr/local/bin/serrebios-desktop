@@ -1,0 +1,31 @@
+#!/usr/bin/python3
+"""Windows+D toggles the desktop as Ctrl+Alt+D does. Windows+M minimizes this workspace's windows."""
+import sys
+
+import gi
+
+gi.require_version("Gdk", "3.0")
+gi.require_version("GdkX11", "3.0")
+gi.require_version("Gtk", "3.0")
+gi.require_version("Wnck", "3.0")
+from gi.repository import Gdk, GdkX11, Gtk, Wnck
+
+Gtk.init(sys.argv)
+screen = Wnck.Screen.get_default()
+screen.force_update()
+windows = screen.get_windows()
+show = True
+if sys.argv[1:] == ["minimize"]:
+    for window in windows:
+        if not window.is_skip_tasklist() and window.is_visible_on_workspace(screen.get_active_workspace()):
+            window.minimize()
+else:
+    show = not screen.get_showing_desktop()
+    screen.toggle_showing_desktop(show)
+if show:
+    root = Gdk.get_default_root_window()
+    root.set_events(Gdk.EventMask.PROPERTY_CHANGE_MASK)
+    for window in windows:
+        if window.get_window_type() == Wnck.WindowType.DESKTOP:
+            window.activate(GdkX11.x11_get_server_time(root))
+Gdk.flush()

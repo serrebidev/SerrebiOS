@@ -174,8 +174,50 @@ if "Applications" in launcher:
     run(f"{U} xdotool type pluma; {U} xdotool key Return")
     launcher = wait_for(f"{U} xdotool getactivewindow getwindowname", "Pluma", 15)
 check("Windows key search launches Pluma with Enter", "Pluma" in launcher, launcher)
-if "Pluma" in launcher:
-    run(f"{U} xdotool key alt+F4; sleep 1")
+
+
+def hear(keys: str, pattern: str, wait: int = 10) -> str:
+    """Press keys and return what Linda says, waiting until pattern is spoken."""
+    return run(f"start=$(stat -c%s {LOG}); {U} xdotool key {keys}; "
+               f"for i in $(seq {wait * 4}); do tail -c +$((start+1)) {LOG} | grep -a Speaking | grep -qE \"{pattern}\" && break; sleep .25; done; "
+               f"tail -c +$((start+1)) {LOG} | grep -a Speaking", wait + 20)
+
+
+spoken = hear("alt+F1", "'Applications', 'subMenu'") + hear("Down", "'Accessories', 'subMenu'")
+check("Alt+F1 opens the panel menu and Linda reads it", "'Applications', 'subMenu'" in spoken and "'Accessories'" in spoken, spoken)
+run(f"{U} xdotool key Escape Escape; sleep 1")
+active = f"{U} xdotool getactivewindow getwindowname"
+# Hold the Windows key like a person does: xcape takes xdotool's instant chord for a tap.
+chord = "keydown Super_L sleep 0.1 key {} sleep 0.1 keyup Super_L"
+for label, keys in (("Ctrl+Alt+D", "key ctrl+alt+d"), ("Windows+D", chord.format("d"))):
+    run(f"{U} xdotool {keys}")
+    shown = wait_for(active, "Desktop", 8)
+    run(f"{U} xdotool {keys}")
+    back = wait_for(active, "Pluma", 8)
+    check(f"{label} shows the desktop and returns to the app", "Desktop" in shown and "Pluma" in back, shown + back)
+run(f"{U} xdotool {chord.format('m')}")
+shown = wait_for(active, "Desktop", 8)
+state = run(f"{U} xprop -id $({U} xdotool search --class pluma | tail -1) WM_STATE")
+check("Windows+M minimizes apps and focuses the desktop", "Desktop" in shown and "Iconic" in state, shown + state)
+run("pkill -u liveuser -x pluma; sleep 1")
+run(f"{U} xdotool key Super_L")
+wait_for(active, "Applications", 12)
+spoken = hear("Tab", "'Matching applications'") + hear("Tab", "'Folders'") + hear("Down", "'Downloads'")
+check("Tab reaches the user folders in app search", "'Folders'" in spoken and "'Downloads'" in spoken, spoken)
+spoken = hear("Tab", "'Power'") + hear("Return", "'Sleep'") + "".join(hear("Down", word) for word in
+                                                                    ("Hibernate", "Hybrid sleep", "Log out", "Restart", "Shut down"))
+check("Linda reads the Power menu", all(word in spoken for word in ("Sleep", "Hibernate", "Hybrid sleep", "Log out", "Restart", "Shut down")), spoken)
+run(f"{U} xdotool key Escape sleep 1 key shift+Tab sleep 1 key Return")
+folder = wait_for(active, "Downloads", 15)
+check("Enter opens the Downloads folder", "Downloads" in folder, folder)
+run(f"{U} xdotool key alt+F4; sleep 1")
+# No radio here, so this covers the launcher entry and the message without an adapter.
+run(f"{U} xdotool key Super_L")
+wait_for(active, "Applications", 12)
+run(f"{U} xdotool type --delay 80 wifi")
+spoken = hear("Return", "Wi-Fi adapter", 15)
+check("App search opens WiFi Settings and Linda reads its status", "WiFi Settings" in spoken and "No Wi-Fi adapter found" in spoken, spoken)
+run(f"{U} xdotool key alt+F4; sleep 1")
 
 # Keep the speech test independent of mirrors and today's available updates.
 settings = run(f"{U} flatpak override --system --show; rpm -q xdg-desktop-portal-gtk at-spi2-core")

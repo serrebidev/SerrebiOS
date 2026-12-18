@@ -13,6 +13,10 @@ background='/usr/share/backgrounds/serrebios.png'
 
 [org.mate.Marco.global-keybindings]
 run-command-1='<Alt>F3'
+run-command-2='<Super>d'
+run-command-3='<Super>m'
 
 [org.mate.Marco.keybinding-commands]
 command-1='/usr/local/bin/serrebios-launcher'
+command-2='/usr/local/bin/serrebios-desktop show'
+command-3='/usr/local/bin/serrebios-desktop minimize'

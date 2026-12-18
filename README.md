@@ -2,19 +2,19 @@
 
 SerrebiOS is a live and installable x86-64 Linux system based on Fedora 45 with MATE. Linda speaks in the desktop session. Orca runs at the login screen.
 
-## Download SerrebiOS 45.20261217
+## Download SerrebiOS 45.20261217.1
 
-The [Internet Archive release page](https://archive.org/details/serrebios-45-20261217) lists the release notes and files for x86-64 computers. The [SourceForge files page](https://sourceforge.net/projects/serrebios/files/) lists available mirrors.
+The [Internet Archive release page](https://archive.org/details/serrebios-45-20261217-1) lists the release notes and files for x86-64 computers. The [SourceForge files page](https://sourceforge.net/projects/serrebios/files/) lists available mirrors.
+
+- [Download the live ISO (7.67 GB)](https://archive.org/download/serrebios-45-20261217-1/SerrebiOS-45.20261217.1.x86_64.iso)
+- [Download the SHA-256 checksum](https://archive.org/download/serrebios-45-20261217-1/SerrebiOS-45.20261217.1.x86_64.iso.sha256)
+
+### Previous release 45.20261217
+
+The [Internet Archive release page](https://archive.org/details/serrebios-45-20261217) includes release notes and both files for x86-64 computers.
 
 - [Download the live ISO (7.67 GB)](https://archive.org/download/serrebios-45-20261217/SerrebiOS-45.20261217.x86_64.iso)
 - [Download the SHA-256 checksum](https://archive.org/download/serrebios-45-20261217/SerrebiOS-45.20261217.x86_64.iso.sha256)
-
-### Previous release 45.20261215
-
-The [Internet Archive release page](https://archive.org/details/serrebios-45-20261215) includes release notes and both files for x86-64 computers.
-
-- [Download the live ISO (9.16 GB)](https://archive.org/download/serrebios-45-20261215/SerrebiOS-45.20261215.x86_64.iso)
-- [Download the SHA-256 checksum](https://archive.org/download/serrebios-45-20261215/SerrebiOS-45.20261215.x86_64.iso.sha256)
 
 ## Boot and install
 
@@ -24,7 +24,25 @@ The first boot entry, Start SerrebiOS, starts automatically after ten seconds. T
 
 Use Ctrl+Super+Arrow to switch workspaces. Ctrl+Alt+Arrow stays available to Linda for navigating tables. With Secure Boot enabled, the graphics service can fall back to nouveau when the NVIDIA module cannot load.
 
-## What's new in 45.20261217
+## What's new in 45.20261217.1
+
+In app search, press **Tab** to move past the results to **Folders**, then **Power**. Folders lists Home, Downloads, Documents, Music, Videos, Pictures and Desktop. Use the arrows and press Enter to open one in Caja. Alt+O jumps to Folders.
+
+Press Enter on **Power**, or Alt+P from anywhere in app search, to choose Sleep, Hibernate, Hybrid sleep, Log out, Restart or Shut down. Apps with unsaved work can ask you to save before logging out, restarting or shutting down. Hibernate and Hybrid sleep need a swap partition and Secure Boot turned off. Otherwise they are marked unavailable.
+
+**Windows+D** shows the desktop and returns to your app when pressed again, as Ctrl+Alt+D does. **Windows+M** minimizes every window on the current workspace and moves to the desktop. **Alt+F1** opens the Applications menu on the panel.
+
+### WiFi Settings
+
+Open app search, type `wifi` and press Enter. **WiFi Settings** says whether you are connected, then lists nearby networks with their signal, security and whether they are saved. The connected network comes first. Use the arrows to review them.
+
+- **Enter** connects to the selected network and asks for the password if needed. On the connected network, Enter disconnects. Saved networks reconnect without asking.
+- **Alt+F** forgets a saved network. **Alt+R** refreshes the list. **Alt+W** turns Wi-Fi on or off.
+- **Alt+S** opens the full settings of a saved network, or Network Connections for hidden networks and work or school sign-in.
+
+A message tells you whether the connection worked or why it failed. WiFi Settings also works on the live USB, before you install.
+
+## Added in 45.20261217
 
 Linda starts with ReLoq C for new users. Press Linda+Ctrl+S to choose another synthesizer. Existing profiles keep their settings. New audio outputs start at 70%. WirePlumber remembers later changes for each output.
 

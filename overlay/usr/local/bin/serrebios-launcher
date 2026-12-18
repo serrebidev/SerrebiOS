@@ -1,10 +1,29 @@
 #!/usr/bin/python3
-"""Search installed desktop entries without interpreting typed text as a command."""
+"""Search installed desktop entries without interpreting typed text as a command, open folders or turn off."""
+from pathlib import Path
+
 import gi
 
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 from gi.repository import Gdk, Gio, GLib, Gtk
+
+
+FOLDERS = (("Downloads", GLib.UserDirectory.DIRECTORY_DOWNLOAD), ("Documents", GLib.UserDirectory.DIRECTORY_DOCUMENTS),
+           ("Music", GLib.UserDirectory.DIRECTORY_MUSIC), ("Videos", GLib.UserDirectory.DIRECTORY_VIDEOS),
+           ("Pictures", GLib.UserDirectory.DIRECTORY_PICTURES), ("Desktop", GLib.UserDirectory.DIRECTORY_DESKTOP))
+# The session manager lets apps ask about unsaved work before logging out, restarting or shutting down.
+SESSION = (Gio.BusType.SESSION, "org.gnome.SessionManager", "/org/gnome/SessionManager", "org.gnome.SessionManager")
+LOGIN = (Gio.BusType.SYSTEM, "org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager")
+POWER = (("Sleep", LOGIN, "Suspend", "(b)", (True,)), ("Hibernate", LOGIN, "Hibernate", "(b)", (True,)),
+         ("Hybrid sleep", LOGIN, "HybridSleep", "(b)", (True,)), ("Log out", SESSION, "Logout", "(u)", (1,)),
+         ("Restart", SESSION, "RequestReboot", "()", ()), ("Shut down", SESSION, "RequestShutdown", "()", ()))
+
+
+def call(service, method, signature="()", values=()):
+    bus, name, path, interface = service
+    return Gio.bus_get_sync(bus).call_sync(name, path, interface, method, GLib.Variant(signature, values),
+                                           None, Gio.DBusCallFlags.NONE, -1, None)
 
 
 def search(entry):
@@ -16,7 +35,24 @@ def search(entry):
         results.append(row)
     if matches:
         view.set_cursor(0)
-    status.set_text("Enter opens the selected app. Escape closes search." if matches else "No matching apps.")
+    status.set_text("Enter opens the selected app. Tab moves to folders and Power. Escape closes search."
+                    if matches else "No matching apps.")
+
+
+def attempt(failure, action, *args):
+    try:
+        action(*args)
+    except GLib.Error as error:
+        explain(failure, error.message)
+    else:
+        window.destroy()
+
+
+def explain(text, detail):
+    dialog = Gtk.MessageDialog(transient_for=window, modal=True, buttons=Gtk.ButtonsType.OK, text=text)
+    dialog.format_secondary_text(detail)
+    dialog.run()
+    dialog.destroy()
 
 
 def launch(*args):
@@ -25,17 +61,29 @@ def launch(*args):
         entry.get_display().beep()
         return
     name, app = model[selected]
-    try:
-        app.launch([], entry.get_display().get_app_launch_context())
-    except GLib.Error as error:
-        dialog = Gtk.MessageDialog(transient_for=window, modal=True, buttons=Gtk.ButtonsType.OK,
-                                   text=f"Could not open {name}.")
-        dialog.format_secondary_text(error.message)
-        dialog.run()
-        dialog.destroy()
-        entry.grab_focus()
+    attempt(f"Could not open {name}.", app.launch, [], entry.get_display().get_app_launch_context())
+
+
+def open_folder(view, path, column):
+    name, folder = view.get_model()[path]
+    attempt(f"Could not open {name}.", Gio.AppInfo.launch_default_for_uri, Path(folder).as_uri(),
+            entry.get_display().get_app_launch_context())
+
+
+def power(item, name, available, request):
+    if available:
+        attempt(f"{name} failed.", call, *request)
     else:
-        window.destroy()
+        explain(f"{name} is unavailable on this computer.",
+                "The computer does not offer sleep." if name == "Sleep" else
+                "Hibernation needs a swap partition larger than the memory in use, and Secure Boot turned off.")
+
+
+def supported(method):
+    try:
+        return call(LOGIN, "Can" + method).unpack()[0] in ("yes", "challenge")
+    except GLib.Error:
+        return False
 
 
 def key_pressed(window, event):
@@ -56,7 +104,7 @@ def activate(application):
         application.get_active_window().present()
         return
     window = Gtk.ApplicationWindow(application=application, title="Applications")
-    window.set_default_size(540, 400)
+    window.set_default_size(540, 560)
     window.set_border_width(12)
     window.connect("key-press-event", key_pressed)
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
@@ -75,6 +123,30 @@ def activate(application):
     box.pack_start(scroll, True, True, 0)
     status = Gtk.Label()
     box.add(status)
+    folders = Gtk.ListStore(str, str)
+    home = GLib.get_home_dir()
+    folders.append(("Home", home))
+    for name, directory in FOLDERS:
+        folder = GLib.get_user_special_dir(directory)
+        if folder and folder != home and Path(folder).is_dir():
+            folders.append((name, folder))
+    places = Gtk.TreeView(model=folders, enable_search=False, headers_visible=False)
+    places.append_column(Gtk.TreeViewColumn("Folders", Gtk.CellRendererText(), text=0))
+    places.get_accessible().set_name("Folders")
+    places.connect("row-activated", open_folder)
+    places.set_cursor(0)
+    label = Gtk.Label.new_with_mnemonic("F_olders")
+    label.set_mnemonic_widget(places)
+    box.add(label)
+    box.add(places)
+    menu = Gtk.Menu()
+    for name, service, method, signature, values in POWER:
+        available = service is SESSION or supported(method)
+        item = Gtk.MenuItem(label=name if available else f"{name}, unavailable")
+        item.connect("activate", power, name, available, (service, method, signature, values))
+        menu.append(item)
+    menu.show_all()
+    box.add(Gtk.MenuButton(label="_Power", use_underline=True, popup=menu))
     apps = [(app.get_display_name(), app) for app in Gio.AppInfo.get_all()
             if app.should_show() and not app.get_id().startswith("screensavers-")
             and app.get_id() != "yad-icon-browser.desktop"]

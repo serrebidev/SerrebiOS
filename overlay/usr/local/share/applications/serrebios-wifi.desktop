@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=WiFi Settings
+Comment=See, connect to and forget Wi-Fi networks
+Exec=/usr/local/bin/serrebios-wifi
+Icon=network-wireless
+Categories=Settings;Network;
+Keywords=Wi-Fi;Wireless;Network;Internet;

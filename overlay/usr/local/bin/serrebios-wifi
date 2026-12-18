@@ -1,0 +1,325 @@
+#!/usr/bin/python3
+"""List Wi-Fi networks and connect, disconnect or forget them through NetworkManager."""
+import subprocess
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("NM", "1.0")
+from gi.repository import GLib, Gtk, NM
+
+SECURITY = getattr(NM, "80211ApSecurityFlags")
+PRIVACY = getattr(NM, "80211ApFlags").PRIVACY
+busy = None
+
+
+def security(ap):
+    flags = ap.get_wpa_flags() | ap.get_rsn_flags()
+    if flags & (SECURITY.KEY_MGMT_PSK | SECURITY.KEY_MGMT_SAE):
+        return "password protected"
+    if flags & SECURITY.KEY_MGMT_802_1X:
+        return "work or school sign-in"
+    return "old WEP security" if not flags and ap.get_flags() & PRIVACY else "open"
+
+
+def message(text, detail="", buttons=Gtk.ButtonsType.OK):
+    dialog = Gtk.MessageDialog(transient_for=window, modal=True, text=text, buttons=buttons)
+    dialog.format_secondary_text(detail)
+    response = dialog.run()
+    dialog.destroy()
+    return response
+
+
+def current():
+    """The access point in use. The adapter also reports one while it is still connecting or has just failed."""
+    return device.get_active_access_point() if device.get_state() == NM.DeviceState.ACTIVATED else None
+
+
+def saved(ap):
+    return [item for item in client.get_connections() if ap.connection_valid(item)]
+
+
+def fill():
+    """Show the strongest access point of each network, with the connected one first."""
+    _, selected = view.get_selection().get_selected()
+    previous = model[selected][0] if selected else None
+    model.clear()
+    networks.clear()
+    if not device:
+        text = "No Wi-Fi adapter found. Connect one, then press Alt+R."
+    elif not client.wireless_get_enabled():
+        text = "Wi-Fi is off. Press Alt+W to turn it on."
+    else:
+        active = current()
+        for ap in device.get_access_points():
+            ssid = ap.get_ssid()
+            if not ssid or not ssid.get_data():
+                continue
+            key = f"{ssid.get_data().hex()} {security(ap)}"
+            known = networks.get(key)
+            if not known or ap == active or (known != active and ap.get_strength() > known.get_strength()):
+                networks[key] = ap
+        rows = sorted(networks.items(), key=lambda row: (row[1] != active, not saved(row[1]), -row[1].get_strength()))
+        for key, ap in rows:
+            words = [name(ap), "connected" if ap == active else "", f"signal {ap.get_strength()}%", security(ap),
+                     "saved" if saved(ap) else ""]
+            model.append((key, ", ".join(filter(None, words))))
+        count = "1 network found." if len(rows) == 1 else f"{len(rows)} networks found."
+        text = f"Connected to {name(active)}. {count}" if active else f"Not connected to Wi-Fi. {count}"
+    status.set_text(text)
+    view.get_accessible().set_name(text)
+    for button in (connect_button, forget_button):
+        button.set_sensitive(bool(len(model)))
+    if len(model):
+        view.set_cursor(next((i for i, row in enumerate(model) if row[0] == previous), 0))
+    (view if len(model) else status).grab_focus()
+    return text
+
+
+def name(ap):
+    return NM.utils_ssid_to_utf8(ap.get_ssid().get_data())
+
+
+def scan(*args):
+    """Ask for a fresh scan. The adapter may refuse one right after another, so show what is known then."""
+    global device
+    device = next((item for item in client.get_devices() if item.get_device_type() == NM.DeviceType.WIFI), None)
+    if not device or not client.wireless_get_enabled():
+        fill()
+        return
+    status.set_text("Looking for networks…")
+    status.grab_focus()
+    adapter, pending = device, []
+
+    def done(*args):
+        if pending:
+            # NM.Device.disconnect() drops the network, so name the signal method.
+            adapter.handler_disconnect(pending[0])
+            GLib.source_remove(pending[1])
+            pending.clear()
+            if not busy:
+                fill()
+
+    def asked(source, result):
+        try:
+            source.request_scan_finish(result)
+        except GLib.Error:
+            done()
+
+    pending += [adapter.connect("notify::last-scan", lambda *_: GLib.idle_add(done)), GLib.timeout_add_seconds(10, done)]
+    adapter.request_scan_async(None, asked)
+
+
+def selected_ap():
+    _, row = view.get_selection().get_selected()
+    return networks.get(model[row][0]) if row else None
+
+
+def ask_password(network):
+    dialog = Gtk.MessageDialog(transient_for=window, modal=True, text=f"Password for {network}",
+                               buttons=Gtk.ButtonsType.CANCEL)
+    dialog.add_button("C_onnect", Gtk.ResponseType.OK)
+    dialog.set_default_response(Gtk.ResponseType.OK)
+    password = Gtk.Entry(visibility=False, activates_default=True, input_purpose=Gtk.InputPurpose.PASSWORD)
+    label = Gtk.Label.new_with_mnemonic("_Password, at least 8 characters")
+    label.set_mnemonic_widget(password)
+    show = Gtk.CheckButton.new_with_mnemonic("_Show password")
+    show.connect("toggled", lambda button: password.set_visibility(button.get_active()))
+    for widget in (label, password, show):
+        dialog.get_message_area().add(widget)
+    dialog.show_all()
+    password.grab_focus()
+    while (response := dialog.run()) == Gtk.ResponseType.OK and not NM.utils_wpa_psk_valid(password.get_text()):
+        message("Wi-Fi passwords have 8 to 63 characters.")
+        password.grab_focus()
+    text = password.get_text()
+    dialog.destroy()
+    return text if response == Gtk.ResponseType.OK else None
+
+
+def toggle(*args):
+    """Connect to the selected network, or disconnect from it when it is the current one."""
+    ap = selected_ap()
+    if busy or not ap:
+        return
+    network = name(ap)
+    if ap == current():
+        begin(f"Disconnecting from {network}…")
+        device.disconnect_async(None, disconnected, network)
+        return
+    known = saved(ap)
+    if known:
+        begin(f"Connecting to {network}…")
+        client.activate_connection_async(known[0], device, ap.get_path(), None, started, (network, False))
+        return
+    if security(ap) not in ("open", "password protected"):
+        message(f"{network} needs more details.", "Fill in the network name and sign-in details in the next window.")
+        subprocess.Popen(["nm-connection-editor", "--create", "--type=802-11-wireless"])
+        return
+    connection = NM.SimpleConnection.new()
+    if security(ap) == "password protected":
+        password = ask_password(network)
+        if password is None:
+            return
+        setting = NM.SettingWirelessSecurity.new()
+        setting.set_property("psk", password)
+        connection.add_setting(setting)
+    begin(f"Connecting to {network}…")
+    client.add_and_activate_connection_async(connection, device, ap.get_path(), None, started, (network, True))
+
+
+def begin(text):
+    global busy
+    busy = True
+    buttons.set_sensitive(False)
+    status.set_text(text)
+    status.grab_focus()
+
+
+def finish(text, detail=""):
+    global busy
+    busy = None
+    buttons.set_sensitive(True)
+    message(text, detail)
+    fill()
+
+
+def disconnected(source, result, network):
+    try:
+        source.disconnect_finish(result)
+    except GLib.Error as error:
+        finish(f"Could not disconnect from {network}.", error.message)
+    else:
+        finish(f"Disconnected from {network}.")
+
+
+def started(source, result, request):
+    """Follow a connection attempt until it works or fails. A failed new network is not kept."""
+    network, created = request
+    try:
+        active = (source.add_and_activate_connection_finish if created else source.activate_connection_finish)(result)
+    except GLib.Error as error:
+        finish(f"Could not connect to {network}.", error.message)
+        return
+    adapter, watches, no_address = device, [], False
+
+    def settle(text, detail="", failed=True):
+        if not watches:
+            return
+        for source, handler in watches:
+            source.handler_disconnect(handler)
+        watches.clear()
+        # Wait until the attempt is gone, so the list does not show it as saved or connected.
+        if failed and created and active.get_connection():
+            active.get_connection().delete_async(None, lambda *_: finish(text, detail))
+        elif failed:
+            client.deactivate_connection_async(active, None, lambda *_: finish(text, detail))
+        else:
+            finish(text, detail)
+
+    def changed(*args):
+        if active.get_state() == NM.ActiveConnectionState.ACTIVATED:
+            GLib.idle_add(settle, f"Connected to {network}.", "", False)
+        elif active.get_state() == NM.ActiveConnectionState.DEACTIVATED:
+            settle(f"Could not connect to {network}.", "The network accepted this computer but gave it no address. "
+                   "Restart the router or try again later." if no_address else "Move closer to the router or try again.")
+
+    def adapter_changed(adapter, new, old, reason):
+        nonlocal no_address
+        no_address = no_address or reason == NM.DeviceStateReason.IP_CONFIG_UNAVAILABLE
+        # The first request for secrets reads the saved password. A later one means it was refused.
+        if new == NM.DeviceState.NEED_AUTH and reason in (NM.DeviceStateReason.SUPPLICANT_DISCONNECT,
+                                                          NM.DeviceStateReason.NO_SECRETS):
+            settle(f"{network} did not accept the password.", "Try connecting again." if created else
+                   "The saved password may be out of date. Forget the network, then connect again.")
+
+    watches += [(active, active.connect("notify::state", changed)),
+                (adapter, adapter.connect("state-changed", adapter_changed))]
+    changed()
+
+
+def forget(*args):
+    ap = selected_ap()
+    if busy or not ap:
+        return
+    known = saved(ap)
+    if not known:
+        message(f"{name(ap)} is not saved.")
+    elif message(f"Forget {name(ap)}?", "You will need the password to connect again.",
+                 Gtk.ButtonsType.OK_CANCEL) == Gtk.ResponseType.OK:
+        begin(f"Forgetting {name(ap)}…")
+        try:
+            for item in known:
+                item.delete(None)
+        except GLib.Error as error:
+            finish(f"Could not forget {name(ap)}.", error.message)
+        else:
+            finish(f"{name(ap)} forgotten.")
+
+
+def settings(*args):
+    ap = selected_ap()
+    known = saved(ap) if ap else []
+    subprocess.Popen(["nm-connection-editor", *([f"--edit={known[0].get_uuid()}"] if known else [])])
+
+
+def describe(*args):
+    ap = selected_ap()
+    connected = ap and ap == current()
+    connect_button.set_label("Dis_connect" if connected else "_Connect")
+
+
+def switch(button):
+    if button.get_active() != client.wireless_get_enabled():
+        client.wireless_set_enabled(button.get_active())
+
+
+def switched(*args):
+    """The adapter needs a moment after Wi-Fi turns on before it can scan."""
+    radio.set_active(client.wireless_get_enabled())
+    GLib.timeout_add_seconds(2, lambda: scan())
+
+
+networks = {}
+device = None
+client = NM.Client.new(None)
+window = Gtk.Window(title="WiFi Settings")
+window.set_default_size(640, 420)
+window.set_border_width(12)
+window.connect("destroy", Gtk.main_quit)
+box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+window.add(box)
+status = Gtk.Label()
+status.set_selectable(True)
+box.add(status)
+model = Gtk.ListStore(str, str)
+view = Gtk.TreeView(model=model, headers_visible=False)
+view.set_enable_search(False)  # Type-ahead says nothing in Linda. The list is short and sorted.
+view.append_column(Gtk.TreeViewColumn("Network", Gtk.CellRendererText(), text=1))
+view.connect("row-activated", toggle)
+view.get_selection().connect("changed", describe)
+label = Gtk.Label.new_with_mnemonic("_Networks")
+label.set_mnemonic_widget(view)
+box.add(label)
+scroll = Gtk.ScrolledWindow()
+scroll.add(view)
+box.pack_start(scroll, True, True, 0)
+buttons = Gtk.Box(spacing=8)
+box.add(buttons)
+connect_button = Gtk.Button.new_with_mnemonic("_Connect")
+connect_button.connect("clicked", toggle)
+forget_button = Gtk.Button.new_with_mnemonic("_Forget")
+forget_button.connect("clicked", forget)
+refresh = Gtk.Button.new_with_mnemonic("_Refresh")
+refresh.connect("clicked", scan)
+more = Gtk.Button.new_with_mnemonic("More _settings")
+more.connect("clicked", settings)
+radio = Gtk.CheckButton.new_with_mnemonic("_WiFi on")
+radio.set_active(client.wireless_get_enabled())
+radio.connect("toggled", switch)
+client.connect("notify::wireless-enabled", switched)
+for widget in (connect_button, forget_button, refresh, more, radio):
+    buttons.add(widget)
+window.show_all()
+scan()
+Gtk.main()
