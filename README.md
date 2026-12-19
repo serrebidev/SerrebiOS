@@ -2,6 +2,8 @@
 
 SerrebiOS is a live and installable x86-64 Linux system based on Fedora 45 with MATE. Linda speaks in the desktop session. Orca runs at the login screen.
 
+**[Download the latest release, SerrebiOS 45.20261218.1 (ISO, 7.76 GB)](https://archive.org/download/serrebios-45-20261218-1/SerrebiOS-45.20261218.1.x86_64.iso)**
+
 ## Download SerrebiOS 45.20261218.1
 
 The [Internet Archive release page](https://archive.org/details/serrebios-45-20261218-1) lists the release notes and files for x86-64 computers. The [SourceForge files page](https://sourceforge.net/projects/serrebios/files/) lists available mirrors.
@@ -187,7 +189,7 @@ Run `sudo python3 test-vm.py /absolute/path/to/image.iso` on an Ubuntu host with
 
 ## Sources
 
-The [SerrebiOS repository](https://sourceforge.net/p/serrebios/code/) contains the image configuration, application updaters and tests. The system keeps Fedora package identifiers and signed EFI paths for compatibility. SerrebiOS is an independent distribution.
+The SerrebiOS source is on [GitHub](https://github.com/serrebidev/SerrebiOS) and [SourceForge](https://sourceforge.net/p/serrebios/code/). Both repositories have the same content. Releases are on the Internet Archive and SourceForge. The source contains the image configuration, application updaters and tests. The system keeps Fedora package identifiers and signed EFI paths for compatibility. SerrebiOS is an independent distribution.
 
 - [Fedora package sources](https://src.fedoraproject.org/) and [KIWI descriptions](https://forge.fedoraproject.org/releng/fedora-kiwi-descriptions)
 - [Evolution](https://gitlab.gnome.org/GNOME/evolution), [Evolution Data Server](https://gitlab.gnome.org/GNOME/evolution-data-server) and [Evolution EWS](https://gitlab.gnome.org/GNOME/evolution-ews)
