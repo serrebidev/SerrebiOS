@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Change boot option
+Comment=Choose whether this computer starts Windows, SerrebiOS or another system
+Exec=/usr/local/bin/serrebios-boot
+Icon=system-reboot
+Categories=Settings;System;
+Keywords=Windows;Dual boot;Startup;Restart;GRUB;UEFI;

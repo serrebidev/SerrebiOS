@@ -1,0 +1,58 @@
+#!/usr/bin/python3
+"""Tell the screen reader the volume or screen brightness when one of their keys is released.
+
+MATE only shows a picture. Watching the keys, not the levels, also speaks at 0 and 100 percent
+and stays quiet when a slider, which the screen reader reads itself, makes the change.
+"""
+import re
+import select
+import struct
+import subprocess
+
+from gi.repository import Gio, GLib
+from Xlib import display
+from Xlib.ext import xinput
+
+# XF86AudioLowerVolume, XF86AudioMute, XF86AudioRaiseVolume; XF86MonBrightnessUp and Down.
+KEYS = {0x1008FF11: "volume", 0x1008FF12: "volume", 0x1008FF13: "volume",
+        0x1008FF02: "brightness", 0x1008FF03: "brightness"}
+
+
+def call(bus, name: str, path: str, method: str, args=None):
+    return bus.call_sync(name, path, *method.rsplit(".", 1), args, None, Gio.DBusCallFlags.NO_AUTO_START, 3000)[0]
+
+
+def level(bus, kind: str) -> str:
+    if kind == "brightness":
+        return f"Screen brightness {call(bus, 'org.mate.PowerManager', '/org/mate/PowerManager/Backlight', 'org.mate.PowerManager.Backlight.GetBrightness')}%"
+    said = subprocess.run(["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"], capture_output=True, text=True, timeout=3, check=True).stdout
+    return f"Volume {round(float(re.search(r'[0-9.]+', said)[0]) * 100)}%" + (", muted" if "MUTED" in said else "")
+
+
+def main() -> None:
+    bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+    screen = display.Display()
+    # From XInput 2.1 on, raw events also arrive for keys another program has grabbed, as MATE does.
+    xinput.XIQueryVersion(display=screen.display, opcode=screen.display.get_extension_major(xinput.extname),
+                          major_version=2, minor_version=2)
+    screen.screen().root.xinput_select_events([(xinput.AllMasterDevices, xinput.RawKeyReleaseMask)])
+    released = None
+    while True:
+        # Wait briefly after the last key: MATE needs a moment to make the change.
+        if not screen.pending_events() and not select.select([screen], [], [], 0.15 if released else None)[0]:
+            try:
+                call(bus, "org.gnome.Orca.Service", "/org/gnome/Orca/Service", "org.gnome.Orca.Service.PresentMessage",
+                     GLib.Variant("(s)", (level(bus, released),)))
+            except (GLib.Error, subprocess.SubprocessError, OSError, TypeError) as error:
+                print(error, flush=True)  # No backlight, sound or screen reader: nothing to say.
+            released = None
+            continue
+        event = screen.next_event()
+        if getattr(event, "evtype", None) == xinput.RawKeyRelease:
+            # The data starts with the device number, the time and the key code.
+            code = struct.unpack_from("=HII", event.data)[2]
+            released = KEYS.get(screen.keycode_to_keysym(code, 0), released)
+
+
+if __name__ == "__main__":
+    main()

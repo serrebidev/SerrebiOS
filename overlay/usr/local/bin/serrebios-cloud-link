@@ -1,0 +1,91 @@
+#!/usr/bin/python3
+"""Copy a share link or direct download link: serrebios-cloud-link share|download PATH
+
+PATH is in ~/SeaDrive or ~/GoogleDrive, and the account that folder is signed in to is used.
+SeaDrive's own Linux client only offers this in a dialog it never adds to a file manager. A
+link the item already has is reused, as both servers keep one per item. Otherwise a new one is
+made. Anyone with the link can open the item.
+"""
+
+import pathlib
+import sqlite3
+import subprocess
+import sys
+import urllib.parse
+
+import requests
+
+HOME = pathlib.Path.home()
+
+
+def rows(database: str, query: str) -> list:
+    db = sqlite3.connect((HOME / ".seadrive" / database).as_uri() + "?mode=ro", uri=True)
+    try:
+        return db.execute(query).fetchall()
+    finally:
+        db.close()
+
+
+def locate(path: pathlib.Path) -> tuple[str, str, str, str]:
+    """The server, account token, library ID and path in the library of a file or folder."""
+    parts = path.relative_to(HOME / "SeaDrive").parts
+    tokens = {(url, user): token for url, user, token in rows("accounts.db", "SELECT url, username, token FROM Accounts") if token}
+    libraries = rows("data/repo.db", "SELECT server, username, repo_id, display_name FROM AccountRepos")
+    # With several accounts, SeaDrive puts each one's libraries in a folder of its own.
+    for start in (0, 1):
+        found = [(server, tokens[server, user], repo) for server, user, repo, name in libraries
+                 if name == "/".join(parts[start:start + 2]) and (server, user) in tokens]
+        if len(found) == 1:
+            return *found[0], "/" + "/".join(parts[start + 2:])
+    raise LookupError("SeaDrive does not know which library this is in. Check that SeaDrive is signed in.")
+
+
+def link(path: pathlib.Path) -> str:
+    server, token, repo, inner = locate(path)
+    item = {"repo_id": repo, "path": inner}
+    api = {"url": server.rstrip("/") + "/api/v2.1/share-links/", "headers": {"Authorization": "Token " + token}, "timeout": 30}
+    reply = requests.get(params=item, **api)
+    existing = [entry for entry in reply.json() if not entry["is_expired"]] if reply.ok else []
+    if existing:
+        return existing[0]["link"]
+    if reply.ok:
+        reply = requests.post(data=item, **api)
+    if not reply.ok:
+        try:
+            reason = reply.json()["error_msg"]
+        except (ValueError, KeyError, TypeError):
+            reason = reply.reason
+        raise LookupError(f"The server answered: {reason} ({reply.status_code}).")
+    return reply.json()["link"]
+
+
+def google_link(path: pathlib.Path, kind: str) -> str:
+    """rclone shares the item with anyone who has the link, and answers https://drive.google.com/open?id=ID."""
+    inner = path.relative_to(HOME / "GoogleDrive").as_posix()
+    reply = subprocess.run(["rclone", "link", "googledrive:" + inner, "--drive-export-formats", "link.html"],
+                           capture_output=True, text=True, timeout=60)
+    if reply.returncode:
+        raise LookupError((reply.stderr.strip().splitlines() or ["rclone failed."])[-1])
+    shared = reply.stdout.strip()
+    if kind == "share":
+        return shared
+    item = urllib.parse.parse_qs(urllib.parse.urlsplit(shared).query)["id"][0]
+    return "https://drive.google.com/uc?export=download&id=" + item
+
+
+def main() -> None:
+    kind, path = sys.argv[1], pathlib.Path(sys.argv[2])
+    try:
+        if path.is_relative_to(HOME / "GoogleDrive"):
+            text = google_link(path, kind)
+        else:
+            text = link(path) + ("?dl=1" if kind == "download" else "")
+        subprocess.run(["xclip", "-selection", "clipboard"], input=text.encode(), check=True)
+    except (LookupError, ValueError, OSError, sqlite3.Error, subprocess.SubprocessError) as error:
+        subprocess.run(["zenity", "--error", "--no-markup", f"--text=Could not copy the link for {path.name}. {error}"])
+        sys.exit(1)
+    subprocess.run(["notify-send", "--icon=edit-copy", f"{kind.capitalize()} link copied", path.name])
+
+
+if __name__ == "__main__":
+    main()

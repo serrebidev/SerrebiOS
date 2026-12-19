@@ -2,27 +2,29 @@
 
 SerrebiOS is a live and installable x86-64 Linux system based on Fedora 45 with MATE. Linda speaks in the desktop session. Orca runs at the login screen.
 
-## Download SerrebiOS 45.20261218
+## Download SerrebiOS 45.20261218.1
 
-The [Internet Archive release page](https://archive.org/details/serrebios-45-20261218) lists the release notes and files for x86-64 computers. The [SourceForge files page](https://sourceforge.net/projects/serrebios/files/) lists available mirrors.
+The [Internet Archive release page](https://archive.org/details/serrebios-45-20261218-1) lists the release notes and files for x86-64 computers. The [SourceForge files page](https://sourceforge.net/projects/serrebios/files/) lists available mirrors.
+
+- [Download the live ISO (7.76 GB)](https://archive.org/download/serrebios-45-20261218-1/SerrebiOS-45.20261218.1.x86_64.iso)
+- [Download the SHA-256 checksum](https://archive.org/download/serrebios-45-20261218-1/SerrebiOS-45.20261218.1.x86_64.iso.sha256)
+
+This release makes the [Windows key](#whats-new-in-45202612181) more reliable, copies [SeaDrive links](#cloud-storage-in-caja) from Caja, sets the time zone after an offline installation and changes two starting volumes.
+
+### Previous release 45.20261218
+
+The [Internet Archive release page](https://archive.org/details/serrebios-45-20261218) includes release notes and both files for x86-64 computers. It added the [Drivers tool](#drivers), [Telegram and Zoom](#telegram-and-zoom), and support for the [Sound Blaster AE-9](#sound-blaster-ae-9).
 
 - [Download the live ISO (7.76 GB)](https://archive.org/download/serrebios-45-20261218/SerrebiOS-45.20261218.x86_64.iso)
 - [Download the SHA-256 checksum](https://archive.org/download/serrebios-45-20261218/SerrebiOS-45.20261218.x86_64.iso.sha256)
-
-New in this release are the [Drivers tool](#drivers), [Telegram and Zoom](#telegram-and-zoom), and support for the [Sound Blaster AE-9](#sound-blaster-ae-9).
-
-### Previous release 45.20261217.1
-
-The [Internet Archive release page](https://archive.org/details/serrebios-45-20261217-1) includes release notes and both files for x86-64 computers.
-
-- [Download the live ISO (7.67 GB)](https://archive.org/download/serrebios-45-20261217-1/SerrebiOS-45.20261217.1.x86_64.iso)
-- [Download the SHA-256 checksum](https://archive.org/download/serrebios-45-20261217-1/SerrebiOS-45.20261217.1.x86_64.iso.sha256)
 
 ## Boot and install
 
 Use a USB drive of at least 16 GB. Verify the ISO against its SHA-256 file first. Writing the image in raw or DD mode erases the selected USB drive.
 
 The first boot entry, Start SerrebiOS, starts automatically after ten seconds. The second checks the media before starting. The live session does not change your internal disks. Select Install SerrebiOS on the desktop to start the installer in Firefox. Nothing is written until you confirm the installation there. Choosing the whole disk erases Windows and everything else on it, so back up first.
+
+If you install next to Windows, the installer can warn that `/boot/efi` is less than 500 MiB. This is only a recommendation: press Next again to continue. Do not format or delete the existing EFI partition, because Windows needs it to start.
 
 Use Ctrl+Super+Arrow to switch workspaces. Ctrl+Alt+Arrow stays available to Linda for navigating tables. With Secure Boot enabled, the graphics service can fall back to nouveau when the NVIDIA module cannot load.
 
@@ -60,6 +62,23 @@ The kernel's own driver does not support this card and can freeze the PC. The im
 5. Shut down, switch off the power supply for 30 seconds, then start the PC. A restart is not enough.
 
 Sound starts on the card's speaker jacks. Hold the knob on the control module for two seconds to switch between speakers and headphones.
+
+## What's new in 45.20261218.1
+
+- The Windows key search restarts by itself if it stops, and a slow tap still opens it.
+- OpenEVV voices in Windows programs start at full volume. Voices you already adjusted keep your settings.
+- New microphones and other inputs start at 31% (20000 of 65536). WirePlumber remembers later changes.
+- The context menu in SeaDrive folders has **Copy share link** and, for files, **Copy download link**.
+- If the PC was offline when the installer opened, the installed system sets its time zone the first time it goes online.
+- Google Drive joins the cloud services. Sign in through the browser and choose **Allow**. Its files have the same **Copy share link** and **Copy download link** items.
+- BlindRadio, an accessible internet radio player, is included.
+- blindDL 0.28.2 lets Linda read its search results, queue and other lists. Ctrl+Tab moves between its tabs.
+- **Change boot option**, in app search and its Power menu, lists the systems this computer can start, such as Windows and SerrebiOS. Restart into one once, or make it the default.
+- `apt-get` and Debian programs work, with the non-free, backports, source and popular outside repositories. See [Debian programs](#debian-programs).
+- Fenrir speaks with ReLoq C at the same speed as Linda.
+- Evolution 3.62.2 uses the GNOME login keyring to store Google sign-in tokens. On an installed system, your login password unlocks the keyring when you log in.
+- Linda says the volume or screen brightness percentage after you press their keys.
+- On the Lenovo IdeaPad Slim 3 15IRU8, Control+Fn+Up and Control+Fn+Down change the volume, and Control+Fn+Left and Control+Fn+Right change the screen brightness. Fn and the arrows alone are still Page Up, Page Down, Home and End.
 
 ## What's new in 45.20261217.1
 
@@ -103,6 +122,18 @@ The following figures are unpacked sizes from the previous image. Compression va
 
 See the [desktop app review](APP-AUDIT.md) for the decisions by task.
 
+### Debian programs
+
+On an installed system, type `apt-get install NAME` in MATE Terminal, or open **Debian Terminal** from app search. The first use asks to set up Debian, which downloads about 400 MB. Programs you install then appear in app search with **(Debian)** after their names, and Linda and Orca read them like other programs.
+
+- `apt-get`, `apt`, `apt-cache` and `apt-mark` work as on Debian, with or without `sudo`. `apt-get source NAME` downloads source code.
+- Press Enter on a downloaded `.deb` file in Caja to install it.
+- `debian` opens a Debian command line. `debian COMMAND` runs one Debian command.
+- Debian stable is set up with main, contrib, non-free, non-free-firmware, updates, security and backports, all with source code. Popular outside repositories are added through Debian's `extrepo`, such as Google Chrome, Microsoft Edge, Visual Studio Code, Signal, Slack, Spotify, Steam, Docker, WineHQ and Deb Multimedia. When Debian also has a package, Debian's version is used. `apt-get install -t trixie-backports NAME` installs the newer one from backports.
+- Debian runs in a Distrobox container, so it cannot replace Fedora's packages. It shares your home folder, so its programs can read and change your files. Drivers and system services still come from Fedora.
+- Software Updates does not update Debian programs. Run `apt-get update`, then `apt-get upgrade`.
+- To remove Debian and every program in it, run `distrobox rm debian`.
+
 ### App Store and Software Updates
 
 Open **App Store** from the MATE menu. Use Ctrl+Page Up and Ctrl+Page Down to move between tabs, or use these shortcuts.
@@ -127,10 +158,11 @@ The live USB supports browsing only. Install SerrebiOS and restart to change pac
 
 ### Cloud storage in Caja
 
-After installation, open Caja and press Shift+F10 on a file or folder. Choose **Cloud storage**, then SeaDrive, Dropbox or OneDrive. This opens the default folder or offers to start setup. You can also start each client from the MATE menu. No account is linked by default.
+After installation, open Caja and press Shift+F10 on a file or folder. Choose **Cloud storage**, then SeaDrive, Dropbox, OneDrive or Google Drive. This opens the default folder or offers to start setup. You can also start each client from the MATE menu. No account is linked by default.
 
-- **SeaDrive** mounts your libraries at `~/SeaDrive` when connected.
+- **SeaDrive** mounts your libraries at `~/SeaDrive` when connected. Press Shift+F10 on one file or folder there and choose **Copy share link**, or **Copy download link** for a file. Anyone with the link can open the item. A link it already has is used again.
 - **Dropbox** downloads its sync engine on first setup. The default folder is `~/Dropbox`.
+- **Google Drive** opens the browser on first setup. Sign in and choose **Allow**. Your files then appear at `~/GoogleDrive`, now and at each login. Press Shift+F10 on a file or folder there and choose **Copy share link**, or **Copy download link** for a file. This shares the item with anyone who has the link. Google documents appear as links that open in the browser. SerrebiOS uses rclone and its shared Google sign-in, which Google will slow down from 1 April 2027. To stop the folder from connecting, run `systemctl --user disable --now serrebios-googledrive.service`.
 - **OneDrive** uses the Linux command-line client. Follow the terminal instructions to sign in. Paste the full redirect URL only into the requesting terminal. Type `yes` to enable two-way sync now and at login. The default sync includes all files in `~/OneDrive`. Changes and deletions can propagate both ways. To stop automatic syncing, run `systemctl --user disable --now onedrive.service`.
 
 If you choose a custom folder, open it in Caja and press Ctrl+D to bookmark it.

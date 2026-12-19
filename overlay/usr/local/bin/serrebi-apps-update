@@ -65,6 +65,12 @@ APPS = [
         "categories": "Development;",
     },
     {
+        "id": "blindradio", "repo": "blindradio", "asset": r"BlindRadio\.tar\.gz",
+        "key": "RWRGWKjW1uZtw5yLNqot85OUVXkguHjU+vIapJdYxcXwfksGuYdhdCDb",
+        "exe": "blindradio", "name": "BlindRadio", "comment": "Accessible internet radio player",
+        "categories": "AudioVideo;Audio;Player;",
+    },
+    {
         "id": "blindrss", "repo": "BlindRSS-Rust", "asset": r"BlindRSS\.tar\.gz",
         "key": "RWTMAXYekUQU/JW7m2Oh/mqDvubzzbE9q5ou8syfkW1LTsxsid30UAwO",
         "exe": "blindrss", "name": "BlindRSS", "comment": "Accessible feed and podcast reader",

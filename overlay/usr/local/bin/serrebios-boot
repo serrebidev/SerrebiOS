@@ -1,0 +1,132 @@
+#!/usr/bin/python3
+"""Choose which system the computer starts next, or always, from the firmware's own list."""
+from pathlib import Path
+import re
+import subprocess
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gio, GLib, Gtk
+
+
+def read():
+    """Return the numbers in boot order, the running one and the options that can start now."""
+    said = subprocess.run(["efibootmgr"], capture_output=True, text=True, check=True).stdout
+    order = re.search(r"^BootOrder: (\S+)", said, re.M)
+    running = re.search(r"^BootCurrent: (\S+)", said, re.M)
+    names = {}
+    for number, name, path in re.findall(r"^Boot([0-9A-F]{4})\* ([^\t\n]*)(.*)", said, re.M):
+        partition = re.search(r"HD\(\d+,GPT,([0-9a-f-]{36})", path)
+        # The firmware keeps options for USB drives that are no longer connected.
+        if not partition or Path("/dev/disk/by-partuuid", partition[1]).exists():
+            names[number] = name.strip().removesuffix(" Boot Manager")
+    return order[1].split(",") if order else [], running[1] if running else "", names
+
+
+def message(text, detail="", buttons=Gtk.ButtonsType.OK):
+    dialog = Gtk.MessageDialog(transient_for=window, modal=True, text=text, buttons=buttons)
+    dialog.format_secondary_text(detail)
+    response = dialog.run()
+    dialog.destroy()
+    return response
+
+
+def fill(select=None):
+    model.clear()
+    try:
+        order, running, names = read()
+    except (OSError, subprocess.CalledProcessError):
+        status.set_text("This computer did not start in UEFI mode, so its boot options cannot be changed here.")
+        return
+    for number in sorted(names, key=lambda n: order.index(n) if n in order else len(order)):
+        notes = [note for note, true in (("running now", number == running), ("starts by default", number == order[0] if order else False)) if true]
+        model.append((", ".join([names[number], *notes]), number, names[number]))
+        if number == select:
+            view.set_cursor(len(model) - 1)
+    if select is None and len(model):
+        view.set_cursor(0)
+
+
+def change(arguments, done):
+    """Run efibootmgr as administrator without freezing the window, then call done."""
+    def finished(process, result):
+        _, _, error = process.communicate_utf8_finish(result)
+        box.set_sensitive(True)
+        view.grab_focus()
+        if process.get_exit_status() == 0:
+            done()
+        elif process.get_exit_status() != 126:  # 126: the password prompt was cancelled.
+            message("The boot option was not changed.", (error or "").strip())
+
+    box.set_sensitive(False)
+    process = Gio.Subprocess.new(["pkexec", "/usr/sbin/efibootmgr", "--quiet", *arguments], Gio.SubprocessFlags.STDERR_PIPE)
+    process.communicate_utf8_async(None, None, finished)
+
+
+def restart():
+    try:
+        # The session manager lets apps ask about unsaved work first.
+        Gio.bus_get_sync(Gio.BusType.SESSION).call_sync(
+            "org.gnome.SessionManager", "/org/gnome/SessionManager", "org.gnome.SessionManager", "RequestReboot",
+            None, None, Gio.DBusCallFlags.NONE, -1, None)
+    except GLib.Error as error:
+        message("Could not restart. The chosen system still starts next time.", error.message)
+
+
+def chosen():
+    rows, selected = view.get_selection().get_selected()
+    return tuple(rows[selected]) if selected else None  # A copy: fill() empties the list.
+
+
+def once(*_):
+    row = chosen()
+    if row and message(f"Restart into {row[2]} now?", "This changes the next start only. Save your work first.",
+                       Gtk.ButtonsType.YES_NO) == Gtk.ResponseType.YES:
+        change(["--bootnext", row[1]], restart)
+
+
+def always(*_):
+    row = chosen()
+    if not row:
+        return
+    order, running, _ = read()
+    if row[1] != running and message(
+            f"Always start {row[2]}?",
+            "The SerrebiOS start menu will no longer appear. To come back from Windows, open Settings, System, Recovery, "
+            "press Restart now next to Advanced startup, then choose Use a device and the system you want.",
+            Gtk.ButtonsType.YES_NO) != Gtk.ResponseType.YES:
+        return
+
+    def done():
+        fill(row[1])
+        message(f"{row[2]} now starts by default.")
+
+    change(["--bootorder", ",".join([row[1], *(number for number in order if number != row[1])])], done)
+
+
+window = Gtk.Window(title="Change boot option", default_width=480, default_height=360, border_width=12)
+window.connect("destroy", Gtk.main_quit)
+window.connect("key-press-event", lambda _, event: event.keyval == 0xFF1B and window.destroy())
+box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+window.add(box)
+model = Gtk.ListStore(str, str, str)
+view = Gtk.TreeView(model=model, enable_search=False, headers_visible=False)
+view.append_column(Gtk.TreeViewColumn("Boot options", Gtk.CellRendererText(), text=0))
+view.get_accessible().set_name("Boot options")
+view.connect("row-activated", once)
+scroll = Gtk.ScrolledWindow()
+scroll.add(view)
+box.pack_start(scroll, True, True, 0)
+status = Gtk.Label(wrap=True)
+box.add(status)
+for label, action in (("_Restart into it once", once), ("_Always start it", always), ("_Close", lambda _: window.destroy())):
+    button = Gtk.Button(label=label, use_underline=True)
+    button.connect("clicked", action)
+    box.add(button)
+fill()
+window.show_all()
+view.grab_focus()
+if status.get_text():
+    message("No boot options.", status.get_text())
+Gtk.main()

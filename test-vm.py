@@ -75,7 +75,7 @@ QEMU = [
     "-drive", f"if=none,id=win,format=raw,cache=unsafe,file={DISK}", "-device", "nvme,drive=win,serial=windows",
     "-display", "none", "-vga", "virtio",
     # The sound card plays into a WAV file, so the test hears what the session plays.
-    "-audiodev", f"wav,id=snd,path={WORK}/audio.wav", "-device", "intel-hda", "-device", "hda-output,audiodev=snd",
+    "-audiodev", f"wav,id=snd,path={WORK}/audio.wav", "-device", "intel-hda", "-device", "hda-duplex,audiodev=snd",
     "-serial", f"file:{WORK}/console.log",
     "-serial", f"unix:{SOCK},server=on,wait=off",
 ]
@@ -273,9 +273,26 @@ if INSTALL:
     out = wait_for("pgrep -u 1000 -a -f nix/store.*linda | head -3", "linda", 240)
     check("Linda starts after login", "linda" in out, out + run("loginctl; journalctl -b -p err --no-pager | tail -20"))
     U = U.replace("liveuser", run("id -nu 1000").strip())
+    # Evolution and others keep sign-in tokens here. Login must open it, or they ask again each time.
+    store = run(f"{U} busctl --user call org.freedesktop.secrets /org/freedesktop/secrets/aliases/default "
+                "org.freedesktop.DBus.Properties Get ss org.freedesktop.Secret.Collection Locked; "
+                f"echo -n kept | {U} timeout 10 secret-tool store --label test app test; {U} timeout 10 secret-tool lookup app test")
+    check("The login password opens the password store", "v b false" in store and "kept" in store, store)
     voice = run(f"{U} gsettings get org.mate.interface accessibility; systemctl is-active driver-install.timer; systemctl --failed --no-legend")
     print(voice)
     check("Accessibility is on and driver updates are scheduled", voice.split()[:2] == ["true", "active"], voice)
+    place = run("curl -fsS https://geoip.fedoraproject.org/city | python3 -c 'import json, sys; print(json.load(sys.stdin)[\"time_zone\"])'").strip()
+    zone = "timedatectl show --property=Timezone --value"
+    found = run(f"{zone}; systemctl is-enabled serrebios-timezone; ls /var/lib/serrebios")
+    check("The installer detected the time zone online", "/" in place and found.split() == [place, "enabled", "timezone-checked"], place + found)
+    # As after an offline installation: New York, and nothing detected.
+    run(f"sed -i '/Geoloc: using timezone/d' /var/log/anaconda/anaconda.log; timedatectl set-timezone America/New_York; rm /var/lib/serrebios/timezone-checked; "
+        "nmcli networking off; systemctl restart serrebios-timezone; sleep 3")
+    offline = run(f"{zone}; ls /var/lib/serrebios")
+    run("nmcli networking on")
+    online = wait_for(f"{zone}; ls /var/lib/serrebios", "timezone-checked", 120)
+    check("The time zone is set once an offline installation goes online", offline.split() == ["America/New_York"]
+          and online.split() == [place, "timezone-checked"], f"{place}\n{offline}\n{online}" + run("systemctl status serrebios-timezone"))
     finish()
 
 env = run("tr '\\0' '\\n' </proc/$(pgrep -u liveuser -x mate-session | head -1)/environ | grep -E 'ACCESSIBILITY|QT_|GTK_MODULES'")
@@ -290,17 +307,23 @@ apps = run(f"{U} fenrir --check-config && for app in fenrir fastedit fastsmrw fa
            'exe=$(command -v "$app") && test -x "$exe" && ! ldd "$exe" | grep "not found" || break; '
            'test "$app" = frplay || test -s /usr/local/share/applications/$app.desktop || break; echo "ready $app"; done')
 check("Fenrir and Fast apps installed with runtime libraries", apps.count("ready ") == 6, apps)
+radio = run("exe=$(readlink -f $(command -v blindradio)) && ! ldd $exe | grep 'not found' && "
+            "test -s /usr/local/share/applications/blindradio.desktop && echo radio-ok")
+check("BlindRadio installed with runtime libraries", "radio-ok" in radio, radio)
+keyd = run("keyd check /etc/keyd/serrebios.conf; systemctl is-enabled keyd; systemctl show keyd -p ActiveState -p ConditionResult")
+check("Fn key map is valid and stays off on other computers", "No errors" in keyd and "enabled" in keyd
+      and "ActiveState=inactive" in keyd and "ConditionResult=no" in keyd, keyd)
 trim = run("rpm -q marco mate-desktop vlc >/dev/null && test -x /usr/local/bin/serrebitorrent && "
            "! rpm -q --quiet compiz && ! rpm -q --quiet parole && ! rpm -q --quiet transmission-gtk && echo trim-ok")
 check("Marco, VLC and SerrebiTorrent kept without duplicate apps", "trim-ok" in trim, trim)
-slim = run("rpm -q pluma evolution evolution-ews seadrive-gui seadrive-daemon dropbox onedrive python3-caja && "
+slim = run("rpm -q pluma evolution evolution-ews seadrive-gui seadrive-daemon dropbox onedrive rclone python3-caja && "
            "test -x /usr/local/bin/serrebios-cloud && "
            "test -f /usr/share/caja-python/extensions/serrebios_cloud.py && "
            "test ! -d /var/cache/fauxdacious-src && test ! -d /var/cache/openevv-src && "
            "! rpm -q --quiet libreoffice-core && ! rpm -q --quiet thunderbird && echo slim-ok")
 check("Pluma, Evolution and cloud clients installed without office suite or build caches", "slim-ok" in slim, slim)
 cloud = run(f"{U} systemctl --user is-enabled onedrive.service; "
-            "pgrep -u liveuser -ax 'onedrive|dropbox|seadrive-gui|seadrive' || echo idle")
+            "pgrep -u liveuser -ax 'onedrive|dropbox|seadrive-gui|seadrive|rclone' || echo idle")
 check("Cloud clients wait for user setup", "disabled" in cloud and "idle" in cloud, cloud)
 
 # Restart Linda with speech logging, then open the installer.
@@ -309,10 +332,14 @@ run(f"({U} setsid /usr/local/bin/linda --debug-logging >/dev/null 2>&1 < /dev/nu
 LOG = "/home/liveuser/.local/state/linda/nvda.log"
 out = wait_for(f"grep -c -i 'speak' {LOG}", r"(?m)^[1-9]", 120)
 check("Linda speaks after restart", bool(re.search(r"^[1-9]", out.strip(), re.M)), run(f"tail -30 {LOG}"))
-voice = run(f"grep 'Loaded synthDriver' {LOG} | tail -1")
+voice = wait_for(f"grep 'Loaded synthDriver' {LOG} | tail -1", "Loaded", 30)
 check("Linda loads ReLoq C by default", "Loaded synthDriver reloqC" in voice, voice)
 volume = run(f"{U} wpctl get-volume @DEFAULT_AUDIO_SINK@")
 check("Fresh audio output starts at 70 percent", "Volume: 0.70" in volume and "MUTED" not in volume, volume)
+volume = run(f"{U} pactl get-source-volume @DEFAULT_SOURCE@; {U} pactl get-default-source")
+level = re.search(r": (\d+) /", volume)
+check("Fresh audio input starts at 20000 of 65536", bool(level) and abs(int(level[1]) - 20000) < 100
+      and "alsa_input" in volume, volume)
 
 
 def loud_bytes() -> int:
@@ -334,6 +361,17 @@ if "Applications" in launcher:
     run(f"{U} xdotool type pluma; {U} xdotool key Return")
     launcher = wait_for(f"{U} xdotool getactivewindow getwindowname", "Pluma", 15)
 check("Windows key search launches Pluma with Enter", "Pluma" in launcher, launcher)
+old = run("pgrep -u liveuser -x xcape").split()
+run("pkill -KILL -u liveuser -x xcape")
+new = wait_for("pgrep -u liveuser -x xcape", r"\d", 20).split()
+run(f"{U} xdotool keydown Super_L sleep 1.5 keyup Super_L")
+launcher = wait_for(f"{U} xdotool getactivewindow getwindowname", "Applications", 12)
+check("The Windows key works after xcape dies and after a slow tap", len(old) == len(new) == 1 and old != new
+      and "Applications" in launcher, f"{old} {new} {launcher}")
+leak = run("grep -c 'key event' /home/liveuser/.xsession-errors /home/liveuser/.cache/*/*.log 2>/dev/null; "
+           "journalctl -b --no-pager | grep -c 'Intercepted key event'")
+check("No log records the keys pressed", not re.search(r"(?m)(^|:)[1-9]\d*\s*$", leak), leak)
+run(f"{U} xdotool key Escape; sleep 1")
 
 
 def hear(keys: str, pattern: str, wait: int = 10) -> str:
@@ -365,12 +403,89 @@ wait_for(active, "Applications", 12)
 spoken = hear("Tab", "'Matching applications'") + hear("Tab", "'Folders'") + hear("Down", "'Downloads'")
 check("Tab reaches the user folders in app search", "'Folders'" in spoken and "'Downloads'" in spoken, spoken)
 spoken = hear("Tab", "'Power'") + hear("Return", "'Sleep'") + "".join(hear("Down", word) for word in
-                                                                    ("Hibernate", "Hybrid sleep", "Log out", "Restart", "Shut down"))
-check("Linda reads the Power menu", all(word in spoken for word in ("Sleep", "Hibernate", "Hybrid sleep", "Log out", "Restart", "Shut down")), spoken)
+                                                                    ("Hibernate", "Hybrid sleep", "Log out", "Restart", "Shut down", "Change boot option"))
+check("Linda reads the Power menu", all(word in spoken for word in ("Sleep", "Hibernate", "Hybrid sleep", "Log out", "Restart", "Shut down", "Change boot option")), spoken)
 run(f"{U} xdotool key Escape sleep 1 key shift+Tab sleep 1 key Return")
 folder = wait_for(active, "Downloads", 15)
 check("Enter opens the Downloads folder", "Downloads" in folder, folder)
 run(f"{U} xdotool key alt+F4; sleep 1")
+# SeaDrive links from Caja's context menu, with a stand-in for the account, library and server.
+SEA = base64.b64encode(b"""
+import http.server, json, pathlib, sqlite3, urllib.parse
+home = pathlib.Path.home()
+(home / ".seadrive/data").mkdir(parents=True)
+(home / "SeaDrive/My Libraries/Docs/Sub").mkdir(parents=True)
+(home / "SeaDrive/My Libraries/Docs/Sub/plum & pear.txt").write_text("x")
+url = "http://127.0.0.1:8099"
+db = sqlite3.connect(home / ".seadrive/accounts.db")
+db.execute("CREATE TABLE Accounts (url, username, token)")
+db.execute("INSERT INTO Accounts VALUES (?, 'u', 'secret')", (url,))
+db.commit()
+db = sqlite3.connect(home / ".seadrive/data/repo.db")
+db.execute("CREATE TABLE AccountRepos (server, username, repo_id, name, display_name, mtime)")
+db.execute("INSERT INTO AccountRepos VALUES (?, 'u', 'repo-1', 'Docs', 'My Libraries/Docs', 0)", (url,))
+db.commit()
+links = []
+class Server(http.server.BaseHTTPRequestHandler):
+    def answer(self, form):
+        form = {k: v[0] for k, v in urllib.parse.parse_qs(form).items()}
+        good = self.headers["Authorization"] == "Token secret" and form == {"repo_id": "repo-1", "path": "/Sub/plum & pear.txt"}
+        if good and self.command == "POST":
+            links.append({"link": f"{url}/f/made-{len(links) + 1}/", "is_expired": False})
+        body = json.dumps((links[-1] if self.command == "POST" else links) if good else {"error_msg": "bad request"}).encode()
+        self.send_response(200 if good else 400)
+        self.end_headers()
+        self.wfile.write(body)
+    def do_GET(self):
+        self.answer(urllib.parse.urlsplit(self.path).query)
+    def do_POST(self):
+        self.answer(self.rfile.read(int(self.headers["Content-Length"])).decode())
+http.server.HTTPServer(("127.0.0.1", 8099), Server).serve_forever()
+""").decode()
+run(f"echo {SEA} | base64 -d >/tmp/sea.py; ({U} HOME=/home/liveuser setsid python3 /tmp/sea.py >/tmp/sea.log 2>&1 </dev/null &)")
+wait_for("ss -ltn", ":8099", 20)
+run(f"({U} HOME=/home/liveuser setsid caja --select '/home/liveuser/SeaDrive/My Libraries/Docs/Sub/plum & pear.txt' >/dev/null 2>&1 </dev/null &)")
+wait_for(active, "Sub", 15)
+
+
+def copy_link(where: str, label: str, link: str) -> None:
+    """Choose a context menu item in Caja by what Linda says, and compare the clipboard."""
+    spoken = hear("shift+F10", "menu", 5)
+    for _ in range(30):
+        if label in spoken:
+            break
+        spoken += hear("Down", "menuItem|subMenu|unavailable", 3)
+    told = hear("Return", "link copied", 10)
+    copied = run(f"timeout 5 {U} xclip -selection clipboard -o")
+    check(f"{where}: {label} works from Caja and Linda says so", label in spoken and copied.strip() == link and "link copied" in told,
+          f"{copied}\n{told}\n{spoken}" + run("cat /tmp/sea.log"))
+
+
+copy_link("SeaDrive", "Copy share link", "http://127.0.0.1:8099/f/made-1/")
+copy_link("SeaDrive", "Copy download link", "http://127.0.0.1:8099/f/made-1/?dl=1")
+run(f"{U} xdotool key alt+F4; pkill -f /tmp/sea.py; rm -rf /home/liveuser/SeaDrive /home/liveuser/.seadrive; sleep 1")
+
+# Google Drive: rclone's real mount over a local folder, and a stand-in for the one command that needs an account.
+run(f"""{U} HOME=/home/liveuser sh -c 'mkdir -p ~/.config/rclone /tmp/gd; echo x >"/tmp/gd/plum & pear.txt"
+printf "[googledrive]\\ntype = alias\\nremote = /tmp/gd\\n" >~/.config/rclone/rclone.conf'
+cat >/usr/local/bin/rclone <<'E'
+#!/bin/sh
+[ "$1 $2" = "link googledrive:plum & pear.txt" ] && echo "https://drive.google.com/open?id=ID-1" || {{ echo "unexpected: $*" >&2; exit 1; }}
+E
+chmod 755 /usr/local/bin/rclone""")
+mounted = run(f"{U} systemctl --user start serrebios-googledrive.service; findmnt -no FSTYPE /home/liveuser/GoogleDrive; {U} ls /home/liveuser/GoogleDrive")
+check("Google Drive mounts at ~/GoogleDrive", "fuse.rclone" in mounted and "plum & pear.txt" in mounted, mounted)
+run(f"({U} HOME=/home/liveuser setsid caja --select '/home/liveuser/GoogleDrive/plum & pear.txt' >/dev/null 2>&1 </dev/null &)")
+wait_for(active, "GoogleDrive", 15)
+copy_link("Google Drive", "Copy share link", "https://drive.google.com/open?id=ID-1")
+copy_link("Google Drive", "Copy download link", "https://drive.google.com/uc?export=download&id=ID-1")
+run(f"{U} xdotool key alt+F4; {U} systemctl --user stop serrebios-googledrive.service; rm -rf /usr/local/bin/rclone /home/liveuser/GoogleDrive "
+    "/home/liveuser/.config/rclone /tmp/gd; sleep 1")
+
+told = "".join(hear(key, word) for key, word in (("XF86AudioLowerVolume", "Volume 65%'"), ("XF86AudioMute", "muted"), ("XF86AudioMute", "65%'"),
+                                                 ("XF86AudioRaiseVolume", "Volume 70%")))
+check("Linda says the volume after its keys", all(word in told for word in ("'Volume 65%'", "'Volume 65%, muted'", "'Volume 70%'")), told)
+
 # No radio here, so this covers the launcher entry and the message without an adapter.
 run(f"{U} xdotool key Super_L")
 wait_for(active, "Applications", 12)
@@ -378,6 +493,15 @@ run(f"{U} xdotool type --delay 80 wifi")
 spoken = hear("Return", "Wi-Fi adapter", 15)
 check("App search opens WiFi Settings and Linda reads its status", "WiFi Settings" in spoken and "No Wi-Fi adapter found" in spoken, spoken)
 run(f"{U} xdotool key alt+F4; sleep 1")
+
+fenrir = run(f"{U} fenrir -write-config /tmp/fenrir-live.toml; grep -E '^(module|rate) ' /tmp/fenrir-live.toml; {U} spd-say -O")
+check("Fenrir uses ReLoq C at Linda's speed", "module = 'reloq'" in fenrir and "rate = 22" in fenrir and "\nreloq" in fenrir.replace("\r", ""), fenrir)
+
+# The container itself needs a download of about 400 MB, so this stops at the live session's message.
+debian = run(f"rpm -q podman distrobox; grep liveuser /etc/subuid; readlink /usr/local/bin/apt-get; {U} apt-get update; "
+             f"{U} gio mime application/vnd.debian.binary-package | head -1")
+check("apt-get and .deb files use the Debian container", debian.count("not installed") == 0 and "liveuser:" in debian
+      and "Install SerrebiOS and restart before using Debian programs." in debian and "debian-install-package.desktop" in debian, debian)
 
 # Keep the speech test independent of mirrors and today's available updates.
 settings = run(f"{U} flatpak override --system --show; rpm -q xdg-desktop-portal-gtk at-spi2-core")

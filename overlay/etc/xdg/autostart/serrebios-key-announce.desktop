@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Volume and brightness announcements
+Comment=Tell the screen reader the level after its keys are pressed
+Exec=serrebios-key-announce
+OnlyShowIn=MATE;
+NoDisplay=true

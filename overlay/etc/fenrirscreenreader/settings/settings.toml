@@ -1,0 +1,8 @@
+# Fenrir's defaults, with the voice and speed that Linda starts with. Fenrir's own
+# settings menu saves to your home folder, and that file then replaces this one.
+version = 3
+
+[presentation.speech]
+module = "reloq"
+# The same engine speed (95) as rate 50 in Linda.
+rate = 22

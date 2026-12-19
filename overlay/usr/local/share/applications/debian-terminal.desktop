@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Debian Terminal
+Comment=Set up Debian programs, or open a Debian command line
+Exec=mate-terminal --title "Debian Terminal" -x /usr/local/bin/debian
+Icon=utilities-terminal
+Categories=System;TerminalEmulator;
+Keywords=apt;apt-get;deb;Ubuntu;Distrobox;

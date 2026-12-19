@@ -1,0 +1,18 @@
+[Unit]
+Description=Set the time zone from the internet after an offline installation
+Wants=network-online.target
+After=network-online.target
+ConditionKernelCommandLine=!rd.live.image
+ConditionPathExists=!/var/lib/serrebios/timezone-checked
+StartLimitIntervalSec=0
+
+[Service]
+# Not oneshot, which would hold up the boot while offline.
+Type=exec
+ExecStart=/usr/local/bin/serrebios-timezone
+StateDirectory=serrebios
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

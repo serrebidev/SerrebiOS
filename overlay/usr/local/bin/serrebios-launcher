@@ -79,6 +79,11 @@ def power(item, name, available, request):
                 "Hibernation needs a swap partition larger than the memory in use, and Secure Boot turned off.")
 
 
+def boot_option(item):
+    attempt("Could not open Change boot option.", Gio.DesktopAppInfo.new("serrebios-boot.desktop").launch, [],
+            entry.get_display().get_app_launch_context())
+
+
 def supported(method):
     try:
         return call(LOGIN, "Can" + method).unpack()[0] in ("yes", "challenge")
@@ -145,6 +150,9 @@ def activate(application):
         item = Gtk.MenuItem(label=name if available else f"{name}, unavailable")
         item.connect("activate", power, name, available, (service, method, signature, values))
         menu.append(item)
+    item = Gtk.MenuItem(label="Change boot option")
+    item.connect("activate", boot_option)
+    menu.append(item)
     menu.show_all()
     box.add(Gtk.MenuButton(label="_Power", use_underline=True, popup=menu))
     apps = [(app.get_display_name(), app) for app in Gio.AppInfo.get_all()

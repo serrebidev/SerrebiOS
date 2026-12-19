@@ -1,0 +1,60 @@
+#!/bin/sh
+# Runs as root in the new Debian container: repositories, screen reader support and plain output.
+set -eu
+export DEBIAN_FRONTEND=noninteractive
+. /etc/os-release
+rm -f /etc/apt/sources.list
+cat >/etc/apt/sources.list.d/debian.sources <<X
+Types: deb deb-src
+URIs: http://deb.debian.org/debian
+Suites: $VERSION_CODENAME $VERSION_CODENAME-updates $VERSION_CODENAME-backports
+Components: main contrib non-free non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
+
+Types: deb deb-src
+URIs: http://deb.debian.org/debian-security
+Suites: $VERSION_CODENAME-security
+Components: main contrib non-free non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
+X
+# When Debian and an outside repository both have a package, Debian's wins. "apt-get install
+# NAME/SUITE" or "NAME=VERSION" still picks another one.
+cat >/etc/apt/preferences.d/serrebios <<X
+Package: *
+Pin: release o=Debian
+Pin-Priority: 900
+
+Package: *
+Pin: release o=Debian Backports
+Pin-Priority: 100
+X
+# No moving progress bar, percentages or colour, and questions as plain numbered text:
+# screen readers read these line by line.
+cat >/etc/apt/apt.conf.d/90serrebios <<X
+quiet "1";
+APT::Color "false";
+Dpkg::Progress-Fancy "false";
+X
+echo 'Installing Debian programs for screen readers and repositories.'
+apt-get -qq update
+apt-get -qq -y install extrepo debconf at-spi2-core libatk-adaptor xdg-utils locales >/dev/null
+echo 'debconf debconf/frontend select Readline' | debconf-set-selections
+# extrepo is Debian's own signed list of outside repositories.
+sed -i 's/^# *- contrib/- contrib/; s/^# *- non-free/- non-free/' /etc/extrepo/config.yaml
+echo 'Adding the outside repositories.'
+for repository in google_chrome edge brave_release opera_stable librewolf mozilla torproject vscode vscodium \
+	sublime_stable github-cli docker-ce dotnet signal element.io slack mattermost \
+	teams-for-linux spotify steam jellyfin onlyoffice-desktopeditors joplin zotero protonvpn \
+	mullvad-stable tailscale anydesk teamviewer_default syncthing_stable_v2 winehq xpra \
+	node_24.x temurin deb-multimedia fasttrack_backports stremio; do
+	extrepo enable "$repository" >/dev/null 2>&1 || echo "Skipped the $repository repository."
+done
+# Do not download package lists for other kinds of processor.
+sed -i -E '/^Architectures:/s/ (arm64|armhf|armel|ppc64el|s390x|riscv64)\b//g' /etc/apt/sources.list.d/extrepo_*.sources
+# Skip outside repositories that do not answer, rather than fail the whole setup.
+apt-get -qq update || echo "Some outside repositories did not answer. Debian's own still work."
+# Web links in Debian programs open in SerrebiOS's browser.
+ln -sf /usr/bin/distrobox-host-exec /usr/local/bin/xdg-open
+# Programs installed so far are part of the container, not ones the user chose.
+apt-mark showmanual | LC_ALL=C sort >/var/lib/serrebios-base-packages
+ls /usr/share/applications >/var/lib/serrebios-base-apps

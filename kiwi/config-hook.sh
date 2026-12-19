@@ -51,6 +51,7 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	# The updaters clone missing sources on demand. Keep their installed files and revision stamps.
 	rm -rf /var/cache/fauxdacious-src /var/cache/openevv-src
 	git clone -q --depth 1 https://git.stormux.org/storm/audiogame-manager /opt/audiogame-manager
+	for command in apt apt-get apt-cache apt-mark; do ln -sfn debian /usr/local/bin/$command; done
 	ln -sfn /opt/fauxdacious/bin/fauxdacious /usr/local/bin/fauxdacious
 	ln -sfn /opt/fauxdacious/share/applications/fauxdacious.desktop /usr/local/share/applications/fauxdacious.desktop
 
@@ -71,7 +72,7 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 
 	systemctl enable nix-daemon.socket dnf5-automatic.timer linda-update.timer \
 		source-app-update@fenrir.timer source-app-update@fastroute.timer \
-		fauxdacious-update.timer openevv-update.timer serrebi-apps-update.timer zoom-update.timer driver-install.timer gpu-fallback-nouveau.service \
+		fauxdacious-update.timer openevv-update.timer serrebi-apps-update.timer zoom-update.timer driver-install.timer serrebios-timezone.service gpu-fallback-nouveau.service \
 		akmods.service
 	set +euo pipefail
 fi

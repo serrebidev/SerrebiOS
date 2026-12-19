@@ -25,7 +25,7 @@ CATEGORIES = {
                             "atril", "calibre", "foliate"),
                            ("org.libreoffice.LibreOffice", "com.calibre_ebook.calibre",
                             "com.github.johnfactotum.Foliate")),
-    "Cloud storage": (("seadrive-gui", "dropbox", "onedrive"), ("com.dropbox.Client",)),
+    "Cloud storage": (("seadrive-gui", "dropbox", "onedrive", "rclone"), ("com.dropbox.Client",)),
     "Books and audiobooks": (("calibre", "foliate", "fbreader", "cozy"),
                              ("com.calibre_ebook.calibre", "com.github.johnfactotum.Foliate",
                               "com.github.geigi.cozy")),
@@ -150,8 +150,8 @@ def installed_apps(source):
                 if owner:
                     key = f"{owner['name']}.{owner['arch']}"
                     rows.append((key, f"{name}, {owner['version']}, {key}"))
-                elif path.name == "onedrive.desktop":
-                    rows.append(("onedrive", name))
+                elif path.name in ("onedrive.desktop", "googledrive.desktop"):
+                    rows.append(({"onedrive": "onedrive", "googledrive": "rclone"}[path.stem], name))
                 else:
                     rows.append(("", f"{name}, managed by SerrebiOS"))
     return sorted(rows, key=lambda row: row[1].casefold())

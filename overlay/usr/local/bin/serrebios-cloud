@@ -4,11 +4,11 @@ if grep -Eq '(^| )rd\.live\.image(=| |$)' /proc/cmdline; then
     exec zenity --info --text="Install SerrebiOS and restart before setting up cloud storage."
 fi
 case "$1" in
-    SeaDrive|Dropbox|OneDrive) folder="$HOME/$1" ;;
+    SeaDrive|Dropbox|OneDrive|GoogleDrive) folder="$HOME/$1" ;;
     *) exit 2 ;;
 esac
 if [[ ${2:-} == open ]]; then
-    if [[ $1 == SeaDrive ]]; then
+    if [[ $1 == SeaDrive || $1 == GoogleDrive ]]; then
         if mountpoint -q "$folder"; then exec caja "$folder"; fi
     elif [[ -d $folder ]]; then
         exec caja "$folder"
@@ -18,6 +18,29 @@ fi
 case "$1" in
     SeaDrive) exec seadrive-gui ;;
     Dropbox) exec dropbox start -i ;;
+    GoogleDrive)
+        log=$(mktemp)
+        trap 'rm -f "$log"' EXIT
+        if ! rclone config show googledrive 2>/dev/null | grep -q '^token = .*refresh_token'; then
+            # rclone's shared Google sign-in needs only the browser, not a Google developer account.
+            # shortcut: Google slows that shared sign-in from 1 April 2027; give rclone a client_id of our own if it becomes too slow.
+            rclone config create googledrive drive scope=drive config_shared_client_id=true >/dev/null 2>"$log" </dev/null &
+            signin=$!
+            tail --pid=$signin -f /dev/null | zenity --progress --pulsate --auto-close --title="Google Drive" \
+                --text="Sign in to Google in the browser and choose Allow." || kill $signin 2>/dev/null || true
+            if ! wait $signin; then
+                rclone config delete googledrive
+                zenity --error --no-markup --text="Google Drive is not connected. $(grep -v NOTICE "$log" | tail -n 1)"
+                exit 1
+            fi
+        fi
+        if ! systemctl --user enable serrebios-googledrive.service 2>"$log" ||
+            ! timeout 60 systemctl --user restart serrebios-googledrive.service 2>"$log"; then
+            zenity --error --no-markup --text="Google Drive is signed in but could not start. $(tail -n 1 "$log")"
+            exit 1
+        fi
+        rm -f "$log"
+        exec caja "$folder" ;;
     OneDrive)
         exec mate-terminal -x /bin/bash -c '
             echo "Follow the OneDrive sign-in instructions. Paste the redirect URL only in this terminal."

@@ -2,4 +2,7 @@
 Type=Application
 Name=Windows key application search
 OnlyShowIn=MATE;
-Exec=/usr/local/bin/xcape -e "Super_L=Alt_L|F3;Super_R=Alt_L|F3"
+# Restarts xcape if it dies, until the X server is gone (MATE's X-MATE-AutoRestart does not). -d
+# keeps it in the foreground but prints every key pressed, so the output must never reach a log.
+# -t 0: no time limit on a tap, which a busy computer could exceed.
+Exec=sh -c "while xset q; do /usr/local/bin/xcape -d -t 0 -e 'Super_L=Alt_L|F3;Super_R=Alt_L|F3'; sleep 1; done >/dev/null 2>&1"

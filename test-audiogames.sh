@@ -32,6 +32,7 @@ audiogame-manager -c | grep -v "is installed"
 export WINEPREFIX=$HOME/.local/wine64
 wine "c:\\windows\\syswow64\\cscript.exe" //nologo "z:\\tmp\\t.vbs" | tee /tmp/out.txt
 grep -q "default OpenEVV US English" /tmp/out.txt
+grep -A1 "^\[Voice.enus.1\]" "$WINEPREFIX/drive_c/users/u/AppData/Roaming/OpenEVV/settings.ini" | grep "Volume=100"
 sox "$WINEPREFIX/drive_c/out.wav" -n stat 2>&1 | awk "/Maximum amp/ { print; exit !(\$3 > 0.05) }"
 kill $yad
 T

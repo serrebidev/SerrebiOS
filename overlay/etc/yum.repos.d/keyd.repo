@@ -1,0 +1,10 @@
+# keyd remaps keys for every program, login screen and text console included. Fedora does not
+# package it. includepkgs keeps this third-party repository from replacing anything else.
+[keyd]
+name=keyd (alternateved)
+baseurl=https://download.copr.fedorainfracloud.org/results/alternateved/keyd/fedora-$releasever-$basearch/
+includepkgs=keyd
+skip_if_unavailable=1
+enabled=1
+gpgcheck=1
+gpgkey=https://download.copr.fedorainfracloud.org/results/alternateved/keyd/pubkey.gpg

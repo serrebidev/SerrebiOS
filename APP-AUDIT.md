@@ -10,13 +10,13 @@ LibreOffice and Thunderbird can be installed from Browse. Pluma handles plain te
 
 Keep the requested tools, including the separate text and media workflows. Linda, ReLoq C, BRLTTY and Orca also run outside the normal application list.
 
-Accessible IPTV Client, Assistive Technologies, Audiogame Manager, BlindFB, BlindPilot, BlindRSS, FastEdit, FastPlay, FastRoute, FastSMRW, Fauxdacious, Fenrir Terminal, SerrebiTorrent, TeamTalk 5, blindDL.
+Accessible IPTV Client, Assistive Technologies, Audiogame Manager, BlindFB, BlindPilot, BlindRadio, BlindRSS, FastEdit, FastPlay, FastRoute, FastSMRW, Fauxdacious, Fenrir Terminal, SerrebiTorrent, TeamTalk 5, blindDL.
 
 ## Mail, web and file transfer
 
-Keep Evolution for mail and calendars. Firefox runs the installer, Brave provides a second browser, and the three cloud services require individual setup. FTP and IRC clients cover separate protocols.
+Keep Evolution for mail and calendars. Firefox runs the installer, Brave provides a second browser, and the four cloud services require individual setup. FTP and IRC clients cover separate protocols.
 
-Brave Web Browser, Dropbox, Evolution, FileZilla, Firefox, OneDrive, SeaDrive, ZoiteChat.
+Brave Web Browser, Dropbox, Evolution, FileZilla, Firefox, Google Drive, OneDrive, SeaDrive, ZoiteChat.
 
 ## Reading, files and writing
 
@@ -47,6 +47,12 @@ About Me, About Myself, Appearance, Control Center, Input Method Selector, Keybo
 Keep software management, network and security configuration, troubleshooting and both terminals. Fenrir uses XTerm.
 
 Advanced Network Configuration, App Store, Firewall, Log File Viewer, MATE System Monitor, MATE Terminal, Network Proxy, Passwords and Keys, Problem Reporting, SELinux Troubleshooter, Software Updates, XTerm, system-info.
+
+## Debian programs
+
+Keep Podman and Distrobox for `apt-get` and Debian-only programs. The Debian files themselves are downloaded on first use.
+
+Debian Terminal, Install Debian package.
 
 ## Windows and DOS compatibility
 

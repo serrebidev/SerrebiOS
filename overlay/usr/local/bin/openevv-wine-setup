@@ -11,6 +11,8 @@ import configparser
 import hashlib
 import os
 import pathlib
+import pwd
+import re
 import subprocess
 import sys
 
@@ -44,11 +46,24 @@ def reg_file(languages: pathlib.Path) -> str:
     return "\r\n".join(out)
 
 
+def full_volume(prefix: pathlib.Path) -> None:
+    """Every voice at volume 100 (most start at 90 to 95), unless the user has OpenEVV settings."""
+    user = pwd.getpwuid(os.getuid()).pw_name  # as Wine names the profile folder
+    settings = prefix / "drive_c/users" / user / "AppData/Roaming/OpenEVV/settings.ini"
+    if settings.exists():
+        return
+    languages = (prefix / "drive_c/Program Files/OpenEVV SAPI5/languages").glob("*/language.ini")
+    tags = [re.search(r"(?m)^Tag=(\S+)", ini.read_text(encoding="utf-8-sig"))[1] for ini in sorted(languages)]
+    settings.parent.mkdir(parents=True, exist_ok=True)
+    settings.write_text("".join(f"[Voice.{tag}.{n}]\nVolume=100\n" for tag in tags for n in range(1, 9)))
+
+
 def main() -> None:
     prefix = pathlib.Path(sys.argv[1]).absolute()
     build = hashlib.sha256(SETUP.read_bytes()).hexdigest()
     stamp = prefix / ".openevv-setup"
     if stamp.exists() and stamp.read_text() == build:
+        full_volume(prefix)  # prefixes made before this setting existed
         return
     env = {**os.environ, "WINEPREFIX": str(prefix), "WINEDEBUG": "-all"}
     subprocess.run(["wine", str(SETUP), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/TYPE=openevv"],
@@ -62,6 +77,7 @@ def main() -> None:
     reg.write_bytes(b"\xff\xfe" + text.encode("utf-16-le"))
     subprocess.run(["wine", "regedit", "/S", r"C:\windows\temp\openevv-voices.reg"], env=env, check=True)
     reg.unlink()
+    full_volume(prefix)
     stamp.write_text(build)
 
 

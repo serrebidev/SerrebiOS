@@ -1,0 +1,15 @@
+#!/bin/bash
+# The installer looks up the time zone only while it opens, and falls back to New York if the PC is
+# offline then. So look it up the first time the installed system is online. A zone that the installer
+# detected, or any other zone, stays. Fails while offline: the service tries again.
+set -euo pipefail
+if [ "$(timedatectl show --property=Timezone --value)" = America/New_York ] &&
+	! grep -qs 'Geoloc: using timezone' /var/log/anaconda/anaconda.log; then
+	reply=$(curl -fsS -m 20 --proto '=https' https://geoip.fedoraproject.org/city)
+	zone=$(python3 -c 'import json, sys; print(json.load(sys.stdin).get("time_zone") or "")' <<<"$reply")
+	if [ -n "$zone" ]; then
+		timedatectl set-timezone "$zone"
+		echo "Time zone set to $zone"
+	fi
+fi
+touch "$STATE_DIRECTORY/timezone-checked"

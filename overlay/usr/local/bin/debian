@@ -1,0 +1,68 @@
+#!/bin/bash
+# Run Debian programs in a Debian container that shares the home folder, desktop, sound and
+# speech with SerrebiOS. apt-get, apt, apt-cache and apt-mark are links to this script.
+#   debian               open a Debian shell
+#   debian COMMAND ...   run one Debian command
+#   apt-get install NAME install from Debian and add the program to the MATE menu
+set -euo pipefail
+name=$(basename "$0")
+box=debian
+setup=/usr/local/share/serrebios/debian-setup
+
+# "sudo apt-get" is what people type. The container belongs to the user, not to root.
+if ((EUID == 0)); then
+	[[ -n ${SUDO_USER:-} && $SUDO_USER != root ]] || { echo "Run $name as your own user, not as root." >&2; exit 1; }
+	exec runuser -u "$SUDO_USER" -- env -u SUDO_USER -u SUDO_UID -u SUDO_GID -u SUDO_COMMAND HOME="$(getent passwd "$SUDO_USER" | cut -d: -f6)" \
+		USER="$SUDO_USER" LOGNAME="$SUDO_USER" XDG_RUNTIME_DIR="/run/user/$SUDO_UID" \
+		DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$SUDO_UID/bus" "$0" "$@"
+fi
+
+in_box() {
+	# The first start after logging in lists ten steps. Say one line instead.
+	if [[ $(podman inspect --format '{{.State.Running}}' "$box") != true ]]; then
+		echo "Starting Debian." >&2
+		distrobox enter "$box" -- true >/dev/null 2>&1 </dev/null || true
+	fi
+	distrobox enter "$box" -- "$@"
+}
+
+if ! podman container exists "$box" || [[ ! -e $HOME/.local/share/serrebios/debian-ready ]]; then
+	if grep -Eq '(^| )rd\.live\.image(=| |$)' /proc/cmdline; then
+		echo "Install SerrebiOS and restart before using Debian programs." >&2
+		exit 1
+	fi
+	echo "Debian is not set up yet. Setting it up downloads about 400 MB and takes a few minutes."
+	echo "This adds Debian with its non-free, backports and source repositories, and popular outside ones such as Google Chrome, Visual Studio Code, Signal and Spotify."
+	read -rp "Set it up now? Type yes or no, then press Enter: " answer
+	[[ ${answer,,} == y* ]] || exit 1
+	if ! podman container exists "$box"; then
+		nvidia=()
+		[[ ! -e /proc/driver/nvidia/version ]] || nvidia=(--nvidia)
+		distrobox create --yes --no-entry --pull --name "$box" --image docker.io/library/debian:stable "${nvidia[@]}"
+	fi
+	in_box sudo sh "/run/host$setup"
+	mkdir -p "$HOME/.local/share/serrebios"
+	touch "$HOME/.local/share/serrebios/debian-ready"
+	echo "Debian is ready."
+fi
+
+case $name in
+apt*)
+	status=0
+	if [[ " $* " == *" update "* ]]; then
+		# One spoken line instead of one for each of the 150 package lists. Errors still show.
+		echo "Updating Debian's package lists."
+		in_box sudo "$name" -qq "$@" || status=$?
+		((status)) || echo "Debian's package lists are up to date."
+		exit "$status"
+	fi
+	in_box sudo "$name" "$@" || status=$?
+	# Add new programs to the MATE menu and the command line, and take removed ones away.
+	in_box sh "/run/host/usr/local/share/serrebios/debian-export" || true
+	exit "$status"
+	;;
+*)
+	(($#)) || { echo "This is a Debian shell. Type exit to return to SerrebiOS."; set -- bash -l; }
+	in_box "$@"
+	;;
+esac
