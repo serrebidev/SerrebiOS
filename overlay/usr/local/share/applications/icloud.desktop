@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=iCloud
+Comment=Open iCloud in your browser
+Exec=serrebios-cloud iCloud
+Icon=folder-remote
+Categories=Network;

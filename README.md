@@ -77,6 +77,8 @@ Sound starts on the card's speaker jacks. Hold the knob on the control module fo
 - `apt-get` and Debian programs work, with the non-free, backports, source and popular outside repositories. See [Debian programs](#debian-programs).
 - Fenrir speaks with ReLoq C at the same speed as Linda.
 - Evolution 3.63 or newer is built from GNOME's development branches, with matching Data Server and EWS builds. The login keyring stores Google sign-in tokens and unlocks with your login password.
+- Bitwarden Desktop is included from Flathub's stable channel. Software Updates includes its Flatpak updates.
+- Open iCloud from app search or Caja. Evolution can also sync iCloud mail, calendars and contacts.
 - Linda says the volume or screen brightness percentage after you press their keys.
 - On the Lenovo IdeaPad Slim 3 15IRU8, Control+Fn+Up and Control+Fn+Down change the volume, and Control+Fn+Left and Control+Fn+Right change the screen brightness. Fn and the arrows alone are still Page Up, Page Down, Home and End.
 
@@ -144,11 +146,11 @@ Open **App Store** from the MATE menu. Use Ctrl+Page Up and Ctrl+Page Down to mo
 - **Updates, Alt+C**. Opening this tab checks for updates. Alt+C checks again. The **Software Updates** launcher opens this tab directly.
 - **Drivers, Alt+V**. Lists this PC's hardware and its drivers. See [Drivers](#drivers).
 
-Installed lists desktop apps and user Flatpaks. Several shortcuts may share a system package. Removing that package removes all its shortcuts. Apps managed separately by SerrebiOS are listed for reference.
+Installed lists desktop apps and Flatpaks. Several shortcuts may share a system package. Removing that package removes all its shortcuts. System Flatpaks and apps managed separately by SerrebiOS are listed for reference.
 
 Use Up and Down to hear each result and its source. On Home and Browse, Enter reviews the selected app for installation. On Updates, Enter or Alt+U reviews **all updates from the sources with results**. If both have updates, the system upgrade runs first. Flatpak follows only if the first command succeeds. Each package manager asks for confirmation separately.
 
-Both sources start enabled. Alt+Y toggles system packages and Alt+P toggles **Flatpak (Flathub)**. Keep at least one selected. The first Flatpak search or category listing adds Flathub to your account. Flatpak updates cover your user-installed apps and runtimes.
+Both sources start enabled. Alt+Y toggles system packages and Alt+P toggles **Flatpak (Flathub)**. Keep at least one selected. The first Flatpak search or category listing adds Flathub to your account. Flatpak updates cover apps and runtimes installed for you or for the whole system.
 
 Flatpak apps use the desktop accessibility service for Linda and Orca. Start one screen reader, open the app and press Tab to hear the controls. Individual apps still need to provide accessible names and keyboard navigation.
 
@@ -158,7 +160,7 @@ The live USB supports browsing only. Install SerrebiOS and restart to change pac
 
 ### Cloud storage in Caja
 
-After installation, open Caja and press Shift+F10 on a file or folder. Choose **Cloud storage**, then SeaDrive, Dropbox, OneDrive or Google Drive. This opens the default folder or offers to start setup. You can also start each client from the MATE menu. No account is linked by default.
+In Caja, press Shift+F10 and choose **Cloud storage**. SeaDrive, Dropbox, OneDrive and Google Drive open a local folder or offer setup after installation. **iCloud in browser** opens Apple's website. You can also find these entries in app search.
 
 - **SeaDrive** mounts your libraries at `~/SeaDrive` when connected. Press Shift+F10 on one file or folder there and choose **Copy share link**, or **Copy download link** for a file. Anyone with the link can open the item. A link it already has is used again.
 - **Dropbox** downloads its sync engine on first setup. The default folder is `~/Dropbox`.
@@ -166,6 +168,13 @@ After installation, open Caja and press Shift+F10 on a file or folder. Choose **
 - **OneDrive** uses the Linux command-line client. Follow the terminal instructions to sign in. Paste the full redirect URL only into the requesting terminal. Type `yes` to enable two-way sync now and at login. The default sync includes all files in `~/OneDrive`. Changes and deletions can propagate both ways. To stop automatic syncing, run `systemctl --user disable --now onedrive.service`.
 
 If you choose a custom folder, open it in Caja and press Ctrl+D to bookmark it.
+
+### iCloud
+
+- Open **iCloud** from app search for Drive, Photos, Notes, Reminders and other web apps. [Apple's list of iCloud web features](https://support.apple.com/en-us/105119)
+- For local mail, calendars and contacts, in Evolution choose **File**, **New**, **Collection Account** and look up your iCloud email address. When Evolution asks for a password, enter an app-specific password from your Apple Account. For manual discovery, use `https://caldav.icloud.com` for calendars and `https://contacts.icloud.com` for contacts. [Evolution setup](https://discourse.gnome.org/t/gnome-settings-carddav-caldav-icloud-account/22859/7) · [Apple app-specific passwords](https://support.apple.com/en-us/102654)
+- For a local Drive mount, SerrebiOS includes rclone's iCloud Drive backend. It uses Apple two-factor authentication and needs sign-in again when the trust token expires. Encrypt the rclone configuration before storing an Apple Account password. [rclone iCloud Drive setup](https://rclone.org/iclouddrive/) · [rclone configuration encryption](https://rclone.org/commands/rclone_config_encryption/)
+- Apple Passwords can transfer selected passwords and passkeys into Bitwarden on iOS 26 or later. In Apple Passwords, choose **Export Data to Another App**, then **Bitwarden**. Open the same Bitwarden vault on SerrebiOS. Future changes in Apple Passwords require another transfer or a switch to Bitwarden on both devices. [Bitwarden's Apple Passwords import instructions](https://bitwarden.com/help/import-from-safari/)
 
 ## Build
 

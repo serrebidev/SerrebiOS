@@ -1,5 +1,8 @@
 #!/bin/bash
 set -eu
+if [[ ${1:-} == iCloud ]]; then
+    exec xdg-open https://www.icloud.com/
+fi
 if grep -Eq '(^| )rd\.live\.image(=| |$)' /proc/cmdline; then
     exec zenity --info --text="Install SerrebiOS and restart before setting up cloud storage."
 fi

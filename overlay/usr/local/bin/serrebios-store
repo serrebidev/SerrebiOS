@@ -49,7 +49,7 @@ CATEGORIES = {
     "Programming": (("git", "geany", "python3-idle", "emacs", "neovim"),
                     ("org.geany.Geany", "org.gnu.emacs", "org.gnome.Builder")),
     "Security and passwords": (("keepassxc", "seahorse", "firewall-config", "kleopatra"),
-                               ("org.keepassxc.KeePassXC", "org.gnome.World.Secrets", "org.kde.kleopatra")),
+                               ("com.bitwarden.desktop", "org.keepassxc.KeePassXC", "org.gnome.World.Secrets", "org.kde.kleopatra")),
     "Backups and disks": (("deja-dup", "pika-backup", "gparted", "gnome-disk-utility", "borgbackup"),
                           ("org.gnome.DejaDup", "org.gnome.World.PikaBackup", "org.gnome.baobab")),
     "Utilities": (("mate-calc", "engrampa", "gparted", "keepassxc"),
@@ -65,13 +65,13 @@ def output(command):
 
 
 def flatpaks(term):
-    command = ["flatpak", "remote-ls", "--user", "--columns=ref,name,description"]
+    command = ["flatpak", "remote-ls", "--columns=ref,name,description"]
     if term is None:
         command.append("--updates")
     else:
         output(["flatpak", "remote-add", "--user", "--if-not-exists", "flathub",
                 "https://dl.flathub.org/repo/flathub.flatpakrepo"])
-        command.extend(["--app", "flathub"])
+        command.extend(["--user", "--app", "flathub"])
     rows = []
     for line in output(command):
         ref, *details = line.split("\t")
@@ -124,12 +124,15 @@ def message(text, detail=""):
 def installed_apps(source):
     rows = []
     if source == "Flatpak":
-        for line in output(["flatpak", "list", "--user", "--app", "--columns=application,arch,branch,name,version"]):
-            app, arch, branch, *details = line.split("\t")
+        for line in output(["flatpak", "list", "--app", "--columns=application,arch,branch,name,version,installation"]):
+            app, arch, branch, name, version, installation = line.split("\t")
             ref = f"app/{app}/{arch}/{branch}"
             if not re.fullmatch(r"app/[\w.-]+/[\w-]+/[\w.-]+", ref):
                 raise ValueError("Unexpected installed Flatpak reference.")
-            rows.append((ref, ", ".join(filter(None, [*details, app, branch]))))
+            if installation != "user":
+                rows.append(("", f"{name}, {version}, {app}, {branch}, system Flatpak"))
+            else:
+                rows.append((ref, ", ".join(filter(None, [name, version, app, branch]))))
     else:
         import rpm
         from gi.repository import GioUnix
@@ -298,9 +301,9 @@ def review(view, model, updates, remove):
     elif model[selected][2] == "Devices":
         transaction = ["/usr/local/bin/serrebios-drivers", "install"]
     elif updates and len({row[2] for row in model}) == 2:
-        transaction = ["/bin/sh", "-c", "sudo /usr/bin/dnf5 upgrade && flatpak --user update"]
+        transaction = ["/bin/sh", "-c", "sudo /usr/bin/dnf5 upgrade && flatpak update"]
     elif model[selected][2] == "Flatpak":
-        transaction = ["flatpak", "--user", "update"] if updates else [
+        transaction = ["flatpak", "update"] if updates else [
             "flatpak", "--user", "install", "flathub", model[selected][0]]
     else:
         transaction = ["sudo", "/usr/bin/dnf5"]

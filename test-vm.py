@@ -517,6 +517,10 @@ settings = run(f"{U} flatpak override --system --show; rpm -q xdg-desktop-portal
 check("Flatpak accessibility for Linda and Orca", all(value in settings for value in (
     "GTK_A11Y=atspi", "ACCESSIBILITY_ENABLED=1", "QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1",
     "unset-environment=NO_AT_BRIDGE", "xdg-desktop-portal-gtk-", "at-spi2-core-")), settings)
+bitwarden = run("flatpak --system info --show-ref com.bitwarden.desktop; "
+                "flatpak --system info --show-origin com.bitwarden.desktop")
+check("Bitwarden is installed from Flathub stable",
+      "app/com.bitwarden.desktop/x86_64/stable" in bitwarden and "flathub" in bitwarden, bitwarden)
 store = run("rpm -q dnfdragora dnfdragora-updater; "
             "grep '^Name=' /usr/local/share/applications/serrebios-{store,updates}.desktop")
 check("App Store and Software Updates replace Dragora", store.count("not installed") == 2
@@ -525,7 +529,7 @@ run("mkdir -p /tmp/store-test; printf '%s\\n' '#!/bin/sh' "
     "'echo \"apricot.x86_64|1|Fruit browser\"' 'echo \"plum.noarch|2|Fruit editor\"' "
     "'echo \"speech-dispatcher.x86_64|3|Speech service\"' "
     ">/tmp/store-test/dnf5; printf '%b\\n' '#!/bin/sh' "
-    "'if [ \"$1\" = list ]; then echo \"org.example.Fruit\\tx86_64\\tstable\\tFruit reader\\t1\"; exit; fi' "
+    "'if [ \"$1\" = list ]; then echo \"org.example.Fruit\\tx86_64\\tstable\\tFruit reader\\t1\\tuser\"; exit; fi' "
     "'echo \"app/org.example.Fruit/x86_64/stable\\tFruit reader\"' "
     ">/tmp/store-test/flatpak; chmod 755 /tmp/store-test/{dnf5,flatpak}; "
     f"({U} PATH=/tmp/store-test:/usr/local/bin:/usr/bin setsid serrebios-store "

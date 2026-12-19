@@ -11,7 +11,7 @@ class CloudStorage(GObject.GObject, Caja.MenuProvider):
         menu = Caja.Menu()
         item.set_submenu(menu)
         for service, label in (("SeaDrive", "SeaDrive"), ("Dropbox", "Dropbox"), ("OneDrive", "OneDrive"),
-                               ("GoogleDrive", "Google Drive")):
+                               ("GoogleDrive", "Google Drive"), ("iCloud", "iCloud in browser")):
             action = Caja.MenuItem(name="SerrebiOS::" + service, label=label,
                                    tip="Open or set up " + label, icon="folder-remote")
             action.connect("activate", self.open_folder, service)
