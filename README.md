@@ -2,13 +2,13 @@
 
 SerrebiOS is a live and installable x86-64 Linux system based on Fedora 45 with MATE. Linda speaks in the desktop session. Orca runs at the login screen.
 
-**[Download the latest release, SerrebiOS 45.20261218.1 (ISO, 7.76 GB)](https://archive.org/download/serrebios-45-20261218-1/SerrebiOS-45.20261218.1.x86_64.iso)**
+**[Download the latest release, SerrebiOS 45.20261218.1 (ISO, 9.57 GB)](https://archive.org/download/serrebios-45-20261218-1/SerrebiOS-45.20261218.1.x86_64.iso)**
 
 ## Download SerrebiOS 45.20261218.1
 
 The [Internet Archive release page](https://archive.org/details/serrebios-45-20261218-1) lists the release notes and files for x86-64 computers. The [SourceForge files page](https://sourceforge.net/projects/serrebios/files/) lists available mirrors.
 
-- [Download the live ISO (7.76 GB)](https://archive.org/download/serrebios-45-20261218-1/SerrebiOS-45.20261218.1.x86_64.iso)
+- [Download the live ISO (9.57 GB)](https://archive.org/download/serrebios-45-20261218-1/SerrebiOS-45.20261218.1.x86_64.iso)
 - [Download the SHA-256 checksum](https://archive.org/download/serrebios-45-20261218-1/SerrebiOS-45.20261218.1.x86_64.iso.sha256)
 
 This release makes the [Windows key](#whats-new-in-45202612181) more reliable, copies [SeaDrive links](#cloud-storage-in-caja) from Caja, sets the time zone after an offline installation and changes two starting volumes.
