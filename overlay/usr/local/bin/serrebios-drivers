@@ -198,14 +198,10 @@ def install(auto):
         print("Secure Boot blocks these drivers, so they were not installed:", ", ".join(packages))
         packages = []
     if packages:
-        # A legacy NVIDIA series replaces the one in the image.
-        failed |= root("dnf5", *yes, "--refresh", "install", "--allowerasing", *packages)
         if any("nvidia" in package for package in packages):
-            # The package blocks nouveau on the kernel command line, which would also stop
-            # gpu-fallback-nouveau. The modprobe.d blacklist in the image does that job.
-            blacklist = "blacklist=nouveau,nova_core"
-            failed |= root("grubby", "--update-kernel=ALL",
-                           f"--remove-args=rd.driver.{blacklist} modprobe.{blacklist}")
+            packages.append("libva-nvidia-driver")  # Video decoding in browsers and players.
+        # A legacy NVIDIA series replaces another one.
+        failed |= root("dnf5", *yes, "--refresh", "install", "--allowerasing", *packages)
     if not auto:  # dnf5-automatic keeps installed packages current by itself.
         failed |= root("dnf5", "--refresh", "upgrade", *driver_packages())
     if packages or not auto:

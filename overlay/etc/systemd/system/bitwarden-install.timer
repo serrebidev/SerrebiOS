@@ -1,0 +1,10 @@
+[Unit]
+Description=Download Bitwarden after the first startup
+
+[Timer]
+# The image leaves Bitwarden out, because it brings 840 MB of libraries of its own.
+OnBootSec=3min
+OnCalendar=daily
+
+[Install]
+WantedBy=timers.target

@@ -1,4 +1,4 @@
-"""Open cloud folders, launch setup or copy SeaDrive and Google Drive links from the Caja context menu."""
+"""Open cloud folders, launch setup or copy share links from the Caja context menu."""
 import pathlib
 import subprocess
 from gi.repository import Caja, GObject
@@ -28,7 +28,9 @@ class CloudStorage(GObject.GObject, Caja.MenuProvider):
             return []
         # Two levels down in SeaDrive is a library: SeaDrive/My Libraries/Name.
         parts = pathlib.Path(path).relative_to(home).parts
-        if not parts or len(parts) <= {"SeaDrive": 2, "GoogleDrive": 1}.get(parts[0], len(parts)):
+        # A team's Dropbox folder has the team's name in it.
+        service = "Dropbox" if parts and "Dropbox" in parts[0] else "".join(parts[:1])
+        if len(parts) <= {"SeaDrive": 2, "GoogleDrive": 1, "OneDrive": 1, "Dropbox": 1}.get(service, len(parts)):
             return []
         items = []
         # A Google document is only a link here, so there is no file to download.

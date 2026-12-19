@@ -1,0 +1,3 @@
+# Evolution opens mail links. Postroom can too, if you choose it.
+[Default Applications]
+x-scheme-handler/mailto=org.gnome.Evolution.desktop

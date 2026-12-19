@@ -81,8 +81,12 @@ wine-devel
 # OpenEVV's Speech Dispatcher module (openevv-update)
 speech-dispatcher-devel
 speech-dispatcher-utils
-brltty
 orca
+# Braille: BRLTTY drives the displays. Linda and Orca reach it through BrlAPI.
+brltty
+brlapi
+python3-brlapi
+python3-louis
 # Fenrir console reader and its X11 terminal mode
 libevdev
 libvterm
@@ -124,17 +128,6 @@ alsa-tools
 alsa-ucm
 pulseaudio-utils
 pavucontrol
-# NVIDIA's own driver (built into the image by config-hook.sh). Under Secure Boot it
-# cannot load, and nouveau takes over (gpu-fallback-nouveau).
-akmod-nvidia
-xorg-x11-drv-nvidia
-xorg-x11-drv-nvidia-libs
-xorg-x11-drv-nvidia-cuda
-xorg-x11-drv-nvidia-power
-nvidia-settings
-nvidia-modprobe
-nvidia-persistenced
-libva-nvidia-driver
 # Sound Blaster AE-9: the kernel's own driver does not support it and can freeze the PC.
 # innoextract lets ae9-get-firmware unpack Creative's installer.
 creative-ae9
@@ -177,3 +170,45 @@ distrobox
 
 ImageMagick
 google-noto-sans-fonts
+# Broadcom's own Wi-Fi driver, which most Intel Macs of 2008 to 2015 need to get online at all.
+# serrebios-broadcom-wifi loads it only for those cards.
+akmod-wl
+# Files on iPhones and iPads. Their hotspot over USB needs only usbmuxd, which Fedora has.
+libimobiledevice-utils
+ifuse
+# Sona Media Center: playback, Pandora, CDs and YouTube
+mpv
+pianobar
+cdparanoia
+yt-dlp
+python3-discid
+python3-mutagen
+python3-websockets
+# Sona MUD: its scripts, and building its sound engine
+python3-lupa
+libsndfile-devel
+pulseaudio-libs-devel
+gcc
+# Postroom
+gtk4
+libsecret
+# The audio games: JavaScript, Godot and Python
+gjs
+godot
+python3-cairo
+python3-numpy
+espeak-ng
+# linux-game-manager and the games it installs
+jq
+fuse-libs
+openal-soft
+uv
+# Notice hotel sign-in pages, for the NextDNS fallback in dispatcher.d/50-nextdns
+NetworkManager-config-connectivity-fedora
+# Windows' keys: serrebios-desktop, serrebios-close and the programs they open
+wmctrl
+xprop
+mate-search-tool
+mate-screenshot
+mate-system-monitor
+mate-screensaver

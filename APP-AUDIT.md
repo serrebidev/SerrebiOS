@@ -28,7 +28,7 @@ Atril Document Viewer, Caja, Caja-Actions Configuration Tool, Character Map, Doc
 
 Keep both software mixing and hardware-specific tools. The volume controls and jack routing tools are useful when speech comes from the wrong output.
 
-Bluetooth Adapters, Bluetooth Manager, Displays, Echomixer, Envy24 Control, HDAJackRetask, HDSPConf, HDSPMixer, Hwmixvolume, NVIDIA X Server Settings, Sound, VLC media player, Volume Control.
+Bluetooth Adapters, Bluetooth Manager, Displays, Echomixer, Envy24 Control, HDAJackRetask, HDSPConf, HDSPMixer, Hwmixvolume, Sound, VLC media player, Volume Control.
 
 ## Storage and recovery
 

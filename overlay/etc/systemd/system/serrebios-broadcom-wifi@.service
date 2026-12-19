@@ -1,0 +1,8 @@
+[Unit]
+Description=Broadcom's own Wi-Fi driver for the card at %f
+Before=NetworkManager.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=true
+ExecStart=/usr/local/bin/serrebios-broadcom-wifi %f

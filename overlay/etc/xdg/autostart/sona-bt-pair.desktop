@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Bluetooth pairing questions
+Comment=Say the pairing code and ask in a window that screen readers can reach
+Exec=sona-bt-pair
+OnlyShowIn=MATE;
+NoDisplay=true

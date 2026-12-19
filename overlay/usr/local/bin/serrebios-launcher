@@ -1,5 +1,6 @@
 #!/usr/bin/python3
 """Search installed desktop entries without interpreting typed text as a command, open folders or turn off."""
+import os
 from pathlib import Path
 
 import gi
@@ -9,6 +10,8 @@ gi.require_version("Gdk", "3.0")
 from gi.repository import Gdk, Gio, GLib, Gtk
 
 
+# The session gives this to the programs it starts. With it, Caja opens no window.
+os.environ.pop("DESKTOP_AUTOSTART_ID", None)
 FOLDERS = (("Downloads", GLib.UserDirectory.DIRECTORY_DOWNLOAD), ("Documents", GLib.UserDirectory.DIRECTORY_DOCUMENTS),
            ("Music", GLib.UserDirectory.DIRECTORY_MUSIC), ("Videos", GLib.UserDirectory.DIRECTORY_VIDEOS),
            ("Pictures", GLib.UserDirectory.DIRECTORY_PICTURES), ("Desktop", GLib.UserDirectory.DIRECTORY_DESKTOP))
@@ -105,8 +108,11 @@ def key_pressed(window, event):
 
 def activate(application):
     global window, entry, results, view, status, apps
-    if application.get_active_window():
-        application.get_active_window().present()
+    if application.get_active_window():  # The Windows key closes the search again.
+        if application.get_active_window().is_active():
+            application.get_active_window().destroy()
+        else:
+            application.get_active_window().present()
         return
     window = Gtk.ApplicationWindow(application=application, title="Applications")
     window.set_default_size(540, 560)

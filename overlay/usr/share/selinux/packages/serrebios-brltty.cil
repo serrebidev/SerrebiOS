@@ -1,0 +1,13 @@
+; Braille for Linda on the desktop and for Orca at the login screen (xdm_t). Fedora's policy forbids both.
+
+; BrlAPI asks polkit whether the program that connects belongs to the person at the PC, and reads
+; that program's /proc entry for it. Without this, BRLTTY refuses everyone and leaks until it crashes.
+(allow brltty_t unconfined_t (dir (search getattr)))
+(allow brltty_t unconfined_t (file (getattr open read)))
+(allow brltty_t xdm_t (dir (search getattr)))
+(allow brltty_t xdm_t (file (getattr open read)))
+
+; The login screen reaches BrlAPI's socket in /var/lib/BrlAPI.
+(allow xdm_t brltty_var_lib_t (dir (search getattr open read)))
+(allow xdm_t brltty_var_lib_t (sock_file (getattr write)))
+(allow xdm_t brltty_t (unix_stream_socket (connectto)))

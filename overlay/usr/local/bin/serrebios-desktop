@@ -1,6 +1,12 @@
 #!/usr/bin/python3
-"""Windows+D toggles the desktop as Ctrl+Alt+D does. Windows+M minimizes this workspace's windows."""
+"""Windows' keys for the desktop, its windows and the panels. The shortcuts are in dconf's serrebios-keys.
+
+show, minimize, restore, others, down, number N [new], taskbar [back], tray, windows, security
+"""
+import os
+import subprocess
 import sys
+from pathlib import Path
 
 import gi
 
@@ -8,24 +14,216 @@ gi.require_version("Gdk", "3.0")
 gi.require_version("GdkX11", "3.0")
 gi.require_version("Gtk", "3.0")
 gi.require_version("Wnck", "3.0")
-from gi.repository import Gdk, GdkX11, Gtk, Wnck
+from gi.repository import Gdk, GdkX11, Gio, GLib, Gtk, Wnck
 
+# The session gives this to the programs it starts. With it, Caja opens no window.
+os.environ.pop("DESKTOP_AUTOSTART_ID", None)
 Gtk.init(sys.argv)
+Wnck.set_client_type(Wnck.ClientType.PAGER)  # Marco then gives the focus to any window asked for.
 screen = Wnck.Screen.get_default()
 screen.force_update()
-windows = screen.get_windows()
-show = True
-if sys.argv[1:] == ["minimize"]:
-    for window in windows:
-        if not window.is_skip_tasklist() and window.is_visible_on_workspace(screen.get_active_workspace()):
-            window.minimize()
-else:
-    show = not screen.get_showing_desktop()
-    screen.toggle_showing_desktop(show)
-if show:
+everything = screen.get_windows()
+active = screen.get_active_window()
+here = screen.get_active_workspace()
+windows = [window for window in everything if not window.is_skip_tasklist() and window.is_on_workspace(here)]
+windows.sort(key=lambda window: window.get_sort_order())  # As in the panel's window list.
+
+
+def now():
     root = Gdk.get_default_root_window()
     root.set_events(Gdk.EventMask.PROPERTY_CHANGE_MASK)
-    for window in windows:
-        if window.get_window_type() == Wnck.WindowType.DESKTOP:
-            window.activate(GdkX11.x11_get_server_time(root))
-Gdk.flush()
+    return GdkX11.x11_get_server_time(root)
+
+
+def focus_type(kind, last=False):
+    found = [window for window in everything if window.get_window_type() == kind]
+    if found:
+        found[-1 if last else 0].activate(now())
+
+
+def minimize():
+    for window in screen.get_windows_stacked():  # The active one last, or the focus moves through the others and reorders them.
+        if window in windows:
+            window.minimize()
+    focus_type(Wnck.WindowType.DESKTOP)
+
+
+def show():
+    showing = not screen.get_showing_desktop()
+    screen.toggle_showing_desktop(showing)
+    if showing:
+        focus_type(Wnck.WindowType.DESKTOP)
+
+
+def restore():
+    hidden = [window for window in screen.get_windows_stacked() if window in windows and window.is_minimized()]
+    for window in hidden:
+        window.unminimize(now())
+    if hidden:
+        hidden[-1].activate(now())
+
+
+def others():
+    """Minimize all windows but the active one. Again: bring those back."""
+    memory = Path(os.environ["XDG_RUNTIME_DIR"], "serrebios-minimized")
+    if memory.exists():
+        before = memory.read_text().split()
+        memory.unlink()
+        back = [window for window in windows if str(window.get_xid()) in before and window.is_minimized()]
+        for window in back:
+            window.unminimize(now())
+        if back:
+            if active:
+                active.activate(now())
+            return
+    rest = [window for window in windows if window != active and not window.is_minimized()]
+    memory.write_text(" ".join(str(window.get_xid()) for window in rest))
+    for window in rest:
+        window.minimize()
+
+
+def down():
+    if active in windows:
+        if active.is_maximized_vertically() or active.is_maximized_horizontally():  # Also a window on one half.
+            active.unmaximize()
+        else:
+            active.minimize()
+
+
+def panel_programs():
+    """The launchers on the panels, from left to right."""
+    panel = Gio.Settings.new("org.mate.panel")
+    found = []
+    for name in panel.get_strv("object-id-list"):
+        item = Gio.Settings.new_with_path("org.mate.panel.object", f"/org/mate/panel/objects/{name}/")
+        if item.get_string("object-type") == "launcher":
+            place = item.get_string("launcher-location")
+            if not place.startswith("/"):
+                place = os.path.expanduser("~/.config/mate/panel2.d/default/launchers/" + place)
+            try:
+                found.append((item.get_int("position"), Gio.DesktopAppInfo.new_from_filename(place)))
+            except TypeError:  # The program is not installed.
+                pass
+    return [app for _, app in sorted(found, key=lambda row: row[0])]
+
+
+def number(place, new=""):
+    """The program at that place: the launchers on the panel, then the other programs with windows."""
+    def names(window):
+        return {(window.get_class_instance_name() or "").lower(), (window.get_class_group_name() or "").lower()}
+
+    groups, left = [], list(windows)
+    for app in panel_programs():
+        own = {Path(app.get_executable()).name.lower(), app.get_id().removesuffix(".desktop").lower()}
+        groups.append((app, [window for window in left if names(window) & own]))
+        left = [window for window in left if window not in groups[-1][1]]
+    while left:
+        group = [window for window in left if names(window) & names(left[0])] or left[:1]
+        groups.append((None, group))
+        left = [window for window in left if window not in group]
+    if int(place) > len(groups):
+        return
+    app, group = groups[int(place) - 1]
+    if app and (new or not group):
+        app.launch([], Gdk.Display.get_default().get_app_launch_context())
+    elif new:
+        subprocess.Popen([Path(f"/proc/{group[0].get_pid()}/exe").resolve()], start_new_session=True)
+    elif active in group and len(group) == 1:
+        active.minimize()
+    elif active in group:
+        group[(group.index(active) + 1) % len(group)].activate(now())
+    else:
+        group[0].activate(now())
+
+
+def panel_buttons(applet):
+    """The focusable items of an applet, found as a screen reader finds them."""
+    gi.require_version("Atspi", "2.0")
+    from gi.repository import Atspi
+    root = Atspi.get_desktop(0)
+    todo = [root.get_child_at_index(i) for i in range(root.get_child_count())]
+    todo = [app for app in todo if app and app.get_name() == "mate-panel"]
+    while todo:
+        node = todo.pop(0)
+        children = [child for child in (node.get_child_at_index(i) for i in range(node.get_child_count())) if child]
+        if node.get_name() != applet:
+            todo += children
+            continue
+        found = []
+        while children:
+            child = children.pop(0)
+            states = child.get_state_set()
+            if states.contains(Atspi.StateType.FOCUSABLE) and states.contains(Atspi.StateType.SHOWING):
+                found.append((child, states.contains(Atspi.StateType.FOCUSED)))
+            children += [child.get_child_at_index(i) for i in range(child.get_child_count())]
+        return found
+    return []
+
+
+def focus_panel(applet, step):
+    buttons = panel_buttons(applet)
+    if not buttons:
+        return
+    focused = [place for place, (_, focus) in enumerate(buttons) if focus]
+    place = (focused[0] + step) % len(buttons) if focused else (0 if step > 0 else -1)
+    if not focused:
+        focus_type(Wnck.WindowType.DOCK, last=applet == "Window List")
+        Gdk.Display.get_default().sync()
+    buttons[place][0].grab_focus()
+
+
+def choose_window():
+    dialog = Gtk.Dialog(title="Windows")
+    dialog.set_default_size(540, 360)
+    rows = Gtk.ListStore(str, int)
+    order = [window for window in reversed(screen.get_windows_stacked()) if window in windows]
+    for window in order:
+        rows.append((window.get_name() + (", minimized" if window.is_minimized() else ""), window.get_xid()))
+    rows.append(("Desktop", 0))
+    view = Gtk.TreeView(model=rows, headers_visible=False)
+    view.append_column(Gtk.TreeViewColumn("Windows", Gtk.CellRendererText(), text=0))
+    view.get_accessible().set_name("Open windows")
+    view.set_cursor(1 if len(order) > 1 else 0)
+
+    def chosen(view, path, _column):
+        # If this closed first, Marco could give the focus back to the window before.
+        dialog.connect("focus-out-event", Gtk.main_quit)
+        GLib.timeout_add(1000, Gtk.main_quit)
+        window = Wnck.Window.get(rows[path][1])
+        if window:
+            window.activate(now())
+        elif not rows[path][1]:
+            minimize()
+
+    view.connect("row-activated", chosen)
+    scroll = Gtk.ScrolledWindow(vexpand=True)
+    scroll.add(view)
+    dialog.get_content_area().add(scroll)
+    dialog.connect("response", Gtk.main_quit)
+    dialog.show_all()
+    dialog.present_with_time(now())
+    Gtk.main()
+
+
+def security():
+    dialog = Gtk.Dialog(title="Security")
+    choices = (("_Lock Computer", ["mate-screensaver-command", "--lock"]), ("Log _Off", ["mate-session-save", "--logout-dialog"]),
+               ("_Shut Down", ["mate-session-save", "--shutdown-dialog"]),
+               ("_Change Password", ["mate-terminal", "--title=Change password", "-x", "sh", "-c",
+                                     "passwd; echo; echo Press Enter to close.; read -r _"]),
+               ("_Task Manager", ["mate-system-monitor"]), ("Cancel", None))
+    for place, (label, _) in enumerate(choices):
+        dialog.add_button(label, place)
+    dialog.get_action_area().set_orientation(Gtk.Orientation.VERTICAL)
+    dialog.present_with_time(now())
+    answer = dialog.run()
+    dialog.destroy()
+    if answer >= 0 and choices[answer][1]:
+        subprocess.Popen(choices[answer][1], start_new_session=True)
+
+
+actions = {"show": show, "minimize": minimize, "restore": restore, "others": others, "down": down, "number": number,
+           "taskbar": lambda back="": focus_panel("Window List", -1 if back else 1),
+           "tray": lambda: focus_panel("Panel Notification Area", 1), "windows": choose_window, "security": security}
+actions[sys.argv[1]](*sys.argv[2:])
+Gdk.Display.get_default().sync()

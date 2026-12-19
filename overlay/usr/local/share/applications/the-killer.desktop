@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=The Killer
+Comment=Online audio shooting game. Downloads about 200 MB the first time
+Exec=serrebios-game the-killer
+Terminal=false
+Categories=Game;ActionGame;

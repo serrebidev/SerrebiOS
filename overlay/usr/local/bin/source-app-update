@@ -2,13 +2,24 @@
 # Build as an unprivileged user. Exchange complete directories only after validation.
 set -euo pipefail
 app=$1
+ref=HEAD
 case "$app" in
 	fenrir) url=https://git.stormux.org/storm/fenrir.git ;;
 	fastroute) url=https://github.com/masonasons/FastRouteLinux.git ;;
+	whisper) url=https://github.com/ggml-org/whisper.cpp.git ref='refs/tags/v*' ;;
+	sona-tools) url=https://github.com/chasecichorz/Sona.git ;;
+	postroom | talking-maps | sona-media-center | sona-mud | space-battles) url=https://github.com/chasecichorz/$app.git ;;
+	sona-bt-pair) url=https://github.com/carol-weeks/sona-bt-pair.git ;;
+	arrow-shooter) url=https://github.com/sona-groop/$app.git ref='refs/tags/v*' ;;
+	by-faith-not-by-sight | dice-dash-party | gypsy-princess-rescue | museum-mystery | pet-pals | \
+		pink-rainbows-fantasy | purple-desserts | sona-arcade | sona-quiz | thunder-ridge-heroes | \
+		treetop-scramble) url=https://github.com/sona-groop/$app.git ;;
 	*) exit 2 ;;
 esac
 dest=/opt/$app
-rev=$(git ls-remote --exit-code "$url" HEAD | cut -f1)
+# The newest commit, or the newest release where ref names tags.
+read -r rev ref < <(git ls-remote --exit-code --refs --sort=-version:refname "$url" "$ref" | head -1) ||
+	read -r rev ref < <(git ls-remote --exit-code "$url" HEAD)
 [[ $rev =~ ^[0-9a-f]{40}$ ]]
 if [[ $(cat "$dest/.revision" 2>/dev/null) == "$rev" ]]; then
 	echo "$app is current at $rev"
@@ -17,31 +28,190 @@ fi
 work=$(mktemp -d "/opt/.$app.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 chown reader-build "$work"
-runuser -u reader-build -- env HOME="$work" bash -s -- "$app" "$url" "$rev" <<'BUILD'
+runuser -u reader-build -- env HOME="$work" bash -s -- "$app" "$url" "$rev" "${ref#refs/tags/}" <<'BUILD'
 set -euo pipefail
 cd "$HOME"
-git clone -q --depth 1 "$2" src
+mkdir src new
 cd src
-test "$(git rev-parse HEAD)" = "$3"
-mkdir ../new
-if [[ $1 == fenrir ]]; then
+git init -q
+git remote add origin "$2"
+if [[ $1 == sona-tools ]]; then git sparse-checkout set sona-tools; fi
+git fetch -q --depth 1 --filter=blob:none origin "$3"
+git checkout -q FETCH_HEAD
+test "$(git rev-parse FETCH_HEAD)" = "$3"
+new=$HOME/new
+
+# command NAME SHELL-LINE: a start script in the app's bin folder, which is linked into /usr/local/bin.
+command_file() {
+	mkdir -p "$new/bin"
+	printf '#!/bin/sh\n%s "$@"\n' "$2" >"$new/bin/$1"
+	chmod 755 "$new/bin/$1"
+}
+# These programs ask for GTK 3 only. With GTK 4 installed too, Python would then load the newer GDK.
+gtk3() {
+	sed -i -E 's/^( *)gi\.require_version\("Gtk", "3\.0"\)$/&\n\1gi.require_version("Gdk", "3.0")/' "$@"
+}
+# menu NAME COMMENT CATEGORIES: a menu entry for apps that bring none.
+menu() {
+	mkdir -p "$new/share/applications"
+	printf '[Desktop Entry]\nType=Application\nName=%s\nComment=%s\nExec=%s\nTerminal=false\nCategories=%s\n' \
+		"$1" "$2" "$app" "$3" >"$new/share/applications/$app.desktop"
+}
+app=$1
+case $app in
+fenrir)
 	./build-fenrir.sh -- -trimpath -mod=readonly
-	install -m755 fenrir ../new/
-	cp -r config LICENSE ../new/
-	../new/fenrir --config ../new/config/settings/settings.toml --check-config
-else
+	install -m755 fenrir "$new/"
+	cp -r config LICENSE "$new/"
+	"$new/fenrir" --config "$new/config/settings/settings.toml" --check-config
+	;;
+fastroute)
 	# Keep the wxWidgets revision with the screen reader fixes selected by FastRoute.
 	cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 	ninja -C build -j4 FastRoute frplay
-	install -s -t ../new build/FastRoute build/frplay
-	install -m644 res/fastroute.png docs/*.txt LICENSE ../new/
-fi
-echo "$3" >../new/.revision
+	install -s -t "$new" build/FastRoute build/frplay
+	install -m644 res/fastroute.png docs/*.txt LICENSE "$new/"
+	;;
+whisper)
+	# One library per processor generation, chosen when it starts. A single fast one fails on older PCs.
+	cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_BACKEND_DL=ON \
+		-DGGML_CPU_ALL_VARIANTS=ON -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=OFF \
+		-DCMAKE_BUILD_RPATH_USE_ORIGIN=ON -DCMAKE_BUILD_RPATH='$ORIGIN' \
+		-DCMAKE_LIBRARY_OUTPUT_DIRECTORY="$PWD/build/bin"
+	ninja -C build -j4 whisper-cli $(ninja -C build -t targets all | sed -n 's/^\(ggml-cpu-[a-z0-9_]*\): phony$/\1/p')
+	mkdir "$new/lib"
+	cp -a build/bin/whisper-cli build/bin/*.so* "$new/lib/"
+	install -m644 LICENSE "$new/"
+	command_file whisper-cli 'exec /opt/whisper/lib/whisper-cli'
+	;;
+sona-tools)
+	cd sona-tools
+	mkdir -p "$new/lib" "$new/share"
+	cp -r clock-sounds "$new/share/sounds"
+	# Sona is built on NixOS, which keeps shared files elsewhere.
+	sed 's#/run/current-system/sw/share/sona-clock/sounds#/opt/sona-tools/share/sounds#; s#/run/current-system/sw/share#/usr/share#' \
+		sona-clock >"$new/lib/sona-clock"
+	sed 's#/run/current-system/sw/share#/usr/share#' sona-sound >"$new/lib/sona-sound"
+	git -C .. show HEAD:dictate-worker.py >"$new/lib/dictate-worker.py"
+	git -C .. show HEAD:LICENSE >"$new/LICENSE"
+	python3 -m py_compile "$new"/lib/*
+	rm -r "$new/lib/__pycache__"
+	command_file sona-clock 'exec /usr/bin/python3 /opt/sona-tools/lib/sona-clock'
+	command_file sona-sound 'exec /usr/bin/python3 /opt/sona-tools/lib/sona-sound'
+	;;
+postroom)
+	sh packaging/stage.sh "$HOME/stage" /opt/postroom
+	cp -r "$HOME/stage/opt/postroom/." "$new/"
+	;;
+talking-maps)
+	install -Dm755 -t "$new/bin" talking-maps
+	install -Dm644 -t "$new/share/applications" talking-maps.desktop
+	install -m644 LICENSE README.md "$new/"
+	;;
+sona-media-center)
+	gtk3 sona-media-center
+	install -Dm755 -t "$new/lib" sona-media-center sona-media-center-pandora-event
+	install -Dm644 -t "$new/share/applications" sona-media-center.desktop
+	install -m644 LICENSE README.md "$new/"
+	# Spotify goes through go-librespot, which Fedora does not package.
+	base=https://github.com/devgianlu/go-librespot/releases/latest/download
+	curl -fsSL "$base/go-librespot_linux_x86_64.tar.gz" | tar -xzf - -C "$new/lib" go-librespot
+	command_file sona-media-center 'PATH=$PATH:/opt/sona-media-center/lib exec /opt/sona-media-center/lib/sona-media-center'
+	;;
+sona-mud)
+	gtk3 sona-mud
+	mkdir -p "$new/lib" "$new/include"
+	release=$(curl -fsSL https://api.github.com/repos/ValveSoftware/steam-audio/releases/latest | jq -r .tag_name)
+	if [[ $(cat /opt/sona-mud/lib/steam-audio-version 2>/dev/null) == "$release" ]]; then
+		cp /opt/sona-mud/lib/libphonon.so "$new/lib/"
+		cp -r /opt/sona-mud/include/. "$new/include/"
+	else
+		curl -fsSL -o "$HOME/steam.zip" "https://github.com/ValveSoftware/steam-audio/releases/download/$release/steamaudio_${release#v}.zip"
+		unzip -q -j "$HOME/steam.zip" '*/lib/linux-x64/libphonon.so' -d "$new/lib"
+		unzip -q -j "$HOME/steam.zip" '*/include/*.h' -d "$new/include"
+	fi
+	echo "$release" >"$new/lib/steam-audio-version"
+	cc -O2 -shared -fPIC -I"$new/include" -o "$new/lib/libsonamudaudio.so" audio_engine.c -L"$new/lib" \
+		-Wl,-rpath,/opt/sona-mud/lib -lphonon -lsndfile -lpulse-simple -lpulse -lpthread -lm
+	cp -r sonamud sona-mud LICENSE README.md "$new/"
+	install -Dm644 -t "$new/share/applications" sona-mud.desktop
+	command_file sona-mud 'exec /usr/bin/python3 /opt/sona-mud/sona-mud'
+	;;
+space-battles)
+	bash tools/get-steam-audio.sh
+	# The first import only registers the sound extension, and fails.
+	godot --headless --path game --import >/dev/null 2>&1 || true
+	godot --headless --path game --import >import.log 2>&1 || { cat import.log; exit 1; }
+	test -f game/.godot/extension_list.cfg
+	cp -r game LICENSE CREDITS.txt README.txt "$new/"
+	install -Dm644 -t "$new/share/applications" sona/space-battles.desktop
+	command_file space-battles 'exec godot --path /opt/space-battles/game'
+	;;
+sona-bt-pair)
+	install -Dm755 sona-bt-pair.py "$new/bin/sona-bt-pair"
+	install -Dm644 -t "$new/lib/sona-bt-pair" phone_link.py
+	sed 's#@helper@#/opt/sona-bt-pair/bin/sona-bt-pair#' pair-now.sh >"$new/bin/sona-bt-pair-now"
+	chmod 755 "$new/bin/sona-bt-pair-now"
+	install -m644 LICENSE README.md "$new/"
+	;;
+arrow-shooter)
+	curl -fsSL "$(sed 's/\.git$//' <<<"$2")/releases/download/$4/ArrowShooter-Linux.tar.gz" | tar -xzf - -C "$new" --no-same-owner
+	test -x "$new/ArrowShooter"
+	install -m644 LICENSE "$new/"
+	install -Dm644 -t "$new/share/applications" sona/arrow-shooter.desktop
+	command_file arrow-shooter 'cd /opt/arrow-shooter && exec ./ArrowShooter'
+	;;
+*)	# The GTK games: Python, or JavaScript in linux/main.js.
+	find . -maxdepth 1 -name '*.py' ! -name 'test_*' ! -name 'make_*' -exec cp -t "$new" {} +
+	for part in assets sounds data linux www songs.json README.md; do
+		if [[ -e $part ]]; then cp -r "$part" "$new/"; fi
+	done
+	install -m644 LICENSE "$new/"
+	if [[ -f linux/main.js ]]; then
+		command_file "$app" "exec gjs /opt/$app/linux/main.js"
+	else
+		case $app in
+		by-faith-not-by-sight) main=by_faith ;;
+		gypsy-princess-rescue) main=realm_game ;;
+		*) main=${app//-/_} ;;
+		esac
+		gtk3 "$new/$main.py"
+		python3 -m py_compile "$new/$main.py"
+		rm -r "$new/__pycache__"
+		command_file "$app" "exec /usr/bin/python3 /opt/$app/$main.py"
+	fi
+	case $app in
+	gypsy-princess-rescue) menu 'Gypsy Princess Rescue' 'A story adventure with twenty minigames' 'Game;' ;;
+	pink-rainbows-fantasy) menu 'Pink Rainbows Fantasy' 'A fantasy story with baking, music and minigames' 'Game;' ;;
+	purple-desserts) menu 'Purple Desserts' 'Memory Match, Dress Up Shop, Cupcake Corner and more games' 'Game;' ;;
+	*)
+		mkdir -p "$new/share/applications"
+		find . -maxdepth 2 -name '*.desktop' -exec cp -t "$new/share/applications" {} +
+		;;
+	esac
+	for icon in data/*.svg; do
+		if [[ -f $icon ]]; then install -Dm644 -t "$new/share/icons/hicolor/scalable/apps" "$icon"; fi
+	done
+	;;
+esac
+echo "$3" >"$new/.revision"
 BUILD
 chown -hR root:root "$work/new"
 if [[ -d $dest ]]; then
 	mv -T --exchange "$work/new" "$dest"
 else
 	mv -T "$work/new" "$dest"
+fi
+# Put the commands, menu entries and icons where the desktop looks. Fenrir and FastRoute have theirs already.
+if [[ -d $dest/bin ]]; then
+	ln -sfn -t /usr/local/bin "$dest"/bin/*
+	if [[ -d $dest/share/applications ]]; then
+		mkdir -p /usr/local/share/applications
+		ln -sfn -t /usr/local/share/applications "$dest"/share/applications/*.desktop
+	fi
+	if [[ -d $dest/share/icons ]]; then
+		mkdir -p /usr/local/share/icons/hicolor/scalable/apps
+		ln -sfn -t /usr/local/share/icons/hicolor/scalable/apps "$dest"/share/icons/hicolor/scalable/apps/*
+	fi
 fi
 echo "$app updated to $rev"

@@ -1,0 +1,14 @@
+#!/bin/bash
+# Linux Game Manager, run from a copy in the user's home: it keeps its start files beside its
+# script and updates itself with git, which a root-owned copy would not allow.
+set -eu
+app=${XDG_DATA_HOME:-$HOME/.local/share}/linux-game-manager-app
+if [ ! -d "$app/.git" ]; then
+	mkdir -p "${app%/*}"
+	rm -rf "$app.new"
+	cp -r /opt/linux-game-manager "$app.new"
+	mv "$app.new" "$app"
+fi
+cd "$app"
+timeout 30 git pull -q --ff-only || echo "Linux Game Manager could not be updated; starting the copy at hand." >&2
+exec ./linux-game-manager.sh "$@"

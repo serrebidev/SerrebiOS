@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Talking Clock
+Comment=Spoken time, chimes, alarms and timers
+Exec=sona-clock
+Terminal=false
+Categories=Utility;Clock;

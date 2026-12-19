@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Mega City
+Comment=Online audio city game. Downloads about 200 MB the first time
+Exec=serrebios-game mega-city
+Terminal=false
+Categories=Game;ActionGame;

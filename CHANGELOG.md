@@ -1,0 +1,73 @@
+# Changelog
+
+Newest release first. The [user guide](docs/user-guide.md) explains each feature.
+
+## 45.20261219
+
+- NVIDIA's driver is no longer in the image. The installer detects your hardware and downloads the driver only if your PC needs it. See [Drivers](docs/user-guide.md#drivers).
+- Windows' shortcuts work, such as Windows+E, Windows+R and Windows+1 to Windows+0. They follow the list of [LinDeck](https://github.com/aaron-gh/LinDeck). See [Windows shortcuts](docs/user-guide.md#windows-shortcuts).
+- **Copy share link** and **Copy download link** now work in OneDrive and Dropbox folders too, as in SeaDrive and Google Drive. See [Cloud storage](docs/user-guide.md#cloud-storage).
+- Internet addresses are looked up through NextDNS, encrypted, which blocks most ads, trackers and malicious sites. See [NextDNS](docs/user-guide.md#nextdns) to turn it off.
+- Braille displays work when you plug them in. BRLTTY starts by itself, and Linda and Orca use it. See [Braille](docs/user-guide.md#braille).
+- On the Lenovo IdeaPad Slim 3 15IRU8, the right Control key is the Applications key.
+- Linda includes the Serrebi Add-on Store. See [Add-ons for Linda](docs/user-guide.md#add-ons-for-linda).
+- New keys bring speech back, and important events are spoken. See [Speech and spoken messages](docs/user-guide.md#speech-and-spoken-messages).
+- **Alt+Shift+D** types what you say, without sending it anywhere. See [Dictation](docs/user-guide.md#dictation).
+- Talking Clock, Talking Maps, Sona Media Center, the Postroom mail program and many audio games are included, with a client for MUDs. See [Programs from Sona](docs/user-guide.md#programs-from-sona) and [Audio games](docs/user-guide.md#audio-games).
+- The driver for the Broadcom Wi-Fi of many older Intel Macs is in the image and needs Secure Boot off.
+- Updates that fail because the PC is offline, such as just after waking up, try again by themselves.
+- Wine can use the kernel's `ntsync` for Windows games.
+- The download is 7.7 GB instead of 9.57 GB. It leaves out debug data, a spare boot image, firmware for ARM phones and Bitwarden. An installed system downloads Bitwarden from Flathub a few minutes after it first goes online. To prevent this, run `sudo systemctl disable --now bitwarden-install.timer`.
+
+## 45.20261218.1
+
+- The Windows key search restarts by itself if it stops, and a slow tap still opens it.
+- OpenEVV voices in Windows programs start at full volume. Voices you already adjusted keep your settings.
+- New microphones and other inputs start at 31% (20000 of 65536). WirePlumber remembers later changes.
+- The context menu in SeaDrive folders has **Copy share link** and, for files, **Copy download link**.
+- If the PC was offline when the installer opened, the installed system sets its time zone the first time it goes online.
+- Google Drive joins the cloud services. Sign in through the browser and choose **Allow**. Its files have the same **Copy share link** and **Copy download link** items.
+- BlindRadio, an accessible internet radio player, is included.
+- blindDL 0.28.2 lets Linda read its search results, queue and other lists. Ctrl+Tab moves between its tabs.
+- **Change boot option**, in app search and its Power menu, lists the systems this computer can start, such as Windows and SerrebiOS. Restart into one once, or make it the default.
+- `apt-get` and Debian programs work, with the non-free, backports, source and popular outside repositories. See [Debian programs](docs/user-guide.md#debian-programs).
+- Fenrir speaks with ReLoq C at the same speed as Linda.
+- Evolution 3.63 or newer is built from GNOME's development branches, with matching Data Server and EWS builds. The login keyring stores Google sign-in tokens and unlocks with your login password.
+- Bitwarden Desktop is included from Flathub's stable channel. Software Updates includes its Flatpak updates.
+- Open iCloud from app search or Caja. Evolution can also sync iCloud mail, calendars and contacts.
+- Linda says the volume or screen brightness percentage after you press their keys.
+- On laptops whose camera reports its shutter, such as the Lenovo IdeaPad Slim 3 15IRU8, Linda says "Camera shutter open" or "Camera shutter closed" when you slide it while a program uses the camera. At other times, open **Check camera shutter** from app search. It turns the camera on for a few seconds and saves no picture.
+- On the Lenovo IdeaPad Slim 3 15IRU8, Windows+Fn+Up and Windows+Fn+Down change the volume, and Windows+Fn+Left and Windows+Fn+Right change the screen brightness. Fn and the arrows alone are still Page Up, Page Down, Home and End.
+
+## 45.20261218
+
+- The [Drivers tool](docs/user-guide.md#drivers) lists your hardware and its drivers.
+- [Telegram and Zoom](docs/user-guide.md#telegram-zoom-and-bitwarden) are available.
+- The [Sound Blaster AE-9](docs/user-guide.md#sound-blaster-ae-9) is supported.
+
+## 45.20261217.1
+
+- App search has Folders and Power after the results. See [App search and power](docs/user-guide.md#app-search-and-power).
+- **Windows+D** shows the desktop and returns to your app when pressed again, as Ctrl+Alt+D does. **Windows+M** minimizes every window on the current workspace and moves to the desktop. **Alt+F1** opens the Applications menu on the panel.
+- [WiFi Settings](docs/user-guide.md#wifi-settings) connects to networks and says whether it worked.
+
+## 45.20261217
+
+- Linda starts with ReLoq C for new users. Existing profiles keep their settings.
+- New audio outputs start at 70%.
+- A tap on the Windows key or Alt+F3 opens app search.
+- Pluma is included for plain text. Evolution provides mail, contacts and calendars, including Exchange support. LibreOffice and Thunderbird are available in the App Store after installation. The image omits network switch firmware, Node.js manuals and cached sources for Fauxdacious and OpenEVV. Their first automatic update downloads the sources again.
+
+### Image size audit
+
+The 45.20261215 image contained two kernels and two rescue images. This release keeps the newer kernel and its rescue image. For future remasters, check for obsolete kernels, kernel development packages and rescue entries before packing.
+
+The following figures are unpacked sizes from the previous image. Compression varies by file.
+
+- LibreOffice, Thunderbird and the headless Java runtime occupied about 1,029 MiB. Pluma was already present through MATE and is now an explicit dependency.
+- The two source caches occupied 550 MiB. Spectrum and Prestera switch firmware occupied 173 MiB, and Node.js manuals occupied 49 MiB.
+- Optional Amazon S3 upload support for the `sos` diagnostic tool occupied 125 MiB. Install `python3-boto3` to use that upload destination. Local diagnostic reports still work.
+- The build retains the 3,093 MiB Nix tree for Linda, speech engines, Braille support and desktop audio firmware. Wine core, Mono and development files account for 1,952 MiB and support Windows apps and audio games.
+- Firefox runs the installer. Both browsers remain available.
+
+See the [desktop app review](APP-AUDIT.md) for the decisions by task.

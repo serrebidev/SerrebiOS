@@ -1,10 +1,10 @@
 #!/usr/bin/python3
 """Copy a share link or direct download link: serrebios-cloud-link share|download PATH
 
-PATH is in ~/SeaDrive or ~/GoogleDrive, and the account that folder is signed in to is used.
-SeaDrive's own Linux client only offers this in a dialog it never adds to a file manager. A
-link the item already has is reused, as both servers keep one per item. Otherwise a new one is
-made. Anyone with the link can open the item.
+PATH is in ~/SeaDrive, ~/GoogleDrive, ~/OneDrive or a Dropbox folder, and the account that folder
+is signed in to is used. SeaDrive's own Linux client only offers this in a dialog it never adds to
+a file manager. A link the item already has is reused. Otherwise a new one is made. Anyone with the
+link can open the item.
 """
 
 import pathlib
@@ -73,13 +73,55 @@ def google_link(path: pathlib.Path, kind: str) -> str:
     return "https://drive.google.com/uc?export=download&id=" + item
 
 
+def onedrive_link(path: pathlib.Path) -> str:
+    """Ask Microsoft directly: the OneDrive client refuses to make a link while it is syncing."""
+    signin = HOME / ".config/onedrive/refresh_token"
+    if not signin.exists():
+        raise LookupError("OneDrive is not signed in.")
+    # The client's own application ID, which its sign-in belongs to.
+    reply = requests.post("https://login.microsoftonline.com/common/oauth2/v2.0/token", timeout=30, data={
+        "client_id": "d50ca740-c83f-4d1b-b616-12c519384f0c", "grant_type": "refresh_token",
+        "redirect_uri": "https://login.microsoftonline.com/common/oauth2/nativeclient",
+        "refresh_token": signin.read_text().strip()}).json()
+    if "access_token" not in reply:
+        raise LookupError("Microsoft answered: " + reply.get("error_description", "sign-in failed").splitlines()[0])
+    inner = urllib.parse.quote(path.relative_to(HOME / "OneDrive").as_posix())
+    reply = requests.post(f"https://graph.microsoft.com/v1.0/me/drive/root:/{inner}:/createLink", timeout=30,
+                          headers={"Authorization": "Bearer " + reply["access_token"]},
+                          json={"type": "view", "scope": "anonymous"}).json()
+    if "link" not in reply:
+        raise LookupError("OneDrive answered: " + reply["error"]["message"])
+    return reply["link"]["webUrl"]
+
+
+def dropbox_link(path: pathlib.Path) -> str:
+    """Dropbox's client answers with a link or with the reason there is none."""
+    answer = subprocess.run(["dropbox", "sharelink", path], capture_output=True, text=True, timeout=60).stdout.strip()
+    if not answer.startswith("https://"):
+        raise LookupError(answer or "Dropbox gave no link.")
+    return answer
+
+
+def with_option(link: str, name: str) -> str:
+    """The link with name=1 in its query, which makes Dropbox and OneDrive send the file instead of a page."""
+    parts = urllib.parse.urlsplit(link)
+    query = [pair for pair in urllib.parse.parse_qsl(parts.query) if pair[0] != name] + [(name, "1")]
+    return parts._replace(query=urllib.parse.urlencode(query)).geturl()
+
+
 def main() -> None:
     kind, path = sys.argv[1], pathlib.Path(sys.argv[2])
     try:
         if path.is_relative_to(HOME / "GoogleDrive"):
             text = google_link(path, kind)
+        elif path.is_relative_to(HOME / "OneDrive"):
+            text = onedrive_link(path)
+            if kind == "download":
+                text = with_option(text, "download")
         else:
-            text = link(path) + ("?dl=1" if kind == "download" else "")
+            text = link(path) if path.is_relative_to(HOME / "SeaDrive") else dropbox_link(path)
+            if kind == "download":
+                text = with_option(text, "dl")
         subprocess.run(["xclip", "-selection", "clipboard"], input=text.encode(), check=True)
     except (LookupError, ValueError, OSError, sqlite3.Error, subprocess.SubprocessError) as error:
         subprocess.run(["zenity", "--error", "--no-markup", f"--text=Could not copy the link for {path.name}. {error}"])

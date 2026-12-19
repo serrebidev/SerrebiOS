@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Talking Clock chimes and alarms
+Exec=sona-clock daemon
+OnlyShowIn=MATE;
+NoDisplay=true

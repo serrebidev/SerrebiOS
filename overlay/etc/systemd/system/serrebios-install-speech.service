@@ -1,0 +1,5 @@
+[Unit]
+Description=Say it when the installation fails
+
+[Service]
+ExecStart=/usr/local/bin/serrebios-install-speech

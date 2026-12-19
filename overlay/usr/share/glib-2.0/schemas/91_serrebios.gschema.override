@@ -14,9 +14,51 @@ background='/usr/share/backgrounds/serrebios.png'
 [org.mate.Marco.global-keybindings]
 run-command-1='<Alt>F3'
 run-command-2='<Super>d'
-run-command-3='<Super>m'
+# Windows+Shift+1 to 0. MATE's settings daemon, which has the other keys, cannot tell Shift with a number.
+run-command-3='<Shift><Super>1'
+run-command-4='<Shift><Super>2'
+run-command-5='<Shift><Super>3'
+run-command-6='<Shift><Super>4'
+run-command-7='<Shift><Super>5'
+run-command-8='<Shift><Super>6'
+run-command-9='<Shift><Super>7'
+run-command-10='<Shift><Super>8'
+run-command-11='<Shift><Super>9'
+run-command-12='<Shift><Super>0'
+run-command-terminal='<Control><Alt>t'
+# Windows+Tab also lists the windows of the other workspaces.
+switch-windows-all='<Super>Tab'
+# Control+Alt+Escape still moves between the panels. serrebios-desktop uses Control+Alt+Tab.
+switch-panels='disabled'
+
+[org.mate.Marco.window-keybindings]
+maximize='<Super>Up'
+tile-to-side-w='<Super>Left'
+tile-to-side-e='<Super>Right'
+# serrebios-close has Alt+F4.
+close='disabled'
+
+# serrebios-desktop has Control+Alt+Delete.
+[org.mate.SettingsDaemon.plugins.media-keys]
+power=''
 
 [org.mate.Marco.keybinding-commands]
 command-1='/usr/local/bin/serrebios-launcher'
 command-2='/usr/local/bin/serrebios-desktop show'
-command-3='/usr/local/bin/serrebios-desktop minimize'
+command-3='/usr/local/bin/serrebios-desktop number 1 new'
+command-4='/usr/local/bin/serrebios-desktop number 2 new'
+command-5='/usr/local/bin/serrebios-desktop number 3 new'
+command-6='/usr/local/bin/serrebios-desktop number 4 new'
+command-7='/usr/local/bin/serrebios-desktop number 5 new'
+command-8='/usr/local/bin/serrebios-desktop number 6 new'
+command-9='/usr/local/bin/serrebios-desktop number 7 new'
+command-10='/usr/local/bin/serrebios-desktop number 8 new'
+command-11='/usr/local/bin/serrebios-desktop number 9 new'
+command-12='/usr/local/bin/serrebios-desktop number 10 new'
+# To the clipboard, as in Windows.
+command-screenshot='mate-screenshot --clipboard'
+command-window-screenshot='mate-screenshot --window --clipboard'
+
+# sona-bt-pair asks instead. Blueman's questions are notifications with buttons out of reach.
+[org.blueman.general]
+plugin-list=['!AuthAgent']

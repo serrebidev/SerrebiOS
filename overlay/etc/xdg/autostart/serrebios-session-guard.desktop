@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Accessibility and battery guard
+Comment=Restart the accessibility service if it stops, and say when the battery is low
+Exec=serrebios-session-guard
+OnlyShowIn=MATE;
+NoDisplay=true

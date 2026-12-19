@@ -1,0 +1,238 @@
+# SerrebiOS user guide
+
+Move between sections by heading. For a summary of the system, see the [README](../README.md).
+
+## Boot and install
+
+Use a USB drive of at least 16 GB. Verify the ISO against its SHA-256 file first. Writing the image in raw or DD mode erases the selected USB drive.
+
+The first boot entry, Start SerrebiOS, starts automatically after ten seconds. The second checks the media before starting. The live session does not change your internal disks. Select Install SerrebiOS on the desktop to start the installer in Firefox. Nothing is written until you confirm the installation there. Choosing the whole disk erases Windows and everything else on it, so back up first.
+
+If you install next to Windows, the installer can warn that `/boot/efi` is less than 500 MiB. This is only a recommendation: press Next again to continue. Do not format or delete the existing EFI partition, because Windows needs it to start.
+
+Use Ctrl+Super+Arrow to switch workspaces. Ctrl+Alt+Arrow stays available to Linda for navigating tables. NVIDIA cards use the open nouveau driver in the live session.
+
+## App search and power
+
+Tap and release either **Windows key** or press **Alt+F3**. Type an app name such as `pluma` and press Enter to launch the first match. Press Down to hear the first result, then use the arrows to choose another. Escape closes search. Holding the Windows key with another key still works for shortcuts.
+
+In app search, press **Tab** to move past the results to **Folders**, then **Power**. Folders lists Home, Downloads, Documents, Music, Videos, Pictures and Desktop. Use the arrows and press Enter to open one in Caja. Alt+O jumps to Folders.
+
+Press Enter on **Power**, or Alt+P from anywhere in app search, to choose Sleep, Hibernate, Hybrid sleep, Log out, Restart or Shut down. Apps with unsaved work can ask you to save before logging out, restarting or shutting down. Hibernate and Hybrid sleep need a swap partition and Secure Boot turned off. Otherwise they are marked unavailable.
+
+## Windows shortcuts
+
+The list follows [LinDeck](https://github.com/aaron-gh/LinDeck). Change most of them in **Keyboard Shortcuts**, in the Control Center.
+
+Windows and the desktop:
+
+- **Windows** or **Ctrl+Escape** opens or closes app search.
+- **Windows+D** shows the desktop, and again brings the windows back.
+- **Windows+M** minimizes all windows. **Windows+Shift+M** restores them.
+- **Windows+Home** minimizes all windows but the active one, and again restores them.
+- **Windows+Up** maximizes the window. **Windows+Down** restores a maximized window, or minimizes it.
+- **Windows+Left** and **Windows+Right** put the window on one half of the screen.
+- **Alt+Tab** and **Alt+Shift+Tab** switch windows. **Windows+Tab** includes the windows of other workspaces.
+- **Ctrl+Alt+Tab** opens a list of windows that stays open. Choose with the arrows and Enter.
+- **Alt+Escape** moves to another window without a list.
+- **Alt+F4** closes the window. On the desktop, it opens Shut Down.
+- **Alt+Space** opens the window's menu.
+
+Panels:
+
+- **Windows+T** and **Windows+Shift+T** move through the window buttons on the panel.
+- **Windows+B** moves to the notification area.
+- **Windows+1** to **Windows+9**, and **Windows+0** for the tenth, start a program or switch to its window. The launchers on the panel come first, then other open programs. Add Shift to start another copy.
+
+Programs and tools:
+
+- **Windows+E** opens Computer in Caja.
+- **Windows+R** opens Run.
+- **Windows+F** or **Windows+S** searches for files.
+- **Windows+I** opens the Control Center. **Windows+U** opens Assistive Technologies.
+- **Windows+Pause** shows system information. **Ctrl+Shift+Escape** opens System Monitor.
+- **Ctrl+Alt+T** opens MATE Terminal.
+- **Windows+L** locks the computer.
+- **Ctrl+Alt+Delete** offers Lock Computer, Log Off, Shut Down, Change Password and Task Manager.
+- **Print Screen** copies the screen to the clipboard as a picture. **Alt+Print Screen** copies the active window.
+
+Ctrl+Alt+Escape still moves between the panels. Ctrl+Alt+Tab did that before.
+
+On laptops such as the Lenovo IdeaPad Slim 3 15IRU8, Windows+Fn+Up and Windows+Fn+Down change the volume, and Windows+Fn+Left and Windows+Fn+Right change the screen brightness. On that laptop, the right Control key is the Applications key, which opens the context menu.
+
+## Speech and spoken messages
+
+Linda starts with ReLoq C for new users. Press Linda+Ctrl+S to choose another synthesizer. New audio outputs start at 70% and microphones at 31%. WirePlumber remembers later changes for each one.
+
+- **Ctrl+Alt+N** starts Linda, or restarts it if it stopped talking.
+- **Ctrl+Alt+S** moves speech and other sound to the next sound output and says its name.
+- **Ctrl+Alt+K** says the time.
+- If the desktop's accessibility service stops, it is started again together with your screen reader.
+- The battery level is spoken at 10 and at 3 percent while the PC is not charging.
+- Bluetooth pairing codes open in a window that your screen reader reads.
+- In the live session, a failed installation is spoken with its reason.
+- Linda says the volume or screen brightness percentage after you press their keys.
+- On laptops whose camera reports its shutter, Linda says "Camera shutter open" or "Camera shutter closed" when you slide it while a program uses the camera. At other times, open **Check camera shutter** from app search. It turns the camera on for a few seconds and saves no picture.
+
+## Braille
+
+Plug in a USB braille display and it works: BRLTTY finds it, and Linda shows braille on it without a restart. Orca does the same at the login screen, and BRLTTY itself shows the text console. Pair a Bluetooth display first.
+
+- Set the braille table and other options in Linda's settings, under Braille.
+- The keys of the display scroll, route the cursor and type braille. BRLTTY's keys for arrows, Tab and Escape also work in programs.
+- BRLTTY supports displays from most makers, such as Freedom Scientific, HIMS, HumanWare, Baum, Handy Tech and Orbit. [List of supported displays](https://brltty.app/details.html)
+- If a device that is not a braille display stops working because BRLTTY takes it, run `sudo systemctl disable --now brltty`.
+
+## Add-ons for Linda
+
+Linda includes the [Serrebi Add-on Store](https://git.serrebiradio.com/serrebi/nvda-addon-mirror). Open it from Linda's menu, under Tools. One list has the official store, add-ons from their authors' releases and other catalogs, with a column that names the source. It has voice packs, older versions and favourites too. The official store is one menu item away.
+
+## Dictation
+
+Press **Alt+Shift+D**, talk, then press it again. The words are typed into the current window, copied to the clipboard and read back. The first use downloads a speech model of 190 MB. After that, dictation works offline. It understands English only. Recording stops after ten minutes.
+
+## WiFi Settings
+
+Open app search, type `wifi` and press Enter. **WiFi Settings** says whether you are connected, then lists nearby networks with their signal, security and whether they are saved. The connected network comes first. Use the arrows to review them.
+
+- **Enter** connects to the selected network and asks for the password if needed. On the connected network, Enter disconnects. Saved networks reconnect without asking.
+- **Alt+F** forgets a saved network. **Alt+R** refreshes the list. **Alt+W** turns Wi-Fi on or off.
+- **Alt+S** opens the full settings of a saved network, or Network Connections for hidden networks and work or school sign-in.
+
+A message tells you whether the connection worked or why it failed. WiFi Settings also works on the live USB, before you install.
+
+## NextDNS
+
+SerrebiOS looks up internet addresses through [NextDNS](https://nextdns.io/), encrypted. This blocks most ads, trackers and malicious sites in every program. It uses a NextDNS profile that the SerrebiOS project runs, with logs turned off. Where a network blocks NextDNS, or asks you to sign in first, that network's own DNS is used instead.
+
+If a site does not open, turn NextDNS off to find out whether it is the cause. Local names, such as those of your router, still come from your network.
+
+To turn NextDNS off:
+
+```sh
+sudo mkdir -p /etc/systemd/resolved.conf.d
+sudo ln -sf /dev/null /etc/systemd/resolved.conf.d/50-nextdns.conf
+sudo systemctl restart systemd-resolved
+```
+
+To turn it on again:
+
+```sh
+sudo rm /etc/systemd/resolved.conf.d/50-nextdns.conf
+sudo systemctl restart systemd-resolved
+```
+
+To use your own NextDNS profile, turn it off, then follow the systemd-resolved steps on the Setup page at [my.nextdns.io](https://my.nextdns.io/).
+
+## App Store and Software Updates
+
+Open **App Store** from the MATE menu. Use Ctrl+Page Up and Ctrl+Page Down to move between tabs, or use these shortcuts.
+
+- **Home, Alt+F**. Type a package name or keyword and press Enter. Search shows up to 100 matches per source.
+- **Browse, Alt+B**. Choose one of 18 categories with the arrow keys. Press Alt+L to list featured apps available from the enabled sources. Use Home to search beyond these lists.
+- **Installed, Alt+D**. Type part of an app name or leave the field blank for all apps. Press Enter to hear the first match. Use the arrows to choose an app. Press Enter again to review removal. Cancel is selected by default. Check the full list of affected packages in the terminal before confirming. Alt+N returns to the name field and Alt+R refreshes the list.
+- **Updates, Alt+C**. Opening this tab checks for updates. Alt+C checks again. The **Software Updates** launcher opens this tab directly.
+- **Drivers, Alt+V**. Lists this PC's hardware and its drivers. See [Drivers](#drivers).
+
+Installed lists desktop apps and Flatpaks. Several shortcuts may share a system package. Removing that package removes all its shortcuts. System Flatpaks and apps managed separately by SerrebiOS are listed for reference.
+
+Use Up and Down to hear each result and its source. On Home and Browse, Enter reviews the selected app for installation. On Updates, Enter or Alt+U reviews **all updates from the sources with results**. If both have updates, the system upgrade runs first. Flatpak follows only if the first command succeeds. Each package manager asks for confirmation separately.
+
+Both sources start enabled. Alt+Y toggles system packages and Alt+P toggles **Flatpak (Flathub)**. Keep at least one selected. The first Flatpak search or category listing adds Flathub to your account. Flatpak updates cover apps and runtimes installed for you or for the whole system.
+
+Flatpak apps use the desktop accessibility service for Linda and Orca. Start one screen reader, open the app and press Tab to hear the controls. Individual apps still need to provide accessible names and keyboard navigation.
+
+MATE Terminal asks for your administrator password if needed. Read the proposed changes and disk space requirements before confirming. Press Enter when finished to close the terminal. Check again to refresh the list.
+
+The live USB supports browsing only. Install SerrebiOS and restart to change packages. Automatic system package updates remain enabled on installed systems. Linda and other separately managed apps keep their own update timers. Check Flatpak updates manually.
+
+## Debian programs
+
+On an installed system, type `apt-get install NAME` in MATE Terminal, or open **Debian Terminal** from app search. The first use asks to set up Debian, which downloads about 400 MB. Programs you install then appear in app search with **(Debian)** after their names, and Linda and Orca read them like other programs.
+
+- `apt-get`, `apt`, `apt-cache` and `apt-mark` work as on Debian, with or without `sudo`. `apt-get source NAME` downloads source code.
+- Press Enter on a downloaded `.deb` file in Caja to install it.
+- `debian` opens a Debian command line. `debian COMMAND` runs one Debian command.
+- Debian stable is set up with main, contrib, non-free, non-free-firmware, updates, security and backports, all with source code. Popular outside repositories are added through Debian's `extrepo`, such as Google Chrome, Microsoft Edge, Visual Studio Code, Signal, Slack, Spotify, Steam, Docker, WineHQ and Deb Multimedia. When Debian also has a package, Debian's version is used. `apt-get install -t trixie-backports NAME` installs the newer one from backports.
+- Debian runs in a Distrobox container, so it cannot replace Fedora's packages. It shares your home folder, so its programs can read and change your files. Drivers and system services still come from Fedora.
+- Software Updates does not update Debian programs. Run `apt-get update`, then `apt-get upgrade`.
+- To remove Debian and every program in it, run `distrobox rm debian`.
+
+## Drivers
+
+SerrebiOS includes the drivers and firmware Fedora and RPM Fusion offer for common PCs, printing and scanning, and the usual VPN types. Every RPM Fusion repository for stable packages is enabled, Free and Nonfree, including both Tainted ones and the source code of each. Their testing and debug repositories are listed but turned off. To download a package's source code, run `dnf5 download --srpm` followed by its name.
+
+Open app search, type `drivers` and press Enter, or press **Alt+V** in the App Store. The list shows each device and its driver, with problems and available updates first. Use the arrows to review it.
+
+- **Enter** or **Alt+U** installs missing drivers, updates the others and checks for new firmware for the PC itself. MATE Terminal shows each step and asks before changing anything.
+- **Alt+H** checks the hardware again.
+
+The installer does this by itself at its last step, **Running post-installation scripts**. If you are online, it downloads the drivers your PC needs. For an NVIDIA card, that is NVIDIA's own driver in the series that supports it, and this step then takes several minutes longer. The installed system checks again a few minutes after startup and once a day, so a PC that was offline gets its drivers later. Restart after that to use a new NVIDIA driver. Until then the card uses nouveau. Installed drivers update with the daily system updates. BIOS and other device firmware is only updated when you choose it here. To turn off automatic installation, run `sudo systemctl disable --now driver-install.timer`.
+
+Secure Boot blocks NVIDIA's driver, the Sound Blaster AE-9 driver and Broadcom's Wi-Fi driver. Turn it off in the firmware settings to use them, before you install if you can. With Secure Boot on, NVIDIA cards stay on nouveau. The Broadcom driver is in the image and loads only for cards that need it.
+
+A Goodix fingerprint reader with ID `27c6:550a`, found in some Lenovo laptops, gets its driver from a [third-party repository](https://copr.fedorainfracloud.org/coprs/antiderivative/libfprint-tod-goodix-0.0.9/). To use it, run `fprintd-enroll`, then `sudo authselect enable-feature with-fingerprint`.
+
+If Drivers reports a hidden disk, Intel RAID mode keeps an NVMe disk out of reach of Linux and of the SerrebiOS installer. Change the storage mode from RAID or RST to AHCI in the firmware settings. A Windows installation on that disk can stop starting after this change, so prepare Windows for AHCI and back up first.
+
+Tailscale is included but turned off. Run `sudo systemctl enable --now tailscaled`, then `sudo tailscale up` to sign in.
+
+## Sound Blaster AE-9
+
+The kernel's own driver does not support this card and can freeze the PC. The image includes the [third-party AE-9 driver](https://github.com/3xHelix/SbAe9-Drv) and keeps the kernel's driver away from the card. The AE-9 stays silent until you add Creative's firmware, which SerrebiOS cannot redistribute. Use another sound output for the live USB and the installation.
+
+1. Turn off Secure Boot in the firmware settings. It blocks this driver and the NVIDIA driver.
+2. Install SerrebiOS and start the installed system.
+3. Open **Drivers** from app search and press Alt+U. After the updates, Creative's download page opens.
+4. Read Creative's terms and press the **Agree** link. Save the file in Downloads. The terminal continues by itself and installs the firmware without running Creative's installer.
+5. Shut down, switch off the power supply for 30 seconds, then start the PC. A restart is not enough.
+
+Sound starts on the card's speaker jacks. Hold the knob on the control module for two seconds to switch between speakers and headphones.
+
+## Telegram, Zoom and Bitwarden
+
+Telegram Desktop is included. Zoom's licence does not allow copies in the image, so an installed system downloads it from Zoom a few minutes after it first goes online. Zoom then appears in app search and updates itself hourly while closed. Using Zoom means accepting its terms. To prevent the download, run `sudo systemctl disable --now zoom-update.timer`.
+
+Bitwarden is downloaded from Flathub in the same way, once, and Software Updates keeps it current. To prevent this, run `sudo systemctl disable --now bitwarden-install.timer`.
+
+## Cloud storage
+
+In Caja, press Shift+F10 and choose **Cloud storage**. SeaDrive, Dropbox, OneDrive and Google Drive open a local folder or offer setup after installation. **iCloud in browser** opens Apple's website. You can also find these entries in app search.
+
+To share, press Shift+F10 on one file or folder in SeaDrive, Dropbox, OneDrive or Google Drive and choose **Copy share link**, or **Copy download link** for a file. Anyone with the link can open the item. The item must have finished uploading. A work or school account can forbid such links, and you then hear the reason. For iCloud, share from its website.
+
+- **SeaDrive** mounts your libraries at `~/SeaDrive` when connected. A link an item already has is used again.
+- **Dropbox** downloads its sync engine on first setup. The default folder is `~/Dropbox`.
+- **Google Drive** opens the browser on first setup. Sign in and choose **Allow**. Your files then appear at `~/GoogleDrive`, now and at each login. Google documents appear as links that open in the browser. SerrebiOS uses rclone and its shared Google sign-in, which Google will slow down from 1 April 2027. To stop the folder from connecting, run `systemctl --user disable --now serrebios-googledrive.service`.
+- **OneDrive** uses the Linux command-line client. Follow the terminal instructions to sign in. Paste the full redirect URL only into the requesting terminal. Type `yes` to enable two-way sync now and at login. The default sync includes all files in `~/OneDrive`. Changes and deletions can propagate both ways. To stop automatic syncing, run `systemctl --user disable --now onedrive.service`.
+
+If you choose a custom folder, open it in Caja and press Ctrl+D to bookmark it.
+
+## iCloud
+
+- Open **iCloud** from app search for Drive, Photos, Notes, Reminders and other web apps. [Apple's list of iCloud web features](https://support.apple.com/en-us/105119)
+- For local mail, calendars and contacts, in Evolution choose **File**, **New**, **Collection Account** and look up your iCloud email address. When Evolution asks for a password, enter an app-specific password from your Apple Account. For manual discovery, use `https://caldav.icloud.com` for calendars and `https://contacts.icloud.com` for contacts. [Evolution setup](https://discourse.gnome.org/t/gnome-settings-carddav-caldav-icloud-account/22859/7) · [Apple app-specific passwords](https://support.apple.com/en-us/102654)
+- For a local Drive mount, SerrebiOS includes rclone's iCloud Drive backend. It uses Apple two-factor authentication and needs sign-in again when the trust token expires. Encrypt the rclone configuration before storing an Apple Account password. [rclone iCloud Drive setup](https://rclone.org/iclouddrive/) · [rclone configuration encryption](https://rclone.org/commands/rclone_config_encryption/)
+- Apple Passwords can transfer selected passwords and passkeys into Bitwarden on iOS 26 or later. In Apple Passwords, choose **Export Data to Another App**, then **Bitwarden**. Open the same Bitwarden vault on SerrebiOS. Future changes in Apple Passwords require another transfer or a switch to Bitwarden on both devices. [Bitwarden's Apple Passwords import instructions](https://bitwarden.com/help/import-from-safari/)
+
+## Programs from Sona
+
+These come from [Sona Linux](https://sona-linux.sourceforge.io/). SerrebiOS checks for new versions daily. Open them from app search.
+
+- **Talking Clock** has spoken time, chimes, alarms and timers.
+- **Talking Maps** has spoken weather, maps, nearby places, directions and alerts.
+- **Sona Media Center** plays radio, podcasts, music, audiobooks and CDs.
+- **Postroom** is a mail program. Evolution still opens mail links.
+- **Sona MUD** plays text adventures on MUD servers.
+
+## Audio games
+
+Included games: Arrow Shooter, By Faith Not By Sight, Dice Dash Party, Gypsy Princess Rescue, Museum Mystery, Pet Pals, Pink Rainbows Fantasy, Purple Desserts, Sona Arcade, Sona Quiz, Space Battles, Thunder Ridge Heroes and Treetop Scramble.
+
+**Open World**, **The Killer** and **Mega City** are in app search too, and download the first time you open them. Open World needs about 2 GB.
+
+**Linux Game Manager** installs more games made for Linux, and **Audiogame Manager** installs Windows audio games. Some of these are commercial or have their own terms.
+
+## Windows programs
+
+When you first open Windows Notepad, wait for **Starting Notepad** to close. Wine prepares its new profile in the background. You do not need to press Enter. On an installed system, this preparation can also happen at login.

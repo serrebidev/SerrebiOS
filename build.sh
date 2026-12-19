@@ -37,7 +37,7 @@ cp -r "$HERE/overlay/." "$DESC/root/"
 find "$HERE/overlay" -type f | sed "s#^$HERE/overlay##" | while read -r f; do
 	sed -i 's/\r$//' "$DESC/root$f"
 	case "$f" in
-	/usr/local/bin/* | /etc/X11/xinit/xinitrc.d/*) chmod 755 "$DESC/root$f" ;;
+	/usr/local/bin/* | /etc/X11/xinit/xinitrc.d/* | /etc/NetworkManager/dispatcher.d/*) chmod 755 "$DESC/root$f" ;;
 	*) chmod 644 "$DESC/root$f" ;;
 	esac
 done

@@ -1,0 +1,84 @@
+#!/bin/bash
+# Download, update and start a large audio game in the user's home.
+# serrebios-game open-world | the-killer | mega-city
+set -euo pipefail
+game=$1
+data=${XDG_DATA_HOME:-$HOME/.local/share}/serrebios-games
+dir=$data/$game
+case $game in
+open-world) name="Open World" need=7 size="2 GB" ;;
+the-killer) name="The Killer" need=1 size="200 MB" ;;
+mega-city) name="Mega City" need=1 size="200 MB" ;;
+*) exit 2 ;;
+esac
+mkdir -p "$data"
+message() {
+	echo "$1" >&2
+	[ -z "${DISPLAY:-}" ] || yad --title="$name" --text="$1" --button=OK:0 || true
+}
+# Runs a download while a window says so. Escape or Cancel stops it.
+download() {
+	coproc window { exec yad --title="$name" --text="$1" --button=Cancel:1; }
+	local shown=$window_PID job
+	"${@:2}" &
+	job=$!
+	while kill -0 $job 2>/dev/null; do
+		if ! kill -0 "$shown" 2>/dev/null; then
+			pkill -P $job || true
+			kill $job 2>/dev/null || true
+			break
+		fi
+		sleep .5
+	done
+	kill "$shown" 2>/dev/null || true
+	wait $job
+}
+if [ ! -d "$dir" ]; then
+	if [ "$(df --output=avail -BG "$data" | tail -1 | tr -dc 0-9)" -lt $need ]; then
+		message "$name needs $need GB of free space. In the live session, install SerrebiOS first."
+		exit 1
+	fi
+	yad --title="$name" --text="$name downloads about $size the first time. Download it now?" \
+		--button=Download:0 --button=Cancel:1 || exit 0
+fi
+if [ "$game" = open-world ]; then
+	if [ ! -d "$dir" ]; then
+		rm -rf "$dir.new"
+		download "Downloading $name. It starts when it is ready." \
+			git clone -q --depth 1 https://github.com/sona-groop/open-world.git "$dir.new" ||
+			{ rm -rf "$dir.new"; message "$name could not be downloaded."; exit 1; }
+		mv "$dir.new" "$dir"
+	elif timeout 20 git -C "$dir" fetch -q --depth 1 origin HEAD; then
+		git -C "$dir" reset -q --hard FETCH_HEAD
+	fi
+	cd "$dir"
+	exec python3 open_world.py
+fi
+
+# The other two are ready-made programs. Sona's package names the current version and its checksum.
+package=$(curl -fsSL -m 20 "https://raw.githubusercontent.com/chasecichorz/Sona/HEAD/$game.nix" || true)
+version=$(sed -n 's/^ *version = "\([0-9A-Za-z.-]*\)";$/\1/p' <<<"$package" | head -1)
+sum=$(sed -n 's/^ *hash = "sha256-\([A-Za-z0-9+/=]*\)";$/\1/p' <<<"$package" | head -1 | base64 -d | od -An -vtx1 | tr -d ' \n')
+if [ -n "$version" ] && [ -n "$sum" ] && [ "$(cat "$dir/.version" 2>/dev/null)" != "$version" ]; then
+	rm -rf "$dir.new"
+	mkdir "$dir.new"
+	fetch() {
+		curl -fsSL -o "$dir.new/game.tar.gz" "https://sonalinux.com/games/$game-$version-linux-x86_64.tar.gz" &&
+			sha256sum --quiet -c <<<"$sum  $dir.new/game.tar.gz" &&
+			tar -xzf "$dir.new/game.tar.gz" -C "$dir.new" --strip-components=1 && rm "$dir.new/game.tar.gz"
+	}
+	if download "Downloading $name $version. It starts when it is ready." fetch; then
+		echo "$version" >"$dir.new/.version"
+		rm -rf "$dir"
+		mv "$dir.new" "$dir"
+	else
+		rm -rf "$dir.new"
+	fi
+fi
+if [ ! -x "$dir/tk" ]; then
+	message "$name could not be downloaded."
+	exit 1
+fi
+cd "$dir"
+mkdir -p logs
+exec ./tk

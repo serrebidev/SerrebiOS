@@ -1,0 +1,12 @@
+#!/bin/bash
+# Give Broadcom's own driver the Wi-Fi cards that only it can run, as in most Intel Macs of 2008 to 2015.
+# The udev rule starts this for those cards alone. Fedora's drivers keep all other Broadcom cards.
+set -u
+card=$1
+udevadm settle -t 10
+modprobe -r b43 b43legacy brcmsmac 2>/dev/null
+modprobe -r bcma 2>/dev/null
+modprobe -r ssb 2>/dev/null
+[ ! -e "/sys$card/driver" ] || echo "${card##*/}" >"/sys$card/driver/unbind"
+# By name, because modprobe.d stops it from loading on its own.
+exec modprobe wl

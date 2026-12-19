@@ -7,14 +7,12 @@ enable fauxdacious-update.timer
 enable openevv-update.timer
 enable serrebi-apps-update.timer
 enable zoom-update.timer
+enable bitwarden-install.timer
 enable driver-install.timer
 enable serrebios-timezone.service
 enable keyd.service
-enable source-app-update@.timer fenrir fastroute
-enable gpu-fallback-nouveau.service
+enable source-app-update@.timer fenrir fastroute whisper sona-tools postroom talking-maps sona-media-center sona-mud space-battles sona-bt-pair arrow-shooter by-faith-not-by-sight dice-dash-party gypsy-princess-rescue museum-mystery pet-pals pink-rainbows-fantasy purple-desserts sona-arcade sona-quiz thunder-ridge-heroes treetop-scramble
+enable serrebios-install-speech.path
 disable live-sound-report.timer
 enable akmods.service
-enable nvidia-hibernate.service
-enable nvidia-resume.service
-enable nvidia-suspend.service
-enable nvidia-suspend-then-hibernate.service
+enable brltty.service

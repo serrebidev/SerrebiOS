@@ -1,0 +1,42 @@
+#!/usr/bin/python3
+"""Say it when the installation fails. The installer only shows that on its page.
+
+Runs as root in the live session while the installer is open, because only root may listen to it.
+"""
+import pwd
+import subprocess
+
+from gi.repository import Gio, GLib
+
+BOSS = "org.fedoraproject.Anaconda.Boss"
+
+
+def say(text: str) -> None:
+    """Speak as the person at the screen, who owns the sound."""
+    print(text, flush=True)
+    session = subprocess.run(["loginctl", "show-seat", "seat0", "--property=ActiveSession", "--value"],
+                             capture_output=True, text=True, check=True).stdout.strip()
+    uid = int(subprocess.run(["loginctl", "show-session", session, "--property=User", "--value"],
+                             capture_output=True, text=True, check=True).stdout)
+    subprocess.run(["runuser", "-u", pwd.getpwuid(uid).pw_name, "--", "env", f"XDG_RUNTIME_DIR=/run/user/{uid}",
+                    "spd-say", "-w", "-P", "important", "--", text], timeout=120)
+
+
+def changed(_bus, _sender, _path, _interface, _signal, values) -> None:
+    changes = values[1]
+    if changes.get("PendingErrorMessage"):
+        problem = "The installation failed." if changes.get("PendingErrorType") == "error" else "The installer has a question."
+        say(f"{problem} {changes['PendingErrorMessage']}")
+    elif changes.get("InstallationStatus") == "failed":
+        say("The installation failed. The installer's window shows the reason.")
+
+
+with open("/run/anaconda/bus.address") as file:
+    address = file.read().strip()
+flags = Gio.DBusConnectionFlags.AUTHENTICATION_CLIENT | Gio.DBusConnectionFlags.MESSAGE_BUS_CONNECTION
+bus = Gio.DBusConnection.new_for_address_sync(address, flags, None, None)
+loop = GLib.MainLoop()
+bus.connect("closed", lambda *_: loop.quit())
+bus.signal_subscribe(None, "org.freedesktop.DBus.Properties", "PropertiesChanged", "/org/fedoraproject/Anaconda/Boss",
+                     BOSS, Gio.DBusSignalFlags.NONE, lambda *args: changed(*args[:5], args[5].unpack()))
+loop.run()

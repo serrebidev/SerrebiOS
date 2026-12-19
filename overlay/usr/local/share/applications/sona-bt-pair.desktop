@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Bluetooth Pairing
+Comment=Pair a device with spoken codes, or type on your phone from here
+Exec=sona-bt-pair --window
+Terminal=false
+Categories=Settings;HardwareSettings;

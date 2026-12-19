@@ -1,0 +1,19 @@
+#!/bin/bash
+# Use the network's own DNS while NextDNS is out of reach: before a hotel's sign-in page, or where port 853 is blocked.
+case $2 in up | connectivity-change) ;; *) exit 0 ;; esac
+off=/run/systemd/resolved.conf.d/50-nextdns.conf
+reached=
+if [ "${CONNECTIVITY_STATE:-}" != PORTAL ]; then
+	for address in 45.90.28.0 2a07:a8c0::8d:5368; do
+		timeout 5 bash -c "</dev/tcp/$address/853" 2>/dev/null && reached=1 && break
+	done
+fi
+if [ -n "$reached" ]; then
+	[ -L $off ] || exit 0
+	rm $off
+else
+	[ ! -L $off ] || exit 0
+	mkdir -p "${off%/*}"
+	ln -s /dev/null $off
+fi
+systemctl try-reload-or-restart systemd-resolved

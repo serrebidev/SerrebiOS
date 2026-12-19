@@ -1,0 +1,16 @@
+# Credits
+
+SerrebiOS is an independent distribution made from the work of these projects. Bundled programs, firmware and drivers retain their respective licenses.
+
+- [Fedora package sources](https://src.fedoraproject.org/) and [KIWI descriptions](https://forge.fedoraproject.org/releng/fedora-kiwi-descriptions)
+- [Evolution](https://gitlab.gnome.org/GNOME/evolution), [Evolution Data Server](https://gitlab.gnome.org/GNOME/evolution-data-server) and [Evolution EWS](https://gitlab.gnome.org/GNOME/evolution-ews)
+- [RPM Fusion packages](https://rpmfusion.org/) and [Brave](https://github.com/brave/brave-browser)
+- [Sound Blaster AE-9 driver](https://github.com/3xHelix/SbAe9-Drv) and [Goodix fingerprint driver package](https://github.com/antidoid/libfprint-tod-goodix-0.0.9)
+- [xcape 1.2 source](https://deb.debian.org/debian/pool/main/x/xcape/xcape_1.2.orig.tar.gz) for Windows key taps
+- [Linda](https://github.com/getlinda/linda), [Fenrir](https://git.stormux.org/storm/fenrir), [ReLoq C](https://github.com/hozosch/reloq-c) and [OpenEVV](https://github.com/Mudb0y/openevv)
+- [Serrebi applications](https://git.serrebiradio.com/serrebi), [Fast applications](https://github.com/masonasons), [Fauxdacious](https://github.com/wildstar84/fauxdacious), [Audiogame Manager](https://git.stormux.org/storm/audiogame-manager) and [Linux Game Manager](https://git.stormux.org/storm/linux-game-manager)
+- [Sona Linux](https://github.com/chasecichorz/Sona) and its programs and games. `/usr/local/bin/source-app-update` lists the source address of each one
+- [whisper.cpp](https://github.com/ggml-org/whisper.cpp) for dictation
+- [BRLTTY](https://brltty.app/) and [liblouis](https://liblouis.io/) for braille
+- [LinDeck](https://github.com/aaron-gh/LinDeck) for the list of Windows shortcuts
+- [NextDNS](https://nextdns.io/) for DNS

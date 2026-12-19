@@ -1,0 +1,6 @@
+#!/bin/sh
+# Alt+F4 closes the window. On the desktop or a panel it opens Shut Down, as in Windows.
+window=$(xdotool getactivewindow 2>/dev/null) &&
+	! xprop -id "$window" _NET_WM_WINDOW_TYPE | grep -qE 'TYPE_(DESKTOP|DOCK)' &&
+	exec wmctrl -i -c "$window"
+exec mate-session-save --shutdown-dialog

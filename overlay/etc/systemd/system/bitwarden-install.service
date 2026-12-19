@@ -1,0 +1,19 @@
+[Unit]
+Description=Download Bitwarden from Flathub once
+Wants=network-online.target
+After=network-online.target
+ConditionKernelCommandLine=!rd.live.image
+# Once only, so that Bitwarden stays away if you remove it. Software Updates keeps it current.
+ConditionPathExists=!/var/lib/serrebios/bitwarden-installed
+
+[Service]
+Type=oneshot
+# Waking up starts this before the network is back.
+Restart=on-failure
+RestartSec=2min
+RestartSteps=5
+RestartMaxDelaySec=4h
+StateDirectory=serrebios
+ExecStart=/usr/bin/flatpak --system install --noninteractive --or-update flathub com.bitwarden.desktop//stable
+ExecStartPost=/usr/bin/touch /var/lib/serrebios/bitwarden-installed
+Nice=10

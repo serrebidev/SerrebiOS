@@ -6,5 +6,10 @@ ConditionKernelCommandLine=!rd.live.image
 
 [Service]
 Type=oneshot
+# The check can run before Wi-Fi is back, as after sleep. Try again, waiting longer each time.
+Restart=on-failure
+RestartSec=2min
+RestartSteps=5
+RestartMaxDelaySec=4h
 ExecStart=/usr/local/bin/serrebios-drivers install --auto
 Nice=10

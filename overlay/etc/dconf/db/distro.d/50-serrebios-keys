@@ -1,0 +1,173 @@
+# Windows' keys, after LinDeck's list (https://github.com/aaron-gh/LinDeck). Marco has more in 91_serrebios.gschema.override.
+# MATE's settings daemon knows the Windows key only as Mod4.
+# They are listed in Keyboard Shortcuts, where you can change them.
+
+[org/mate/desktop/keybindings/serrebios-computer]
+name='Open Computer'
+binding='<Mod4>e'
+action='caja computer:///'
+
+[org/mate/desktop/keybindings/serrebios-run]
+name='Run a command'
+binding='<Mod4>r'
+action='mate-panel --run-dialog'
+
+[org/mate/desktop/keybindings/serrebios-search-f]
+name='Search for files'
+binding='<Mod4>f'
+action='mate-search-tool'
+
+[org/mate/desktop/keybindings/serrebios-search-s]
+name='Search for files'
+binding='<Mod4>s'
+action='mate-search-tool'
+
+[org/mate/desktop/keybindings/serrebios-taskbar]
+name='Next window button on the panel'
+binding='<Mod4>t'
+action='serrebios-desktop taskbar'
+
+[org/mate/desktop/keybindings/serrebios-taskbar-back]
+name='Previous window button on the panel'
+binding='<Shift><Mod4>t'
+action='serrebios-desktop taskbar back'
+
+[org/mate/desktop/keybindings/serrebios-tray]
+name='Notification area'
+binding='<Mod4>b'
+action='serrebios-desktop tray'
+
+[org/mate/desktop/keybindings/serrebios-control]
+name='Control Center'
+binding='<Mod4>i'
+action='mate-control-center'
+
+[org/mate/desktop/keybindings/serrebios-accessibility]
+name='Assistive Technologies'
+binding='<Mod4>u'
+action='mate-at-properties'
+
+[org/mate/desktop/keybindings/serrebios-system]
+name='System information'
+binding='<Mod4>Pause'
+action='mate-system-monitor --show-system-tab'
+
+[org/mate/desktop/keybindings/serrebios-lock]
+name='Lock the computer'
+binding='<Mod4>l'
+action='mate-screensaver-command --lock'
+
+[org/mate/desktop/keybindings/serrebios-restore]
+name='Restore all windows'
+binding='<Shift><Mod4>m'
+action='serrebios-desktop restore'
+
+[org/mate/desktop/keybindings/serrebios-others]
+name='Minimize the other windows'
+binding='<Mod4>Home'
+action='serrebios-desktop others'
+
+[org/mate/desktop/keybindings/serrebios-down]
+name='Restore or minimize the window'
+binding='<Mod4>Down'
+action='serrebios-desktop down'
+
+[org/mate/desktop/keybindings/serrebios-windows]
+name='List the open windows'
+binding='<Control><Alt>Tab'
+action='serrebios-desktop windows'
+
+[org/mate/desktop/keybindings/serrebios-start]
+name='Search applications'
+binding='<Control>Escape'
+action='serrebios-launcher'
+
+[org/mate/desktop/keybindings/serrebios-tasks]
+name='Task manager'
+binding='<Control><Shift>Escape'
+action='mate-system-monitor'
+
+[org/mate/desktop/keybindings/serrebios-security]
+name='Lock, log off, shut down or change the password'
+binding='<Control><Alt>Delete'
+action='serrebios-desktop security'
+
+[org/mate/desktop/keybindings/serrebios-close]
+name='Close the window, or shut down from the desktop'
+binding='<Alt>F4'
+action='serrebios-close'
+
+[org/mate/desktop/keybindings/serrebios-program-10]
+name='Program 10 on the panel'
+binding='<Mod4>0'
+action='serrebios-desktop number 10'
+
+[org/mate/desktop/keybindings/serrebios-program-1]
+name='Program 1 on the panel'
+binding='<Mod4>1'
+action='serrebios-desktop number 1'
+
+[org/mate/desktop/keybindings/serrebios-program-2]
+name='Program 2 on the panel'
+binding='<Mod4>2'
+action='serrebios-desktop number 2'
+
+[org/mate/desktop/keybindings/serrebios-program-3]
+name='Program 3 on the panel'
+binding='<Mod4>3'
+action='serrebios-desktop number 3'
+
+[org/mate/desktop/keybindings/serrebios-program-4]
+name='Program 4 on the panel'
+binding='<Mod4>4'
+action='serrebios-desktop number 4'
+
+[org/mate/desktop/keybindings/serrebios-program-5]
+name='Program 5 on the panel'
+binding='<Mod4>5'
+action='serrebios-desktop number 5'
+
+[org/mate/desktop/keybindings/serrebios-program-6]
+name='Program 6 on the panel'
+binding='<Mod4>6'
+action='serrebios-desktop number 6'
+
+[org/mate/desktop/keybindings/serrebios-program-7]
+name='Program 7 on the panel'
+binding='<Mod4>7'
+action='serrebios-desktop number 7'
+
+[org/mate/desktop/keybindings/serrebios-program-8]
+name='Program 8 on the panel'
+binding='<Mod4>8'
+action='serrebios-desktop number 8'
+
+[org/mate/desktop/keybindings/serrebios-program-9]
+name='Program 9 on the panel'
+binding='<Mod4>9'
+action='serrebios-desktop number 9'
+
+[org/mate/desktop/keybindings/serrebios-minimize]
+name='Minimize all windows'
+binding='<Mod4>m'
+action='serrebios-desktop minimize'
+
+[org/mate/desktop/keybindings/serrebios-linda]
+name='Start Linda again'
+binding='<Control><Alt>n'
+action='/usr/local/bin/linda'
+
+[org/mate/desktop/keybindings/serrebios-sound]
+name='Next sound output'
+binding='<Control><Alt>s'
+action='sona-sound next'
+
+[org/mate/desktop/keybindings/serrebios-clock]
+name='Say the time'
+binding='<Control><Alt>k'
+action='sona-clock now'
+
+[org/mate/desktop/keybindings/serrebios-dictate]
+name='Dictate'
+binding='<Shift><Alt>d'
+action='serrebios-dictate'

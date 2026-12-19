@@ -19,6 +19,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 ISO = sys.argv[1]
@@ -80,7 +81,45 @@ QEMU = [
     "-serial", f"unix:{SOCK},server=on,wait=off",
 ]
 USB = ["-drive", f"if=none,id=usb,format=qcow2,file={WORK}/usb.qcow2",
-       "-device", "qemu-xhci", "-device", "usb-storage,drive=usb,removable=on"]
+       "-device", "qemu-xhci", "-device", "usb-storage,drive=usb,removable=on",
+       # A braille display, plugged in once something connects to its socket.
+       "-chardev", f"socket,id=brl,path={WORK}/braille.sock,server=on,wait=off", "-device", "usb-braille,chardev=brl"]
+cells_shown = []  # what the braille display has shown
+
+
+def braille_display() -> None:
+    """Be a Baum Vario 40: answer BRLTTY's questions and keep the cells it sends."""
+    global plug
+    plug = socket.socket(socket.AF_UNIX)
+    plug.connect(f"{WORK}/braille.sock")
+    answers = {0x84: b"\x84Baum Vario 40   ", 0x05: b"\x05\x03", 0x8A: b"\x8a00000000", 0x01: b"\x01\x28"}
+    command, body, escaped = 0, b"", False
+    while data := plug.recv(4096):
+        for byte in data:
+            if byte == 0x1B and not escaped:
+                escaped = True
+                continue
+            if escaped and byte != 0x1B:
+                command, body = byte, b""
+                if command in answers and not (command == 1 and cells_shown):
+                    plug.sendall(b"\x1b" + answers[command])
+            else:
+                body += bytes([byte])
+                if command == 1 and len(body) == 40:
+                    cells_shown.append(body)
+            escaped = False
+
+
+def in_braille(text: str, since: int, timeout: float) -> bool:
+    """Whether the display has shown these lowercase letters since then, with or without a cursor (dots 7 and 8)."""
+    dots = "1 12 14 145 15 124 1245 125 24 245 13 123 134 1345 135 1234 12345 1235 234 2345 136 1236 2456 1346 13456 1356".split()
+    cells = bytes(sum(1 << int(dot) - 1 for dot in dots[ord(letter) - 97]) for letter in text)
+    end = time.time() + timeout
+    while time.time() < end:
+        if any(cells in bytes(cell & 63 for cell in line) for line in cells_shown[since:]):
+            return True
+        time.sleep(.2)
+    return False
 
 
 def start(*extra: str) -> tuple[subprocess.Popen, socket.socket]:
@@ -119,7 +158,7 @@ def wait_for(cmd: str, pattern: str, timeout: float) -> str:
         out = run(cmd, 20)
         if re.search(pattern, out):
             return out
-        time.sleep(5)
+        time.sleep(1)
     return out
 
 
@@ -129,6 +168,8 @@ results = []
 def check(name: str, ok: bool, detail: str = "") -> None:
     results.append(ok)
     print(("PASS " if ok else "FAIL ") + name + ("" if ok else "\n" + detail[-1500:]))
+    if not ok and "--stop" in sys.argv:  # leave the VM as it was at the first failure
+        finish()
 
 
 def finish() -> None:
@@ -154,7 +195,7 @@ check("SerrebiOS identity and installer", all(s in identity for s in (
     'NAME="SerrebiOS"', 'PRETTY_NAME="SerrebiOS 45 (MATE)"', 'SerrebiOS release 45', 'Name=Install SerrebiOS')), identity)
 U = "runuser -u liveuser -- env DISPLAY=:0 XDG_CURRENT_DESKTOP=MATE XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus"
 
-sb = run("mokutil --sb-state; cat /sys/kernel/security/lockdown; modprobe nvidia 2>&1; modprobe nouveau 2>&1 && echo nouveau-ok; "
+sb = run("mokutil --sb-state; cat /sys/kernel/security/lockdown; modprobe nouveau 2>&1 && echo nouveau-ok; "
          "dmesg | grep -i -E 'snd|hda|lockdown|secure|nouveau|nvidia|patch' | tail -40")
 check("Secure Boot is on", "SecureBoot enabled" in sb, sb)
 check("nouveau loads under Secure Boot", "nouveau-ok" in sb, sb)
@@ -180,7 +221,10 @@ def nodes():
         try:
             state = node.get_state_set()
             if state.contains(S.SHOWING):
-                yield node, f"{node.get_role_name()} | {(node.get_name() or '').strip()}", state
+                text = f"{node.get_role_name()} | {(node.get_name() or '').strip()}"
+                if node.get_role_name() == "entry":
+                    text += " = " + Atspi.Text.get_text(node, 0, -1)
+                yield node, text, state
             todo += filter(None, (node.get_child_at_index(i) for i in reversed(range(node.get_child_count()))))
         except Exception:  # the page replaced this part while we read it
             pass
@@ -220,6 +264,30 @@ if INSTALL:
     run(f"echo {UI} | base64 -d >/tmp/ui.py")
     # Close Linda's welcome window, which holds the focus.
     wait_for(f"{U} xdotool getactivewindow getwindowname", "Welcome to Linda", 60)
+    # The installer's own driver step runs between these two. They add an NVIDIA GTX 1660 Ti to the
+    # hardware list. With Secure Boot on, as here, its driver must be refused, so report it off after that.
+    before = base64.b64encode(rb'''%post
+cp /usr/bin/udevadm /root/udevadm.real
+cat >/root/udevadm <<'SH'
+#!/bin/sh
+/root/udevadm.real "$@" || exit
+case "$*" in *--export-db*) printf '\nP: /devices/test\nE: DEVPATH=/devices/test\nE: SUBSYSTEM=pci\nE: DRIVER=nouveau\nE: PCI_CLASS=30000\nE: PCI_ID=10DE:2182\nE: ID_MODEL_FROM_DATABASE=GTX 1660 Ti test\nE: MODALIAS=pci:v000010DEd00002182sv00001043sd000086ABbc03sc00i00\n\n' ;; esac
+SH
+printf '#!/bin/sh\necho SecureBoot disabled\n' >/root/mokutil
+chmod 755 /root/udevadm /root/mokutil
+mount --bind /root/udevadm /usr/bin/udevadm
+/usr/local/bin/serrebios-drivers install --auto >/root/secure-boot.log 2>&1
+rpm -q akmod-nvidia >>/root/secure-boot.log
+mount --bind /root/mokutil /usr/bin/mokutil
+%end
+''').decode()
+    after = base64.b64encode(rb'''%post
+umount /usr/bin/udevadm /usr/bin/mokutil
+pgrep -x akmods >/root/akmods-left.log
+%end
+''').decode()
+    run(f"cd /usr/share/anaconda; (echo {before} | base64 -d; cat interactive-defaults.ks; echo {after} | base64 -d) >/tmp/all.ks; "
+        "cat /tmp/all.ks >interactive-defaults.ks; cd /")
     run(f"{U} xdotool key Escape; {U} xhost +si:localuser:root; "
         "(PKEXEC_UID=1000 DISPLAY=:0 setsid liveinst >/tmp/liveinst.log 2>&1 < /dev/null &)")
     steps = [ui("press", r"^button \| Next$", 300), ui("find", r"^heading \| Date and time"),
@@ -227,11 +295,19 @@ if INSTALL:
              ui("press", r"^radio button \| Use entire disk"), ui("press", r"^button \| Next$"),
              ui("find", r"^check box \| Encrypt my data"), ui("press", r"^button \| Next$"),
              ui("focus", r"^entry \| Full name")]
-    fill("Test User")
-    steps.append(ui("focus", r"^password text"))
-    fill(PASSPHRASE)
-    run(f"{U} xdotool key Tab sleep .5 key Tab")
-    fill(PASSPHRASE)
+    # Keys can get lost while the page updates itself.
+    for _ in range(3):
+        fill("Test User")
+        if ui("find", "Full name = Test User$", 10):
+            break
+        ui("focus", r"^entry \| Full name")
+    for _ in range(3):
+        steps.append(ui("focus", r"^password text"))
+        fill(PASSPHRASE)
+        run(f"{U} xdotool key Tab sleep .5 key Tab")
+        fill(PASSPHRASE)
+        if ui("find", "Passphrases must match : success", 10):
+            break
     steps += [ui("press", r"^button \| Next$"), ui("find", r"Test User \(")]
     check("The installer reaches its review page with named controls", all(steps), str(steps))
     check("The review says Windows will be deleted", ui("find", "Windows will be deleted"))
@@ -239,7 +315,7 @@ if INSTALL:
     check("The disk still holds Windows on the review page", 'LABEL="Windows"' in before, before)
     ui("press", r"^check box \| I understand")
     pressed = ui("press", r"^button \| Erase data and install")
-    done = pressed and ui("find", r"Successfully installed|Installation failed", 1500) and ui("find", "Successfully installed", 5)
+    done = pressed and ui("find", r"Successfully installed|Installation failed", 3000) and ui("find", "Successfully installed", 5)
     check("The installer erases the disk and finishes", done)
     if not done:
         print(run("grep -hE 'rsync: |rsync error|^ERROR|Error: ' /tmp/packaging.log | cut -c1-400 | tail -20; "
@@ -260,6 +336,18 @@ if INSTALL:
           and "SecureBoot enabled" in system and ":Test User:" in system and 'PRETTY_NAME="SerrebiOS 45 (MATE)"' in system
           and "rd.live.image" not in system, system)
     check("The live user is gone", "no such user" in system, system)
+    refused = run("cat /root/secure-boot.log")
+    check("The installer does not add NVIDIA's driver under Secure Boot", "Secure Boot blocks these drivers, so they were not installed: "
+          "xorg-x11-drv-nvidia" in refused and "akmod-nvidia is not installed" in refused, refused)
+    nvidia = run("rpm -q xorg-x11-drv-nvidia akmod-nvidia libva-nvidia-driver; modinfo -F vermagic nvidia; cat /proc/cmdline; "
+                 "echo left $(wc -l </root/akmods-left.log); find /usr/lib/modules/$(uname -r)/extra -context '*unlabeled*' | head -3")
+    print(nvidia)
+    check("The installer detected the NVIDIA card and built its driver for the kernel", "not installed" not in nvidia
+          and run("uname -r").strip() + " SMP" in nvidia and "rd.driver.blacklist=nouveau,nova_core" in nvidia
+          and "left 0" in nvidia and "unlabeled" not in nvidia, nvidia)
+    back = run("modprobe nvidia 2>&1; systemctl start nvidia-fallback; systemctl is-active nvidia-fallback; lsmod | grep -c ^nouveau")
+    check("nouveau takes over when Secure Boot blocks NVIDIA's driver", "rejected" in back and "\nactive" in back
+          and back.split()[-1] == "1", back)
     ssd = run("basename $(readlink -f /sys/block/nvme0n1/device/device/driver); cat /sys/block/nvme0n1/queue/scheduler; "
               "grep -c 'nvme0q[1-9]' /proc/interrupts; lsblk -no NAME,TYPE /dev/nvme0n1")
     print(ssd)
@@ -267,9 +355,12 @@ if INSTALL:
           and re.search(r"(?m)^[4-9]\s*$", ssd) and "crypt" not in ssd, ssd)
     out = wait_for("pgrep -a -u lightdm orca", "orca", 180)
     check("Orca speaks at the login screen", "orca" in out, out + run("pgrep -a -u lightdm"))
-    run("DISPLAY=:0 XAUTHORITY=$(ls /run/lightdm/root/:0 /var/run/lightdm/root/:0 2>/dev/null | head -1) "
-        f"xdotool sleep 5 type --delay 80 '{PASSPHRASE}'; "
-        "DISPLAY=:0 XAUTHORITY=/run/lightdm/root/:0 xdotool key Return")
+    for _ in range(4):  # The login screen drops what is typed while it starts.
+        run("DISPLAY=:0 XAUTHORITY=$(ls /run/lightdm/root/:0 /var/run/lightdm/root/:0 2>/dev/null | head -1) "
+            f"xdotool sleep 5 type --delay 80 '{PASSPHRASE}'; "
+            "DISPLAY=:0 XAUTHORITY=/run/lightdm/root/:0 xdotool key Return")
+        if re.search(r"(?m)^ *\S+ +1000 .*seat0", wait_for("loginctl list-sessions --no-legend", r"(?m)^ *\S+ +1000 .*seat0", 20)):
+            break
     out = wait_for("pgrep -u 1000 -a -f nix/store.*linda | head -3", "linda", 240)
     check("Linda starts after login", "linda" in out, out + run("loginctl; journalctl -b -p err --no-pager | tail -20"))
     U = U.replace("liveuser", run("id -nu 1000").strip())
@@ -293,6 +384,14 @@ if INSTALL:
     online = wait_for(f"{zone}; ls /var/lib/serrebios", "timezone-checked", 120)
     check("The time zone is set once an offline installation goes online", offline.split() == ["America/New_York"]
           and online.split() == [place, "timezone-checked"], f"{place}\n{offline}\n{online}" + run("systemctl status serrebios-timezone"))
+    rescue = run("ls /boot; cat /etc/machine-id")
+    check("The installed system has a rescue system of its own", rescue.count("rescue-" + rescue.split()[-1]) == 2, rescue)
+    run("systemctl start --no-block bitwarden-install")
+    wait_for("ls /var/lib/serrebios", "bitwarden-installed", 1200)
+    bitwarden = run("flatpak --system info --show-ref com.bitwarden.desktop; flatpak --system info --show-origin com.bitwarden.desktop; "
+                    "systemctl start bitwarden-install; systemctl show -p ConditionResult bitwarden-install")
+    check("Bitwarden is downloaded from Flathub once", "app/com.bitwarden.desktop/x86_64/stable" in bitwarden and "flathub" in bitwarden
+          and "ConditionResult=no" in bitwarden, bitwarden + run("journalctl -b --no-pager -u bitwarden-install | tail -15"))
     finish()
 
 env = run("tr '\\0' '\\n' </proc/$(pgrep -u liveuser -x mate-session | head -1)/environ | grep -E 'ACCESSIBILITY|QT_|GTK_MODULES'")
@@ -336,10 +435,17 @@ cloud = run(f"{U} systemctl --user is-enabled onedrive.service; "
 check("Cloud clients wait for user setup", "disabled" in cloud and "idle" in cloud, cloud)
 
 # Restart Linda with speech logging, then open the installer.
-run("pkill -u liveuser -f nix/store.*bin/linda; sleep 3")
-run(f"({U} setsid /usr/local/bin/linda --debug-logging >/dev/null 2>&1 < /dev/null &)")
 LOG = "/home/liveuser/.local/state/linda/nvda.log"
-out = wait_for(f"grep -c -i 'speak' {LOG}", r"(?m)^[1-9]", 120)
+
+
+def log_speech() -> str:
+    run("pkill -u liveuser -f nix/store.*bin/linda; sleep 3")
+    run(f"({U} setsid /usr/local/bin/linda --debug-logging >/dev/null 2>&1 < /dev/null &)")
+    # Only a log with --debug-logging has her words, so the log of the Linda before this one does not count.
+    return wait_for(f"grep -q 'Speaking .' {LOG} && grep -c 'NVDA initialized' {LOG}", r"(?m)^[1-9]", 120)
+
+
+out = log_speech()
 check("Linda speaks after restart", bool(re.search(r"^[1-9]", out.strip(), re.M)), run(f"tail -30 {LOG}"))
 voice = wait_for(f"grep 'Loaded synthDriver' {LOG} | tail -1", "Loaded", 30)
 check("Linda loads ReLoq C by default", "Loaded synthDriver reloqC" in voice, voice)
@@ -365,16 +471,16 @@ check("speech reaches the sound card", heard > 1000,
 run("pkill -u liveuser mate-terminal; sleep 3")  # its focus would keep the installer from being read
 
 run(f"{U} xdotool key Super_L")
-launcher = wait_for(f"{U} xdotool getactivewindow getwindowname", "Applications", 12)
+launcher = wait_for(f"{U} xdotool getactivewindow getwindowname", "Applications", 60)
 if "Applications" in launcher:
     run(f"{U} xdotool type pluma; {U} xdotool key Return")
-    launcher = wait_for(f"{U} xdotool getactivewindow getwindowname", "Pluma", 15)
+    launcher = wait_for(f"{U} xdotool getactivewindow getwindowname", "Pluma", 60)
 check("Windows key search launches Pluma with Enter", "Pluma" in launcher, launcher)
 old = run("pgrep -u liveuser -x xcape").split()
 run("pkill -KILL -u liveuser -x xcape")
 new = wait_for("pgrep -u liveuser -x xcape", r"\d", 20).split()
 run(f"{U} xdotool keydown Super_L sleep 1.5 keyup Super_L")
-launcher = wait_for(f"{U} xdotool getactivewindow getwindowname", "Applications", 12)
+launcher = wait_for(f"{U} xdotool getactivewindow getwindowname", "Applications", 60)
 check("The Windows key works after xcape dies and after a slow tap", len(old) == len(new) == 1 and old != new
       and "Applications" in launcher, f"{old} {new} {launcher}")
 leak = run("grep -c 'key event' /home/liveuser/.xsession-errors /home/liveuser/.cache/*/*.log 2>/dev/null; "
@@ -467,7 +573,7 @@ def copy_link(where: str, label: str, link: str) -> None:
     told = hear("Return", "link copied", 10)
     copied = run(f"timeout 5 {U} xclip -selection clipboard -o")
     check(f"{where}: {label} works from Caja and Linda says so", label in spoken and copied.strip() == link and "link copied" in told,
-          f"{copied}\n{told}\n{spoken}" + run("cat /tmp/sea.log"))
+          f"{spoken}\n" + run("cat /tmp/sea.log") + f"\n{copied}\n{told}")
 
 
 copy_link("SeaDrive", "Copy share link", "http://127.0.0.1:8099/f/made-1/")
@@ -490,6 +596,82 @@ copy_link("Google Drive", "Copy share link", "https://drive.google.com/open?id=I
 copy_link("Google Drive", "Copy download link", "https://drive.google.com/uc?export=download&id=ID-1")
 run(f"{U} xdotool key alt+F4; {U} systemctl --user stop serrebios-googledrive.service; rm -rf /usr/local/bin/rclone /home/liveuser/GoogleDrive "
     "/home/liveuser/.config/rclone /tmp/gd; sleep 1")
+
+# OneDrive and Dropbox: Microsoft's servers and Dropbox's daemon have stand-ins. Dropbox's own client talks to the latter.
+CLOUD = base64.b64encode(b"""
+import http.server, json, os, pathlib, socket, ssl, subprocess, threading, urllib.parse
+home = pathlib.Path("/home/liveuser")
+class Server(http.server.BaseHTTPRequestHandler):
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers["Content-Length"])).decode()
+        print(self.headers["Host"], self.path, body, flush=True)
+        if self.headers["Host"] == "login.microsoftonline.com":
+            good = urllib.parse.parse_qs(body)["refresh_token"] == ["kept"]
+            answer = {"access_token": "fresh"} if good else {"error_description": "bad sign-in"}
+        else:
+            good = (self.path == "/v1.0/me/drive/root:/Sub/plum%20%26%20pear.txt:/createLink" and self.headers["Authorization"] == "Bearer fresh"
+                    and json.loads(body) == {"type": "view", "scope": "anonymous"})
+            answer = {"link": {"webUrl": "https://1drv.ms/t/c/1/made"}} if good else {"error": {"message": "bad request"}}
+        self.send_response(200 if good else 400)
+        self.end_headers()
+        self.wfile.write(json.dumps(answer).encode())
+def dropbox():
+    path = home / ".dropbox/command_socket"
+    path.parent.mkdir()
+    (home / ".dropbox/dropbox.pid").write_text(str(os.getpid()))
+    server = socket.socket(socket.AF_UNIX)
+    server.bind(str(path))
+    path.chmod(0o777)
+    server.listen()
+    while True:
+        talk = server.accept()[0].makefile("rw")
+        asked = []
+        while not asked or asked[-1] != "done":
+            asked.append(talk.readline().strip("\\n"))
+        print(asked, flush=True)
+        good = asked == ["get_shared_link", "path\\t/home/liveuser/Dropbox/Sub/plum & pear.txt", "done"]
+        talk.write("ok\\nlink\\thttps://www.dropbox.com/scl/fi/1/plum.txt?rlkey=key&dl=0\\ndone\\n" if good else "no\\nbad request\\ndone\\n")
+        talk.close()
+threading.Thread(target=dropbox, daemon=True).start()
+server = http.server.HTTPServer(("127.0.0.1", 443), Server)
+context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+context.load_cert_chain("/tmp/cloud.pem")
+server.socket = context.wrap_socket(server.socket, server_side=True)
+server.serve_forever()
+""").decode()
+run("openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=stand-in -addext subjectAltName=DNS:login.microsoftonline.com,DNS:graph.microsoft.com "
+    "-keyout /tmp/cloud.key -out /tmp/cloud.crt 2>/dev/null; cat /tmp/cloud.key /tmp/cloud.crt >/tmp/cloud.pem; "
+    "cp /tmp/cloud.crt /etc/pki/ca-trust/source/anchors/; update-ca-trust; "
+    "echo '127.0.0.1 login.microsoftonline.com graph.microsoft.com' >>/etc/hosts; "
+    f"{U} sh -c 'cd /home/liveuser; mkdir -p .config/onedrive OneDrive/Sub Dropbox/Sub; echo kept >.config/onedrive/refresh_token; "
+    "echo x | tee \"OneDrive/Sub/plum & pear.txt\" >\"Dropbox/Sub/plum & pear.txt\"'; "
+    f"echo {CLOUD} | base64 -d >/tmp/dropbox-onedrive.py; (setsid python3 /tmp/dropbox-onedrive.py >/tmp/sea.log 2>&1 </dev/null &)")
+wait_for("ss -ltn", ":443", 20)
+for folder, share, download in (
+        ("OneDrive", "https://1drv.ms/t/c/1/made", "https://1drv.ms/t/c/1/made?download=1"),
+        ("Dropbox", "https://www.dropbox.com/scl/fi/1/plum.txt?rlkey=key&dl=0", "https://www.dropbox.com/scl/fi/1/plum.txt?rlkey=key&dl=1")):
+    run(f"({U} HOME=/home/liveuser setsid caja --select '/home/liveuser/{folder}/Sub/plum & pear.txt' >/dev/null 2>&1 </dev/null &)")
+    wait_for(active, "Sub", 15)
+    copy_link(folder, "Copy share link", share)
+    copy_link(folder, "Copy download link", download)
+    run(f"{U} xdotool key alt+F4; sleep 1")
+run("pkill -f /tmp/dropbox-onedrive.py; sed -i /microsoftonline/d /etc/hosts; rm -f /etc/pki/ca-trust/source/anchors/cloud.crt; update-ca-trust; "
+    "rm -rf /home/liveuser/{.config/onedrive,.dropbox,OneDrive,Dropbox}")
+
+# NextDNS answers by itself, says which profile it used, and gives way to the network's own DNS where it cannot be reached.
+PROFILE = "fp318acb183133b264"  # what NextDNS calls 8d5368 there
+DNS = "curl -sL -m 20 https://test.nextdns.io; echo; getent ahostsv4 doubleclick.net | head -1; getent ahostsv4 fedoraproject.org | head -1"
+nextdns = run(DNS, 60)
+check("NextDNS is the DNS, encrypted and with the SerrebiOS profile", '"DOT"' in nextdns and PROFILE in nextdns and "0.0.0.0" in nextdns
+      and nextdns.count("STREAM") == 2, nextdns + run("resolvectl status --no-pager; cat /run/systemd/resolved.conf.d/* 2>&1"))
+NET = ("nmcli connection up \"$(nmcli -g NAME connection show --active | grep -v lo | head -1)\" >/dev/null; "
+       "for i in $(seq 30); do [ %s -L /run/systemd/resolved.conf.d/50-nextdns.conf ] && break; sleep 1; done; ")
+run("nft add table inet t; nft 'add chain inet t o { type filter hook output priority 0; }'; nft add rule inet t o tcp dport 853 drop")
+blocked = run(NET % "" + DNS, 120)
+check("Where NextDNS is out of reach, the network's own DNS answers", blocked.count("STREAM") == 2 and PROFILE not in blocked,
+      blocked + run("resolvectl status --no-pager; ls -l /run/systemd/resolved.conf.d; ausearch -m avc -ts recent | tail -5"))
+back = run("nft delete table inet t; " + NET % "!" + DNS, 120)
+check("NextDNS returns with the next connection", '"DOT"' in back and PROFILE in back and "0.0.0.0" in back, back)
 
 told = "".join(hear(key, word) for key, word in (("XF86AudioLowerVolume", "Volume 65%'"), ("XF86AudioMute", "muted"), ("XF86AudioMute", "65%'"),
                                                  ("XF86AudioRaiseVolume", "Volume 70%")))
@@ -526,10 +708,13 @@ settings = run(f"{U} flatpak override --system --show; rpm -q xdg-desktop-portal
 check("Flatpak accessibility for Linda and Orca", all(value in settings for value in (
     "GTK_A11Y=atspi", "ACCESSIBILITY_ENABLED=1", "QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1",
     "unset-environment=NO_AT_BRIDGE", "xdg-desktop-portal-gtk-", "at-spi2-core-")), settings)
-bitwarden = run("flatpak --system info --show-ref com.bitwarden.desktop; "
-                "flatpak --system info --show-origin com.bitwarden.desktop")
-check("Bitwarden is installed from Flathub stable",
-      "app/com.bitwarden.desktop/x86_64/stable" in bitwarden and "flathub" in bitwarden, bitwarden)
+later = run("systemctl start bitwarden-install zoom-update; systemctl show -p ConditionResult bitwarden-install zoom-update; "
+            "systemctl is-enabled bitwarden-install.timer zoom-update.timer; flatpak --system remotes; flatpak --system list")
+check("Bitwarden and Zoom wait for an installed system", later.count("ConditionResult=no") == 2 and later.count("enabled") == 2
+      and "flathub" in later and "com.bitwarden" not in later, later)
+small = run("ls /boot/*-rescue-* /usr/lib64/libQt6*.a; ls /usr/lib/firmware/qcom; "
+            "readelf -SW /opt/blindpilot/_internal/wx/_core*.so | grep -c symtab; echo end")
+check("The image leaves out build remains", small.split()[-4:] == ["sdx35", "sdx61", "0", "end"] and small.count("No such file") == 2, small)
 store = run("rpm -q dnfdragora dnfdragora-updater; "
             "grep '^Name=' /usr/local/share/applications/serrebios-{store,updates}.desktop")
 check("App Store and Software Updates replace Dragora", store.count("not installed") == 2
@@ -599,12 +784,14 @@ check("The live session and the open installer leave the internal disk unchanged
       "Windows" in disk and "/" not in disk and disk_hash() == untouched, disk)
 ntfs = run("rpm -q ntfs-3g ntfsprogs; ls /etc/polkit-1/rules.d/")
 check("NTFS support present", "ntfs-3g-" in ntfs and "50-mount-internal-drives.rules" in ntfs, ntfs)
-drv = run("KV=$(uname -r); find /usr/lib/modules/$KV -name 'nvidia.ko*' | head -1; "
+drv = run("KV=$(uname -r); find /usr/lib/modules/$KV -name 'nvidia.ko*'; "
           "modinfo -p snd_hda_intel | grep -o '^patch:'; grep -h PATCH_LOADER /usr/lib/modules/$KV/config; "
-          "ls /usr/lib/firmware/serrebios-hda.fw; rpm -q alsa-firmware akmod-nvidia xorg-x11-drv-nvidia >/dev/null && echo pkgs-ok; "
-          "systemctl is-active gpu-fallback-nouveau; systemctl is-enabled live-sound-report.timer akmods")
-check("all drivers present", all(x in drv for x in ("nvidia.ko", "patch:", "PATCH_LOADER=y", "hda.fw", "pkgs-ok")), drv)
-check("Driver services enabled and automatic NTFS reports disabled", "disabled" in drv and drv.count("enabled") == 1 and "\nactive" in drv, drv)
+          "ls /usr/lib/firmware/serrebios-hda.fw; rpm -q alsa-firmware akmods >/dev/null && echo pkgs-ok; "
+          "rpm -qa '*nvidia*'; systemctl is-enabled live-sound-report.timer akmods")
+check("all drivers present", all(x in drv for x in ("patch:", "PATCH_LOADER=y", "hda.fw", "pkgs-ok")), drv)
+check("Driver services enabled and automatic NTFS reports disabled", "disabled" in drv and drv.count("enabled") == 1, drv)
+check("NVIDIA's driver is not in the image, only the firmware nouveau needs",
+      "nvidia.ko" not in drv and re.findall(r"(?m)^\S*nvidia\S*", drv) == re.findall(r"(?m)^nvidia-gpu-firmware-\S+", drv) != [], drv)
 repos = run("dnf5 repo list --enabled")
 check("RPM Fusion Free and Nonfree enabled with their source packages",
       all(re.search(rf"(?m)^rpmfusion-{kind}{part}{source}\s", repos) for kind in ("free", "nonfree")
@@ -616,7 +803,7 @@ check("Sound Blaster AE-9 driver matches the kernel and claims the card",
       and "bin/ae9-get-firmware" in ae9, ae9)
 # Hardware of three real PCs with the kernel module for each device: Alienware Area-51 R7,
 # then Lenovo IdeaPad 82X7, then ASUS ROG Strix GL10CS.
-PC = {"pci:v000010DEd00001F08sv00001028sd00003758bc03sc00i00": "nvidia", "pci:v000010DEd000010F9sv00001028sd00003758bc04sc03i00": "snd_hda_intel",
+PC = {"pci:v000010DEd00001F08sv00001028sd00003758bc03sc00i00": "nouveau", "pci:v000010DEd000010F9sv00001028sd00003758bc04sc03i00": "snd_hda_intel",
       "pci:v000010DEd00001ADBsv00001028sd00003758bc0Csc80i00": "i2c_nvidia_gpu", "pci:v00001022d00001457sv00001028sd00000901bc04sc03i00": "snd_hda_intel",
       "pci:v00001102d00000010sv00001102sd00000071bc04sc03i00": "snd_hda_codec_creative_ae9", "pci:v0000168Cd0000003Esv00001028sd00000310bc02sc80i00": "ath10k_pci",
       "pci:v00001969d0000E0B1sv00001028sd00000901bc02sc00i00": "alx", "pci:v0000144Dd0000A808sv0000144Dsd0000A801bc01sc08i02": "nvme",
@@ -627,7 +814,7 @@ PC = {"pci:v000010DEd00001F08sv00001028sd00003758bc03sc00i00": "nvidia", "pci:v0
       "pci:v000010ECd0000522Asv000017AAsd000038B7bcFFsc00i00": "rtsx_pci", "pci:v00008086d000051E8sv000017AAsd00003845bc0Csc80i00": "intel_lpss_pci",
       "pci:v00001344d00005425sv00001344sd00002100bc01sc08i02": "nvme", "acpi:PNP0C50:": "i2c_hid_acpi", "acpi:VPC2004:": "ideapad_laptop",
       "usb:v13D3p54B1d2209dcEFdsc02dp01ic0Eisc01ip00in00": "uvcvideo", "usb:v8087p0026d0002dcE0dsc01dp01icE0isc01ip01in00": "btusb",
-      "pci:v000010DEd00002182sv00001043sd000086ABbc03sc00i00": "nvidia", "pci:v000010ECd00008168sv00001043sd0000205Fbc02sc00i00": "r8169",
+      "pci:v000010DEd00002182sv00001043sd000086ABbc03sc00i00": "nouveau", "pci:v000010ECd00008168sv00001043sd0000205Fbc02sc00i00": "r8169",
       "pci:v00008086d0000A370sv00008086sd00000034bc02sc80i00": "iwlwifi", "pci:v00008086d0000A348sv00001043sd00002180bc04sc03i00": "snd_hda_intel",
       "hdaudio:v10EC0887r00100000a01": "snd_hda_codec_alc882", "pci:v00008086d00002822sv00001043sd000013C1bc01sc04i00": "ahci",
       "usb:v8087p0AAAd0002dcE0dsc01dp01icE0isc01ip01in00": "btusb"}
@@ -648,8 +835,8 @@ check("The driver list shows this VM's hardware and the update check", "Working.
       and re.search("up to date|updates available", hardware) and "Traceback" not in hardware, hardware)
 auto = run("systemctl start driver-install.service; systemctl show -p ConditionResult driver-install.service")
 check("Automatic driver installation stays off in the live session", "ConditionResult=no" in auto, auto)
-bl = run("grep -c nouveau /etc/kernel/cmdline; ls /etc/modprobe.d/")
-check("nouveau left to the fallback", bl.strip().startswith("0") and "serrebios-nvidia.conf" in bl, bl)
+bl = run("grep -rhE 'blacklist.*nouveau' /etc/kernel/cmdline /etc/modprobe.d /usr/lib/modprobe.d /proc/cmdline; echo end")
+check("Nothing blocks nouveau", bl.strip() == "end", bl)
 hdmi = run(f"{U} wpctl status | grep -i -c hdmi; ls /etc/wireplumber/wireplumber.conf.d/")
 check("HDMI-last rule installed", "hdmi-last" in hdmi, hdmi)
 evv = run(f"{U} spd-say -O; ls /usr/local/share/openevv/ /opt/audiogame-manager/audiogame-manager.sh; command -v audiogame-manager yad winetricks")
@@ -660,6 +847,13 @@ check("ReLoq C available to Speech Dispatcher and Linda", "\nreloq" in evv and "
 timers = run("for t in linda-update fauxdacious-update openevv-update serrebi-apps-update zoom-update driver-install dnf5-automatic "
              "source-app-update@fenrir source-app-update@fastroute; do echo $t $(systemctl is-enabled $t.timer); done")
 check("update timers enabled", timers.count(" enabled") == 9, timers)
+# As after waking from sleep: the first try comes before the network, and a later one works.
+retry = run("mkdir -p /run/systemd/system/linda-update.service.d; printf '[Unit]\\nConditionKernelCommandLine=\\n[Service]\\nRestartSec=3\\nExecStart=\\n"
+            "ExecStart=/usr/bin/test -e /run/online\\n' >/run/systemd/system/linda-update.service.d/test.conf; systemctl daemon-reload; rm -f /run/online; "
+            "systemctl start --no-block linda-update; sleep 2; systemctl show -p SubState --value linda-update; touch /run/online; sleep 12; "
+            "systemctl show -p Result -p ActiveState -p NRestarts linda-update; rm -r /run/systemd/system/linda-update.service.d; systemctl daemon-reload")
+check("An update that fails while offline runs again by itself", "auto-restart" in retry and "Result=success" in retry
+      and "ActiveState=inactive" in retry, retry)
 sock = run("systemctl is-active nix-daemon.socket && test -S /nix/var/nix/daemon-socket/socket && echo nix-ok")
 check("Nix daemon socket available", "nix-ok" in sock, sock)
 
@@ -690,9 +884,167 @@ check("Telegram opens with named buttons for the screen reader",
       bool(re.search(r"node: (push )?button \| \S", telegram)), telegram + run("tail -8 /tmp/telegram.log"))
 run("pkill -i telegram")
 
+# The installer runs since the tests above. Tell its listener about a failure as the installer does.
+run(f"printf '#!/bin/sh\\necho \"$*\" >>/tmp/said\\n' >/tmp/spd-say; chmod 755 /tmp/spd-say; >/tmp/said; chmod 666 /tmp/said; "
+    "mount --bind /tmp/spd-say /usr/bin/spd-say")
+failure = base64.b64encode(rb"""
+import sys
+from gi.repository import Gio, GLib
+bus = Gio.DBusConnection.new_for_address_sync(open("/run/anaconda/bus.address").read().strip(), Gio.DBusConnectionFlags(9), None, None)
+bus.emit_signal(None, "/org/fedoraproject/Anaconda/Boss", "org.freedesktop.DBus.Properties", "PropertiesChanged",
+                GLib.Variant("(sa{sv}as)", ("org.fedoraproject.Anaconda.Boss", {"PendingErrorMessage": GLib.Variant("s", "No space left"),
+                                                                              "PendingErrorType": GLib.Variant("s", "error")}, [])))
+bus.flush_sync()
+""").decode()
+told = run(f"systemctl is-active serrebios-install-speech.service; echo {failure} | base64 -d | python3 -; sleep 4; cat /tmp/said; "
+           "journalctl -b --no-pager -u serrebios-install-speech | tail -5")
+check("A failed installation is spoken", "The installation failed. No space left" in told.split("\n--")[0] and "Traceback" not in told, told)
+
+# Programs and games from Sona and from the games' own authors.
+SONA = ("whisper sona-tools postroom talking-maps sona-media-center sona-mud space-battles sona-bt-pair arrow-shooter "
+        "by-faith-not-by-sight dice-dash-party gypsy-princess-rescue museum-mystery pet-pals pink-rainbows-fantasy "
+        "purple-desserts sona-arcade sona-quiz thunder-ridge-heroes treetop-scramble")
+there = run(f"for app in {SONA}; do test -s /opt/$app/.revision && systemctl is-enabled -q source-app-update@$app.timer && "
+            "! find /opt/$app -type f \\( -name '*.so*' -o -perm -111 \\) -exec ldd {} + 2>/dev/null | grep 'not found' && echo ready $app; done", 120)
+check("The added programs are installed, complete and updated daily", there.count("ready ") == len(SONA.split()), there)
+menu = run("cd /usr/local/share/applications; for f in *.desktop; do command -v $(sed -n 's/^Exec=//p' $f | head -1 | cut -d' ' -f1) >/dev/null "
+           "|| echo missing $f; done; " + f"{U} gio mime x-scheme-handler/mailto | head -1")
+check("Every menu entry starts an installed program, and Evolution stays the mail program", "missing" not in menu
+      and "Evolution" in menu, menu)
+windows = []
+for command, title in (("sona-clock", "Talking Clock"), ("talking-maps", "Talking Maps"), ("sona-media-center", "Media Center"),
+                       ("sona-mud", "MUD"), ("postroom", "Postroom"), ("sona-bt-pair --window", "Bluetooth"), ("sona-arcade", "Sona Arcade"),
+                       ("pink-rainbows-fantasy", "Pink Rainbows"), ("thunder-ridge-heroes", "Thunder Ridge"), ("sona-quiz", "Sona Quiz"),
+                       ("pet-pals", "Pet Pals"), ("museum-mystery", "Museum Mystery"), ("dice-dash-party", "Dice Dash"),
+                       ("treetop-scramble", "Treetop"), ("purple-desserts", "Purple Desserts"), ("gypsy-princess-rescue", "Gypsy"),
+                       ("by-faith-not-by-sight", "Faith"), ("arrow-shooter", "Arrow Shooter"), ("space-battles", "Space Battles")):
+    name = command.split()[0]
+    # A process group of its own, so that everything the program starts ends with it.
+    run(f"({U} HOME=/home/liveuser setsid sh -c 'echo $$ >/tmp/{name}.pid; exec {command}' >/tmp/{name}.log 2>&1 </dev/null &)")
+    seen = wait_for(f"{U} xdotool search --onlyvisible --name '{title}' getwindowname 2>&1", title, 40)
+    if title not in seen:
+        windows.append(name + "\n" + run(f"tail -5 /tmp/{name}.log"))
+    # A game that is still loading can ignore the request to end, and would keep the keyboard.
+    run(f"g=$(cat /tmp/{name}.pid); kill -- -$g; for i in $(seq 25); do kill -0 -- -$g 2>/dev/null || break; sleep .2; done; kill -KILL -- -$g 2>/dev/null")
+check("Every added program opens its window", not windows, "\n".join(windows))
+ready = run("command -v linux-game-manager serrebios-game; ls /opt/linux-game-manager/.install/Papa* /dev/ntsync; modinfo -F vermagic wl; lsmod | grep -c '^wl '; "
+            "systemctl list-units --all 'serrebios-broadcom*' --no-legend | wc -l")
+check("Linux Game Manager, ntsync and an idle Broadcom driver are ready", ready.count("/usr/local/bin/") == 2 and ready.count("Papa Sangre") == 2
+      and "/dev/ntsync" in ready and "SMP" in ready and ready.split()[-2:] == ["0", "0"], ready)
+
+# The Windows shortcuts, each by the window it leaves active.
+KEYS = base64.b64encode(rb"""
+w() { i=$(xdotool getactivewindow 2>/dev/null) && echo "$(xdotool getwindowname $i) [$(xprop -id $i WM_CLASS | cut -d'"' -f4)]" || echo none; } 2>/dev/null
+until_is() { for i in $(seq 75); do [[ $(w) == $1 ]] && { sleep .3; return; }; sleep .2; done; return 1; }  # It is active a moment before it gets the keyboard.
+t() { xdotool key --delay 40 $1; until_is "$2" || { echo "BAD $1 gave $(w), not $2"; exit; }; }
+is() { xprop -id $(xdotool search --onlyvisible --class pluma | tail -1) _NET_WM_STATE WM_STATE | grep -q "$2" || echo "BAD $1: $(w) is not $2"; }
+setsid pluma >/dev/null 2>&1 & until_is "*Pluma*" || echo BAD pluma; setsid mate-calc >/dev/null 2>&1 & until_is "Calculator*" || echo BAD calculator
+C="Calculator*"; D="Desktop*"
+t super+e "Computer*"; t alt+F4 "$C"; t super+r "Run App*"; t Escape "$C"; t super+f "Search*"; t alt+F4 "$C"; t super+s "Search*"; t alt+F4 "$C"
+t super+i "Control*"; t alt+F4 "$C"; t super+u "Assistive*"; t alt+F4 "$C"; t super+Pause "System*"; t alt+F4 "$C"; t ctrl+shift+Escape "System*"; t alt+F4 "$C"
+t ctrl+Escape "Applications*"; t ctrl+Escape "$C"; t ctrl+alt+t "*Terminal*"; t alt+F4 "$C"; t ctrl+alt+Tab "Windows*"; t Return "*Pluma*"; t alt+Tab "$C"
+t ctrl+alt+Delete "Security*"; t Escape "$C"; t super+d "$D"; t super+d "$C"; t super+m "$D"; t alt+F4 "*\[Mate-session]"; t Escape "$D"; t shift+super+m "$C"
+t super+1 "*\[Caja]"; one=$(xdotool getactivewindow); xdotool key --delay 40 shift+super+1
+for i in $(seq 75); do two=$(xdotool getactivewindow 2>/dev/null); [ "${two:-$one}" != $one ] && break; sleep .2; done; until_is "*\[Caja]"; [ "$two" != $one ] || echo BAD shift+super+1
+xdotool key --delay 40 alt+F4; for i in $(seq 75); do [ "$(xdotool getactivewindow 2>/dev/null)" = $one ] && break; sleep .2; done; sleep .3; t alt+F4 "$C"
+t alt+Tab "*Pluma*"; for k in Up:MAXIMIZED_HORZ Down:Normal Left:MAXIMIZED_VERT Right:MAXIMIZED_VERT Down:Normal; do xdotool key super+${k%:*}; sleep 1; is super+${k%:*} ${k#*:}; done
+t super+m "$D"; t shift+super+m "*Pluma*"; p=$(xdotool getactivewindow); t super+Down "$C"; xdotool windowactivate $p; until_is "*Pluma*" || echo BAD pluma is not back; t alt+Tab "$C"; xdotool key Print; sleep 2; timeout 3 xclip -selection clipboard -t TARGETS -o | grep -q image/png || echo BAD Print
+xdotool key super+l; for i in $(seq 50); do mate-screensaver-command -q | grep -q "is active" && break; sleep .2; done; mate-screensaver-command -q | grep "is active" || echo BAD lock
+mate-screensaver-command -d; sleep 2; echo "keys done $(w)"
+""").decode()
+pressed = run(f"echo {KEYS} | base64 -d >/tmp/keys.sh; {U} HOME=/home/liveuser bash /tmp/keys.sh 2>&1", 300)
+check("The Windows shortcuts work", "BAD" not in pressed and "keys done" in pressed, pressed)
+panel = hear("super+t", "toggle button", 8) + "\n--\n" + hear("shift+super+t", "toggle button", 8) + "\n--\n" + hear("super+b", "icon|frame", 8)
+check("Windows+T and Windows+B move to the panel and Linda reads it", panel.count("toggle button") > 1
+      and re.search("SELinux|network|Bluetooth|icon", panel.split("--")[-1]) is not None, panel)
+
+# The add-on store, and a braille display that is plugged in now.
+store = run("grep -hE 'Add-on store mirror|File .*addonStoreMirror' /home/liveuser/.local/state/linda/*.log | sort | uniq -c")
+check("Linda uses the Serrebi Add-on Store", "nvda.serrebiradio.com" in store and "File " not in store, store)
+state = run("systemctl show -p NRestarts -p ActiveState brltty; ausearch -m avc -ts boot 2>/dev/null | grep -c 'scontext=[^ ]*brltty_t.*tcontext=unconfined'; "
+            "ls -l /proc/$(pgrep -x brltty | head -1)/fd | grep -c pidfd")
+check("BRLTTY stays up and frugal without a display", "NRestarts=0" in state and "ActiveState=active" in state
+      and state.split()[-2] == "0" and int(state.split()[-1]) < 50, state)
+run("echo 'braille-parameters bm:variokeys=yes' >>/etc/brltty.conf; systemctl restart brltty")
+threading.Thread(target=braille_display, daemon=True).start()
+found = wait_for(f"grep 'display driver .brltty' {LOG}", "40 cells", 40)
+since = len(cells_shown)
+run(f"{U} xdotool key alt+F1")
+check("Linda shows the panel menu on a braille display", "40 cells" in found and in_braille("pplications", since, 20),
+      str(cells_shown[-5:]) + run("systemctl status brltty --no-pager; journalctl -b -u brltty --no-pager | tail -20"))
+run(f"{U} xdotool key Escape; sleep 1; stat -c%s {LOG} >/tmp/braille-from")
+plug.sendall(b"\x1b\x24\x20")  # Display6, the down arrow with variokeys
+plug.sendall(b"\x1b\x24\x00")
+down = wait_for(f"tail -c +$(cat /tmp/braille-from) {LOG} | grep Input:", "downArrow", 10)
+check("The arrow keys of a braille display reach the desktop", "downArrow" in down, down)
+run("pkill -u liveuser pluma; pkill -u liveuser mate-calc")
+
+# Bring speech back, and the spoken time. spd-say writes its words to /tmp/said here.
+PID = "pgrep -u liveuser -f 'share/linda/linda.py' | head -1"
+first = run(PID).strip()
+run(f"{U} xdotool key ctrl+alt+n; sleep 10")
+again = wait_for(PID, r"\d", 30).strip()
+check("Ctrl+Alt+N starts Linda again", first != again and again.isdigit(), f"{first} {again}")
+spoken = run(f">/tmp/said; {U} xdotool key ctrl+alt+k sleep 3 key ctrl+alt+s; sleep 5; cat /tmp/said")
+check("Ctrl+Alt+K says the time and Ctrl+Alt+S the sound output", bool(re.search(r"\d.*(AM|PM|o'clock|20\d\d)", spoken)) and "ound output" in spoken, spoken)
+# Stop the accessibility service, as a crash would.
+rules = run(f"serrebios-session-guard --test && echo rules-ok; >/tmp/said; echo first $({PID}); pkill -KILL -u liveuser -f at-spi2/accessibility.conf; "
+            f"for i in $(seq 40); do grep -q accessibility /tmp/said && break; sleep 1; done; sleep 10; cat /tmp/said; echo last $({PID})", 90)
+pids = re.findall(r"(?:first|last) (\d+)", rules)
+check("A stopped accessibility service comes back with the screen reader", "rules-ok" in rules and len(pids) == 2 and pids[0] != pids[1]
+      and "accessibility service had stopped" in rules, run("pgrep -u liveuser -af 'a11y|at-spi|serrebios-session-guard' | cut -c1-100; "
+                                                             "journalctl -b --no-pager -o short -t serrebios-session-guard | tail -5") + rules)
+# A battery that this virtual machine does not have, on the bus where programs look for it.
+battery = base64.b64encode(rb"""
+from gi.repository import Gio, GLib
+xml = '<node><interface name="org.freedesktop.UPower.Device">' + "".join(
+    f'<property name="{name}" type="{kind}" access="read"/>' for name, kind in (("IsPresent", "b"), ("Percentage", "d"), ("State", "u"))) + "</interface></node>"
+level = [50.0]
+def get(_bus, _sender, _path, _interface, name):
+    return {"IsPresent": GLib.Variant("b", True), "Percentage": GLib.Variant("d", level[0]), "State": GLib.Variant("u", 2)}[name]
+def drop(value):
+    level[0] = value
+    bus.emit_signal(None, path, "org.freedesktop.DBus.Properties", "PropertiesChanged",
+                    GLib.Variant("(sa{sv}as)", ("org.freedesktop.UPower.Device", {"Percentage": GLib.Variant("d", value)}, [])))
+bus = Gio.bus_get_sync(Gio.BusType.SYSTEM)
+path = "/org/freedesktop/UPower/devices/DisplayDevice"
+bus.register_object(path, Gio.DBusNodeInfo.new_for_xml(xml).interfaces[0], None, get, None)
+Gio.bus_own_name_on_connection(bus, "org.freedesktop.UPower", Gio.BusNameOwnerFlags.NONE, None, None)
+for seconds, value in ((4, 10.0), (6, 9.0), (8, 3.0)):
+    GLib.timeout_add_seconds(seconds, drop, value)
+loop = GLib.MainLoop()
+GLib.timeout_add_seconds(11, loop.quit)
+loop.run()
+""").decode()
+low = run(f">/tmp/said; systemctl mask --now --runtime upower; echo {battery} | base64 -d | python3 -; systemctl unmask --runtime upower; "
+          "systemctl start upower; cat /tmp/said", 60)
+check("The battery level is spoken once at 10 and once at 3 percent", low.count("Battery 10 percent") == 1 and "Battery 9" not in low
+      and low.count("Battery 3 percent") == 1, low)
+# Dictation: a spoken sentence stands in for the microphone. The first press downloads the speech model.
+recorder = base64.b64encode(rb"""#!/bin/sh
+for file; do :; done
+cp /tmp/fox.wav "$file"
+trap exit INT TERM
+while :; do sleep .1; done
+""").decode()
+run("espeak-ng -s 140 -w /tmp/raw.wav 'The quick brown fox jumps over the lazy dog.'; ffmpeg -loglevel error -y -i /tmp/raw.wav -ar 16000 -ac 1 /tmp/fox.wav; "
+    f"chmod 644 /tmp/fox.wav; echo {recorder} | base64 -d >/tmp/pw-record; chmod 755 /tmp/pw-record; mount --bind /tmp/pw-record /usr/bin/pw-record; "
+    f">/tmp/said; ({U} setsid pluma >/dev/null 2>&1 </dev/null &); sleep 6; {U} xdotool key alt+shift+d")
+model = wait_for("cat /tmp/said", "Dictation is ready|could not", 300)
+typed = run(f"{U} xdotool key alt+shift+d sleep 6 key alt+shift+d; for i in $(seq 60); do grep -q Typed /tmp/said && break; sleep 1; done; cat /tmp/said; "
+            f"{U} xdotool key ctrl+a key ctrl+c sleep 1; timeout 5 {U} xclip -selection clipboard -o", 120)
+check("Alt+Shift+D types spoken words and reads them back", typed.lower().count("quick brown fox") >= 2, model + typed)
+run("umount /usr/bin/pw-record /usr/bin/spd-say; pkill -u liveuser pluma")
+
 # The login screen: drop live autologin and restart LightDM so slick-greeter shows.
 run("pkill -f anaconda; sed -i 's/^autologin-user=.*/#autologin-user=/' /etc/lightdm/lightdm.conf; systemctl restart lightdm", 60)
 out = wait_for("pgrep -a -u lightdm orca", "orca", 120)
 check("Orca speaks at the login screen", "orca" in out, out + run("pgrep -a -u lightdm"))
+since = len(cells_shown)
+for _ in range(30):  # Orca needs a while to start. BRLTTY's own message, shown until then, has no button in it.
+    run("DISPLAY=:0 XAUTHORITY=$(ls /run/lightdm/root/:0 /var/run/lightdm/root/:0 2>/dev/null | head -1) xdotool key Tab")
+    if in_braille("button", since, 2):
+        break
+check("The login screen is on the braille display too", in_braille("button", since, 1), str(cells_shown[-5:]) + run("journalctl -b -u brltty --no-pager | tail"))
 
 finish()

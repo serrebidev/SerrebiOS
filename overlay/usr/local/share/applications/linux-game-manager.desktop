@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Linux Game Manager
+Comment=Install and play Linux audio games
+Exec=mate-terminal -t "Linux Game Manager" -e "linux-game-manager -U"
+Terminal=false
+Categories=Game;

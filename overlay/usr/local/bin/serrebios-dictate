@@ -1,0 +1,108 @@
+#!/bin/bash
+# Type by talking. Alt+Shift+D starts listening, and again stops, types the words, copies them and
+# reads them back. Whisper runs on this computer: nothing said is sent anywhere. English only.
+# Adapted from Sona's dictate.nix (GPL-3.0-or-later), whose worker writes the words down during the recording.
+set -u
+name=ggml-small.en-q5_1.bin
+sum=bfdff4894dcb76bbf647d56263ea2a96645423f1669176f4844a1bf8e478ad30
+dir=${XDG_DATA_HOME:-$HOME/.local/share}/serrebios-dictate
+model=$dir/$name
+run=${XDG_RUNTIME_DIR:?}/serrebios-dictate
+worker=/opt/sona-tools/lib/dictate-worker.py
+sounds=/usr/share/sounds/freedesktop/stereo
+mkdir -p "$run" "$dir"
+# 9>&-: programs left in the background must not keep the lock below.
+sound() { paplay "$sounds/$1.oga" 2>/dev/null 9>&- & }
+say() { timeout $((30 + ${#1} / 5)) spd-say -P important -C -w -- "$1" 9>&-; }
+
+# Holding the keys down repeats them. A press this soon after the last one is a repeat.
+delay=$(xset q | sed -n 's/.*auto repeat delay: *\([0-9]*\).*/\1/p')
+exec 8>"$run/press-lock"
+flock 8
+now=$(date +%s%N)
+last=$(cat "$run/last-press" 2>/dev/null)
+echo "$now" >"$run/last-press"
+exec 8>&-
+[ $((now - ${last:-0})) -ge $(((${delay:-500} + 250) * 1000000)) ] || exit 0
+
+exec 9>"$run/lock"
+flock -n 9 || exit 0
+
+if [ ! -f "$model" ]; then
+	say "Downloading the speech model, about 190 megabytes. This happens once."
+	if curl -fsSL -o "$model.new" "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/$name" 9>&- &&
+		sha256sum --quiet -c <<<"$sum  $model.new"; then
+		mv "$model.new" "$model"
+		say "Dictation is ready. Press Alt Shift D again, and talk."
+	else
+		rm -f "$model.new"
+		say "The speech model could not be downloaded. Check the internet connection."
+	fi
+	exit
+fi
+
+recording() { [ -n "$1" ] && [ "$(cat "/proc/$1/comm" 2>/dev/null)" = pw-record ]; }
+writing() { [ -n "$1" ] && tr '\0' ' ' <"/proc/$1/cmdline" 2>/dev/null | grep -q "$worker listen"; }
+
+pid=$(cat "$run/pid" 2>/dev/null)
+if ! recording "$pid"; then
+	rm -f "$run"/{speech.wav,text,finish,worker}
+	pw-record --rate 16000 --channels 1 --format s16 "$run/speech.wav" 9>&- &
+	pid=$!
+	echo "$pid" >"$run/pid"
+	sound service-login
+	python3 "$worker" listen --cpu /usr/local/bin/whisper-cli --model "$model" --dir "$dir" \
+		--choice "$run/graphics" --threads "$(nproc)" --small-only --wav "$run/speech.wav" --run "$run" \
+		--rec "$pid" 9>&- >/dev/null 2>&1 &
+	echo $! >"$run/worker"
+	# A press by accident must not leave the microphone on for hours.
+	(
+		timeout 600 tail --pid="$pid" -f /dev/null && exit
+		kill -INT "$pid"
+		rm -f "$run/pid" "$run/speech.wav"
+		spd-say -P important -- "Dictation stopped listening after ten minutes."
+	) 9>&- >/dev/null 2>&1 &
+	exit
+fi
+
+# A recording that is stopped just as it starts can miss the first signal.
+for signal in INT TERM KILL; do
+	kill -$signal "$pid" 2>/dev/null
+	for _ in $(seq 40); do recording "$pid" || break 2; sleep .05; done
+done
+rm -f "$run/pid"
+sound service-logout
+text=
+work=$(cat "$run/worker" 2>/dev/null)
+if writing "$work"; then
+	touch "$run/finish"
+	for _ in $(seq 6000); do
+		[ ! -e "$run/text" ] && writing "$work" || break
+		sleep .1
+	done
+fi
+if [ -e "$run/text" ]; then
+	text=$(cat "$run/text")
+else  # The worker failed, so do the whole recording here.
+	kill "$work" 2>/dev/null
+	text=$(whisper-cli -m "$model" -f "$run/speech.wav" -nt -np -t "$(nproc)" 2>/dev/null)
+fi
+rm -f "$run"/{speech.wav,text,finish,worker}
+# Whisper describes other sounds in brackets, such as [BLANK_AUDIO].
+text=$(tr '\n\r\t' '   ' <<<"$text" | sed -E 's/\[[^]]*\]|\([^)]*\)//g; s/ +/ /g; s/^ | $//g')
+if [ -z "$text" ]; then
+	sound dialog-warning
+	say "No words heard."
+	exit
+fi
+printf %s "$text" | xclip -selection clipboard 9>&-
+# A second dictation into the same window soon after the first needs a space between them.
+window=$(xdotool getwindowfocus)
+read -r last_window last_time 2>/dev/null <"$run/last-typed"
+space=
+[ "$window" != "${last_window:-}" ] || [ $(($(date +%s) - last_time)) -ge 300 ] || space=" "
+xdotool type --clearmodifiers --delay 6 -- "$space$text"
+echo "$window $(date +%s)" >"$run/last-typed"
+sound complete
+exec 9>&-
+say "Typed: $text"
