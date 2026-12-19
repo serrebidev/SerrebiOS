@@ -1,0 +1,2 @@
+[org.gnome.evolution.shell]
+skip-warning-dialog=true

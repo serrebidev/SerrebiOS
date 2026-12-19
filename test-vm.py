@@ -329,6 +329,8 @@ check("Evolution, Data Server and EWS are at least 3.63", len(versions) == 3 and
 evolution = run("ldd /usr/bin/evolution /usr/libexec/evolution-data-server/evolution-oauth2-handler")
 check("Evolution and its OAuth2 handler resolve runtime libraries", "libevolution-shell" in evolution and
       "evolution-oauth2-handler:" in evolution and "not found" not in evolution, evolution)
+evolution = run(f"{U} gsettings get org.gnome.evolution.shell skip-warning-dialog")
+check("Evolution skips the development notice", bool(re.search(r"(?m)^true\r?$", evolution)), evolution)
 cloud = run(f"{U} systemctl --user is-enabled onedrive.service; "
             "pgrep -u liveuser -ax 'onedrive|dropbox|seadrive-gui|seadrive|rclone' || echo idle")
 check("Cloud clients wait for user setup", "disabled" in cloud and "idle" in cloud, cloud)
