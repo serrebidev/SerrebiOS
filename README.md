@@ -83,6 +83,8 @@ The source contains the image configuration, application updaters and tests. The
 
 ## License
 
+SerrebiOS's own files in this repository are under the [MIT License](LICENSE). One file is not: `overlay/usr/local/bin/serrebios-dictate` is adapted from Sona Linux and is under the [GNU GPL, version 3 or later](LICENSES/GPL-3.0-or-later.txt).
+
 Bundled programs, firmware and drivers retain their respective licenses. The image includes nonfree components such as device firmware.
 
 ## Community and support
