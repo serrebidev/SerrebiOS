@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Check camera shutter
+Comment=Turn the camera on for a moment and say whether its shutter is open or closed
+Exec=serrebios-key-announce --camera
+Icon=camera-web
+Categories=Settings;HardwareSettings;
+Keywords=Webcam;Privacy;Cover;Lens;

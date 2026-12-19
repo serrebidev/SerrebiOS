@@ -503,7 +503,16 @@ spoken = hear("Return", "Wi-Fi adapter", 15)
 check("App search opens WiFi Settings and Linda reads its status", "WiFi Settings" in spoken and "No Wi-Fi adapter found" in spoken, spoken)
 run(f"{U} xdotool key alt+F4; sleep 1")
 
-fenrir = run(f"{U} fenrir -write-config /tmp/fenrir-live.toml; grep -E '^(module|rate) ' /tmp/fenrir-live.toml; {U} spd-say -O")
+# No camera either. Moving a real shutter needs a person and a laptop.
+run(f"{U} xdotool key Super_L")
+wait_for(active, "Applications", 12)
+run(f"{U} xdotool type --delay 80 'camera shutter'")
+spoken = hear("Return", "reports its shutter", 15)
+check("App search opens Check camera shutter and Linda says the result", "No camera here reports its shutter" in spoken, spoken)
+
+fenrir = run(f"{U} fenrir -write-config /tmp/fenrir-live.toml; grep -E '^(module|rate) ' /tmp/fenrir-live.toml; "
+             # SELinux stops the speech service when this root shell starts it, so let the user's own manager do it.
+             f"{U} systemd-run --user --quiet --pipe --wait spd-say -O")
 check("Fenrir uses ReLoq C at Linda's speed", "module = 'reloq'" in fenrir and "rate = 22" in fenrir and "\nreloq" in fenrir.replace("\r", ""), fenrir)
 
 # The container itself needs a download of about 400 MB, so this stops at the live session's message.

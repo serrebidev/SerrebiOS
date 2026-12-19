@@ -1,13 +1,21 @@
 #!/usr/bin/python3
-"""Tell the screen reader the volume or screen brightness when one of their keys is released.
+"""Tell the screen reader the volume or screen brightness when one of their keys is released,
+and the position of the camera's shutter when it moves.
 
 MATE only shows a picture. Watching the keys, not the levels, also speaks at 0 and 100 percent
 and stays quiet when a slider, which the screen reader reads itself, makes the change.
+
+Laptop cameras such as the one in the Lenovo 82X7 notice their shutter only while they are on.
+With --camera, turn the camera on for a moment and say where the shutter is.
 """
+import fcntl
+import glob
+import os
 import re
 import select
 import struct
 import subprocess
+import sys
 
 from gi.repository import Gio, GLib
 from Xlib import display
@@ -16,6 +24,9 @@ from Xlib.ext import xinput
 # XF86AudioLowerVolume, XF86AudioMute, XF86AudioRaiseVolume; XF86MonBrightnessUp and Down.
 KEYS = {0x1008FF11: "volume", 0x1008FF12: "volume", 0x1008FF13: "volume",
         0x1008FF02: "brightness", 0x1008FF03: "brightness"}
+# From linux/videodev2.h and linux/v4l2-controls.h.
+V4L2_CID_PRIVACY, V4L2_EVENT_CTRL = 0x009A0910, 3
+VIDIOC_SUBSCRIBE_EVENT, VIDIOC_DQEVENT, VIDIOC_G_CTRL = 0x4020565A, 0x80885659, 0xC008561B
 
 
 def call(bus, name: str, path: str, method: str, args=None):
@@ -29,8 +40,62 @@ def level(bus, kind: str) -> str:
     return f"Volume {round(float(re.search(r'[0-9.]+', said)[0]) * 100)}%" + (", muted" if "MUTED" in said else "")
 
 
+def say(bus, text: str) -> None:
+    call(bus, "org.gnome.Orca.Service", "/org/gnome/Orca/Service", "org.gnome.Orca.Service.PresentMessage",
+         GLib.Variant("(s)", (text,)))
+
+
+def shutter_cameras() -> dict[int, str]:
+    """Open the cameras that report a shutter, ready to send its changes. This does not turn them on."""
+    cameras = {}
+    for path in sorted(glob.glob("/dev/video*")):
+        try:
+            camera = os.open(path, os.O_RDWR | os.O_NONBLOCK)
+        except OSError:
+            continue
+        try:
+            fcntl.ioctl(camera, VIDIOC_SUBSCRIBE_EVENT, struct.pack("=8I", V4L2_EVENT_CTRL, V4L2_CID_PRIVACY, *[0] * 6))
+            cameras[camera] = path
+        except OSError:
+            os.close(camera)
+    return cameras
+
+
+def shutter(closed: int) -> str:
+    return "Camera shutter closed" if closed else "Camera shutter open"
+
+
+def moved(camera: int) -> str:
+    event = bytearray(136)
+    fcntl.ioctl(camera, VIDIOC_DQEVENT, event)
+    return shutter(struct.unpack_from("=i", event, 16)[0])
+
+
+def check_camera(bus) -> None:
+    cameras = shutter_cameras()
+    if not cameras:
+        say(bus, "No camera here reports its shutter")
+        return
+    camera, path = next(iter(cameras.items()))
+    # Fails harmlessly when another program has the camera on already.
+    stream = subprocess.Popen(["ffmpeg", "-nostdin", "-loglevel", "error", "-f", "v4l2", "-i", path, "-t", "15", "-f", "null", "-"])
+    try:
+        if select.select([], [], [camera], 2)[2]:
+            return  # The announcer that runs since login has said it.
+        state = bytearray(struct.pack("=Ii", V4L2_CID_PRIVACY, 0))
+        fcntl.ioctl(camera, VIDIOC_G_CTRL, state)
+        say(bus, shutter(struct.unpack("=Ii", state)[1]))
+    finally:
+        stream.terminate()
+        stream.wait()
+
+
 def main() -> None:
     bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+    if sys.argv[1:] == ["--camera"]:
+        check_camera(bus)
+        return
+    cameras = list(shutter_cameras())
     screen = display.Display()
     # From XInput 2.1 on, raw events also arrive for keys another program has grabbed, as MATE does.
     xinput.XIQueryVersion(display=screen.display, opcode=screen.display.get_extension_major(xinput.extname),
@@ -38,15 +103,28 @@ def main() -> None:
     screen.screen().root.xinput_select_events([(xinput.AllMasterDevices, xinput.RawKeyReleaseMask)])
     released = None
     while True:
-        # Wait briefly after the last key: MATE needs a moment to make the change.
-        if not screen.pending_events() and not select.select([screen], [], [], 0.15 if released else None)[0]:
-            try:
-                call(bus, "org.gnome.Orca.Service", "/org/gnome/Orca/Service", "org.gnome.Orca.Service.PresentMessage",
-                     GLib.Variant("(s)", (level(bus, released),)))
-            except (GLib.Error, subprocess.SubprocessError, OSError, TypeError) as error:
-                print(error, flush=True)  # No backlight, sound or screen reader: nothing to say.
-            released = None
-            continue
+        if not screen.pending_events():
+            # Wait briefly after the last key: MATE needs a moment to make the change.
+            keys, _, changed = select.select([screen], [], cameras, 0.15 if released else None)
+            for camera in changed:
+                try:
+                    text = moved(camera)
+                except OSError:  # The camera is gone.
+                    cameras.remove(camera)
+                    os.close(camera)
+                    continue
+                try:
+                    say(bus, text)
+                except GLib.Error as error:
+                    print(error, flush=True)
+            if not keys and not changed:
+                try:
+                    say(bus, level(bus, released))
+                except (GLib.Error, subprocess.SubprocessError, OSError, TypeError) as error:
+                    print(error, flush=True)  # No backlight, sound or screen reader: nothing to say.
+                released = None
+            if not keys:
+                continue
         event = screen.next_event()
         if getattr(event, "evtype", None) == xinput.RawKeyRelease:
             # The data starts with the device number, the time and the key code.

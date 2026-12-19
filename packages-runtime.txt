@@ -141,7 +141,7 @@ creative-ae9
 akmod-creative-ae9
 # serrebios-boot reads and changes the firmware's boot options with it.
 efibootmgr
-# Control+Fn+arrows as volume and brightness keys on the Lenovo 82X7.
+# Windows+Fn+arrows as volume and brightness keys on the Lenovo 82X7.
 keyd
 # serrebios-key-announce watches the volume and brightness keys with it.
 python3-xlib

@@ -80,7 +80,8 @@ Sound starts on the card's speaker jacks. Hold the knob on the control module fo
 - Bitwarden Desktop is included from Flathub's stable channel. Software Updates includes its Flatpak updates.
 - Open iCloud from app search or Caja. Evolution can also sync iCloud mail, calendars and contacts.
 - Linda says the volume or screen brightness percentage after you press their keys.
-- On the Lenovo IdeaPad Slim 3 15IRU8, Control+Fn+Up and Control+Fn+Down change the volume, and Control+Fn+Left and Control+Fn+Right change the screen brightness. Fn and the arrows alone are still Page Up, Page Down, Home and End.
+- On laptops whose camera reports its shutter, such as the Lenovo IdeaPad Slim 3 15IRU8, Linda says "Camera shutter open" or "Camera shutter closed" when you slide it while a program uses the camera. At other times, open **Check camera shutter** from app search. It turns the camera on for a few seconds and saves no picture.
+- On the Lenovo IdeaPad Slim 3 15IRU8, Windows+Fn+Up and Windows+Fn+Down change the volume, and Windows+Fn+Left and Windows+Fn+Right change the screen brightness. Fn and the arrows alone are still Page Up, Page Down, Home and End.
 
 ## What's new in 45.20261217.1
 
