@@ -322,6 +322,13 @@ slim = run("rpm -q pluma evolution evolution-ews seadrive-gui seadrive-daemon dr
            "test ! -d /var/cache/fauxdacious-src && test ! -d /var/cache/openevv-src && "
            "! rpm -q --quiet libreoffice-core && ! rpm -q --quiet thunderbird && echo slim-ok")
 check("Pluma, Evolution and cloud clients installed without office suite or build caches", "slim-ok" in slim, slim)
+evolution = run("rpm -q --qf '%{VERSION}\\n' evolution evolution-data-server evolution-ews")
+versions = re.findall(r"(?m)^(\d+)\.(\d+)\.\d+\r?$", evolution)
+check("Evolution, Data Server and EWS are at least 3.63", len(versions) == 3 and
+      all(tuple(map(int, version)) >= (3, 63) for version in versions), evolution)
+evolution = run("ldd /usr/bin/evolution /usr/libexec/evolution-data-server/evolution-oauth2-handler")
+check("Evolution and its OAuth2 handler resolve runtime libraries", "libevolution-shell" in evolution and
+      "evolution-oauth2-handler:" in evolution and "not found" not in evolution, evolution)
 cloud = run(f"{U} systemctl --user is-enabled onedrive.service; "
             "pgrep -u liveuser -ax 'onedrive|dropbox|seadrive-gui|seadrive|rclone' || echo idle")
 check("Cloud clients wait for user setup", "disabled" in cloud and "idle" in cloud, cloud)

@@ -16,6 +16,14 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	mkdir -p /nix/var/nix/daemon-socket
 
 	bash /var/tmp/serrebios-branding.sh
+	evolution_rpms=/var/tmp/serrebios-evolution-rpms
+	dnf -y --repofrompath="evolution-edge,file://$evolution_rpms" --setopt=evolution-edge.gpgcheck=0 \
+		upgrade 'evolution*'
+	for package in evolution evolution-data-server evolution-ews; do
+		version=$(rpm -q --qf '%{VERSION}' "$package")
+		printf '3.63\n%s\n' "$version" | sort -VC
+	done
+	rm -rf -- "$evolution_rpms"
 	# Map a Super tap on release so Super chords still reach Marco and Linda.
 	(
 		work=$(mktemp -d)

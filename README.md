@@ -76,7 +76,7 @@ Sound starts on the card's speaker jacks. Hold the knob on the control module fo
 - **Change boot option**, in app search and its Power menu, lists the systems this computer can start, such as Windows and SerrebiOS. Restart into one once, or make it the default.
 - `apt-get` and Debian programs work, with the non-free, backports, source and popular outside repositories. See [Debian programs](#debian-programs).
 - Fenrir speaks with ReLoq C at the same speed as Linda.
-- Evolution 3.62.2 uses the GNOME login keyring to store Google sign-in tokens. On an installed system, your login password unlocks the keyring when you log in.
+- Evolution 3.63 or newer is built from GNOME's development branches, with matching Data Server and EWS builds. The login keyring stores Google sign-in tokens and unlocks with your login password.
 - Linda says the volume or screen brightness percentage after you press their keys.
 - On the Lenovo IdeaPad Slim 3 15IRU8, Control+Fn+Up and Control+Fn+Down change the volume, and Control+Fn+Left and Control+Fn+Right change the screen brightness. Fn and the arrows alone are still Page Up, Page Down, Home and End.
 
@@ -180,6 +180,7 @@ Run `sudo python3 test-vm.py /absolute/path/to/image.iso` on an Ubuntu host with
 The [SerrebiOS repository](https://sourceforge.net/p/serrebios/code/) contains the image configuration, application updaters and tests. The system keeps Fedora package identifiers and signed EFI paths for compatibility. SerrebiOS is an independent distribution.
 
 - [Fedora package sources](https://src.fedoraproject.org/) and [KIWI descriptions](https://forge.fedoraproject.org/releng/fedora-kiwi-descriptions)
+- [Evolution](https://gitlab.gnome.org/GNOME/evolution), [Evolution Data Server](https://gitlab.gnome.org/GNOME/evolution-data-server) and [Evolution EWS](https://gitlab.gnome.org/GNOME/evolution-ews)
 - [RPM Fusion packages](https://rpmfusion.org/) and [Brave](https://github.com/brave/brave-browser)
 - [Sound Blaster AE-9 driver](https://github.com/3xHelix/SbAe9-Drv) and [Goodix fingerprint driver package](https://github.com/antidoid/libfprint-tod-goodix-0.0.9)
 - [xcape 1.2 source](https://deb.debian.org/debian/pool/main/x/xcape/xcape_1.2.orig.tar.gz) for Windows key taps

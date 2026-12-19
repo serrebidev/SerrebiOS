@@ -45,6 +45,11 @@ done
 # Linda closure) into 755, and nothing but root could use it in the image.
 find "$HERE/overlay" -type d | sed "s#^$HERE/overlay##" | while read -r d; do chmod 755 "$DESC/root$d"; done
 chmod 1777 "$DESC/root/var/tmp"
+echo "== Evolution development RPMs"
+evolution_rpms=$DESC/root/var/tmp/serrebios-evolution-rpms
+mkdir -p "$evolution_rpms"
+sed 's/\r$//' "$HERE/kiwi/build-evolution-rpms.sh" |
+	docker run --rm -i -v "$evolution_rpms:/rpms" "fedora:$RELEASE" bash -s
 curl -fsSL -o "$WORK/keys/brave-core.asc" https://brave-browser-rpm-release.s3.brave.com/brave-core.asc
 curl -fsSL -o "$WORK/keys/sound-blaster-ae9.asc" https://download.copr.fedorainfracloud.org/results/3xhelix/SbAe9-Drv/pubkey.gpg
 curl -fsSL -o "$WORK/keys/keyd.asc" https://download.copr.fedorainfracloud.org/results/alternateved/keyd/pubkey.gpg
