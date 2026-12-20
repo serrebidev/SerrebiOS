@@ -230,7 +230,9 @@ def packages(term):
         name = row[0].rsplit(".", 1)[0]
         return (*classify((name,), row[1], term), name.casefold())
 
-    return sorted(rows.items(), key=rank)[:101]
+    # Every match is returned, ranked. collect() does the display cut and
+    # reports the true total, so nothing is silently dropped here.
+    return sorted(rows.items(), key=rank)
 
 
 class NotReady(Exception):
@@ -321,9 +323,15 @@ def apt_rows(box, term):
         lines = box_output(box, "apt-cache", "search", "--names-only", pattern)
     else:
         # apt-cache ANDs several patterns together, one per word, so the
-        # words do not have to sit side by side as a phrase.
-        lines = box_output(box, "apt-cache", "search",
-                           *[re.escape(word) for word in term.split()])
+        # words do not have to sit side by side as a phrase. A word with a
+        # channel alias (daily for nightly) becomes an either/or pattern,
+        # since apt-cache filters before the local alias matching can run.
+        patterns = []
+        for word in term.split():
+            alias = WORD_ALIASES.get(word.casefold())
+            patterns.append(f"{re.escape(word)}|{re.escape(alias)}" if alias
+                            else re.escape(word))
+        lines = box_output(box, "apt-cache", "search", *patterns)
     found = {}
     for line in lines:
         name, _, summary = line.partition(" - ")
@@ -429,8 +437,8 @@ CHANNEL_WORDS = {"beta", "edge", "daily", "nightly"}
 def snap_channels(name):
     """The beta and edge channels a snap publishes: {risk: (channel, version)}.
 
-    snapd prints ^ for a channel with nothing in it; such a channel has no
-    build to install and is skipped. The latest track wins over others.
+    snapd prints ^ (or --) for a channel with nothing in it; such a channel
+    has no build to install and is skipped. The latest track wins.
     """
     channels = {}
     try:
@@ -442,7 +450,7 @@ def snap_channels(name):
         if not match:
             continue
         track, risk, version = match.groups()
-        if version != "^" and (risk not in channels or track == "latest"):
+        if version not in ("^", "--") and (risk not in channels or track == "latest"):
             channels[risk] = (f"{track}/{risk}", version)
     return channels
 
@@ -475,33 +483,48 @@ def snaps(term):
                 rows[name] = found[name]
         return sorted(rows.items())
     found = snap_find(term)
-    if len(term.split()) > 1 and not found:
-        # snapd answers most multi-word queries with "No matching snaps";
-        # search the first word and filter here, as the Arch sources do.
-        found = snap_find(term.split()[0])
+    if len(term.split()) > 1:
+        # snapd answers a multi-word query with an unpredictable fuzzy
+        # match (or "No matching snaps") that can miss the named snap
+        # itself; always search the first word as well and filter here,
+        # as the Arch sources do.
+        for name, detail in snap_find(term.split()[0]).items():
+            found.setdefault(name, detail)
     rows = {name: detail for name, detail in found.items()
             if all_words(f"{name} {detail}", term)}
-    if CHANNEL_WORDS & set(term.casefold().split()):
-        # A search that names a channel also gets the snap's own beta and
-        # Daily (edge) builds as their own rows, when the snap publishes
-        # them. The key carries the channel for the install command.
-        words = term.casefold().split()
-        widened = set(words) | {WORD_ALIASES[word] for word in words if word in WORD_ALIASES}
-        base = " ".join(word for word in words if word not in CHANNEL_WORDS) or term
-        for name, detail in found.items():
+    words = term.casefold().split()
+    widened = set(words) | {WORD_ALIASES[word] for word in words if word in WORD_ALIASES}
+    named_channel = bool(CHANNEL_WORDS & set(words))
+    # The channels of the snap a search names are their own rows, whether or
+    # not the search asks for one: a plain search for an app shows its stable
+    # row and its beta and Daily (edge) rows side by side, each labelled, and
+    # the stable row says so when channel rows sit beside it. A search that
+    # names a channel gets that channel for every snap it matches. The key
+    # carries the channel for the install command.
+    base = " ".join(word for word in words if word not in CHANNEL_WORDS) or term
+    for name, detail in found.items():
+        if named_channel:
             if not all_words(f"{name} {detail}", base):
                 continue
-            summary = detail.split(", ", 2)[2] if detail.count(", ") >= 2 else ""
-            classic = ""
-            if summary.endswith(" (classic confinement)"):
-                summary = summary[:-len(" (classic confinement)")]
-                classic = " (classic confinement)"
-            for risk, (channel, version) in snap_channels(name).items():
-                label = "Beta" if risk == "beta" else "Daily"
-                if not widened & {risk, label.casefold()}:
-                    continue
-                rows[f"{name}@{channel}"] = (f"{name}, {version}, {summary} "
-                                             f"({label} channel){classic}")
+        elif name != words[0] or name not in rows:
+            # A plain search shows the named snap's channels beside its own
+            # row, never on their own when the snap itself did not match.
+            continue
+        summary = detail.split(", ", 2)[2] if detail.count(", ") >= 2 else ""
+        classic = ""
+        if summary.endswith(" (classic confinement)"):
+            summary = summary[:-len(" (classic confinement)")]
+            classic = " (classic confinement)"
+        added = False
+        for risk, (channel, version) in snap_channels(name).items():
+            label = "Beta" if risk == "beta" else "Daily"
+            if named_channel and not widened & {risk, label.casefold()}:
+                continue
+            rows[f"{name}@{channel}"] = (f"{name}, {version}, {summary} "
+                                         f"({label} channel){classic}")
+            added = True
+        if added and not named_channel and name in rows:
+            rows[name] = f"{detail} (Stable channel)"
     return sorted(rows.items())
 
 
@@ -568,7 +591,89 @@ def load(page, term, sources):
     GLib.idle_add(page.finish, rows, counts, errors)
 
 
+PACKAGE_SOURCES = {"System", "Debian", "Ubuntu", "Arch", "Arch AUR"}
+
+CHANNEL_NAMES = {"beta": "Beta", "nightly": "Nightly", "devedition": "Developer Edition",
+                 "esr": "ESR", "alpha": "Alpha"}
+
+ARCH_SUFFIXES = {"x86_64", "noarch", "i686", "i386", "aarch64", "armv7hl",
+                 "ppc64le", "s390x", "src"}
+
+
+def channel_of(name):
+    """(base, label) when a package name is a channel build of another app.
+
+    firefox-beta is the Beta channel of firefox; firefox-beta-bin is the
+    same build from a source that adds -bin. Anything else returns None.
+    """
+    parts = name.split("-")
+    if len(parts) >= 2 and parts[-1] in CHANNEL_NAMES:
+        return "-".join(parts[:-1]), CHANNEL_NAMES[parts[-1]]
+    if len(parts) >= 3 and parts[-1] == "bin" and parts[-2] in CHANNEL_NAMES:
+        return "-".join(parts[:-2]), CHANNEL_NAMES[parts[-2]]
+    return None
+
+
+def annotate_channels(matches):
+    """Name each channel build in a package source's results, and the stable one.
+
+    A channel build's row says which channel it is. When a source carries
+    channel builds of an app, the app's own row in that source says it is
+    the stable one, so a search shows the channels side by side, labelled,
+    instead of mixed together anonymously.
+    """
+    parsed = []
+    bases = set()
+    for key, detail in matches:
+        name = key
+        if "." in name and name.rsplit(".", 1)[1] in ARCH_SUFFIXES:
+            name = name.rsplit(".", 1)[0]
+        found = channel_of(name)
+        parsed.append((key, detail, name, found))
+        if found:
+            bases.add(found[0])
+    rows = []
+    for key, detail, name, found in parsed:
+        if found:
+            # A summary that already names the channel in brackets, such as
+            # the AUR's "(Nightly version)", needs no second label.
+            if f"({found[1]}" not in detail:
+                detail = f"{detail} ({found[1]} channel)"
+        elif name in bases:
+            detail = f"{detail} (Stable channel)"
+        rows.append((key, detail))
+    return rows
+
+
 def collect(page, term, sources, rows, counts, errors):
+    # A search ranks by relevance across every source. The source order only
+    # breaks ties, and every row still names its source. The ranking is
+    # applied to each source's full results before any are cut for display,
+    # so a flagship or a channel row is never dropped behind its own
+    # satellites, and the counts line reports each source's true total.
+    order = {name: index for index, name in enumerate(SOURCE_ORDER)}
+
+    def relevance(row):
+        key, detail, source = row
+        if source == "Flatpak":
+            _, app, _, branch = key.split("/")
+            fields = detail.split(", ")
+            display = fields[1] if len(fields) > 1 else app
+            names = [display, app]
+            if branch != "stable":
+                names.append(f"{display}-{branch}")
+            names = tuple(names)
+        elif source == "System":
+            names = (key.rsplit(".", 1)[0],)
+        elif "@" in key:
+            # A snap channel row: thunderbird@latest/beta also answers
+            # to thunderbird-beta, the name of the thing it installs.
+            base = key.split("@", 1)[0]
+            names = (base, f"{base}-{key.rsplit('/', 1)[-1]}")
+        else:
+            names = (key,)
+        return (*classify(names, detail, term), order.get(source, len(order)), names[0])
+
     with ThreadPoolExecutor(max_workers=max(2, len(sources))) as pool:
         jobs = {}
         for source in sources:
@@ -605,36 +710,20 @@ def collect(page, term, sources, rows, counts, errors):
             except (OSError, RuntimeError, ValueError, ImportError, GLib.Error, subprocess.TimeoutExpired) as error:
                 errors.append(f"{source} failed. {str(error)[-300:]}")
                 continue
-            shown = "first 100 matches" if term is not None and len(matches) > 100 else str(len(matches))
+            if isinstance(term, str) and source in PACKAGE_SOURCES:
+                matches = annotate_channels(matches)
+            shown = (f"first 100 of {len(matches)} matches" if term is not None
+                     and len(matches) > 100 else str(len(matches)))
             counts.append(f"{source} {shown}")
-            for key, detail in matches if term is None else matches[:100]:
-                rows.append((key, detail if page is drivers else f"{source}, {detail}", source))
+            triples = [(key, detail if page is drivers else f"{source}, {detail}", source)
+                       for key, detail in matches]
+            if isinstance(term, str):
+                triples.sort(key=relevance)
+                triples = triples[:100]
+            elif term is not None:
+                triples = triples[:100]
+            rows.extend(triples)
     if isinstance(term, str):
-        # A search ranks by relevance across every source. The source order above
-        # only breaks ties, and every row still names its source.
-        order = {name: index for index, name in enumerate(SOURCE_ORDER)}
-
-        def relevance(row):
-            key, detail, source = row
-            if source == "Flatpak":
-                _, app, _, branch = key.split("/")
-                fields = detail.split(", ")
-                display = fields[1] if len(fields) > 1 else app
-                names = [display, app]
-                if branch != "stable":
-                    names.append(f"{display}-{branch}")
-                names = tuple(names)
-            elif source == "System":
-                names = (key.rsplit(".", 1)[0],)
-            elif "@" in key:
-                # A snap channel row: thunderbird@latest/beta also answers
-                # to thunderbird-beta, the name of the thing it installs.
-                base = key.split("@", 1)[0]
-                names = (base, f"{base}-{key.rsplit('/', 1)[-1]}")
-            else:
-                names = (key,)
-            return (*classify(names, detail, term), order.get(source, len(order)), names[0])
-
         rows.sort(key=relevance)
 
 
