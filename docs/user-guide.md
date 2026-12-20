@@ -139,7 +139,7 @@ Installed lists desktop apps and Flatpaks. Several shortcuts may share a system 
 
 Use Up and Down to hear each result and its source. On Home and Browse, Enter reviews the selected app for installation. On Updates, Enter or Alt+U reviews **all updates from the sources with results**. If both have updates, the system upgrade runs first. Flatpak follows only if the first command succeeds. Each package manager asks for confirmation separately.
 
-Both sources start enabled. Alt+Y toggles system packages and Alt+P toggles **Flatpak (Flathub)**. Keep at least one selected. The first Flatpak search or category listing adds Flathub to your account. Flatpak updates cover apps and runtimes installed for you or for the whole system.
+All sources start enabled. Alt+Y toggles system packages, Alt+P toggles **Flatpak (Flathub)** and Alt+O toggles **Snap (Snap Store)**. Keep at least one selected. The first Flatpak search or category listing adds Flathub to your account. Flatpak updates cover apps and runtimes installed for you or for the whole system.
 
 Flatpak apps use the desktop accessibility service for Linda and Orca. Start one screen reader, open the app and press Tab to hear the controls. Individual apps still need to provide accessible names and keyboard navigation.
 
@@ -179,6 +179,15 @@ Arch is on, like Ubuntu and Debian. Nothing of Arch is downloaded until you firs
 - Arch programs use SerrebiOS's accessibility and speech, the same way Ubuntu programs do: windows register with SerrebiOS's accessibility service, and speech from inside Arch speaks through SerrebiOS's speech-dispatcher with Linda's voice and Linda's speech settings, and follows them when you change them.
 - Once a day, SerrebiOS updates only the Arch and AUR programs you installed, with the libraries they need. The rest of the container is not upgraded. Arch expects the whole system to move together, so leaving the rest behind is a trade-off: run `archlinux sudo pacman -Syu` yourself if you want the whole container upgraded.
 - To turn Arch off, run `serrebios-disable-arch`. Its install commands stop working and its programs stop updating. To turn it back on, run `serrebios-enable-arch` or open **Turn on Arch programs** from app search; it does not need setting up again. To remove Arch and every program in it, run `distrobox rm arch`.
+
+## Snap programs
+
+Snap is on, like the other sources. Type `sudo snap install NAME` in MATE Terminal, or install from the **Snap (Snap Store)** source in the App Store. The first install also downloads the pieces snapd itself needs. Programs you install appear in app search, and Linda and Orca read them like other programs.
+
+- `snap find NAME` searches the Snap Store. `snap list` shows your snaps. `sudo snap remove NAME` removes one.
+- Snap programs use SerrebiOS's accessibility and speech, the same way Ubuntu programs do. A desktop snap connects its desktop interface by itself when it is installed, and that connection is what lets its windows register with SerrebiOS's accessibility service and its speech reach SerrebiOS's speech-dispatcher, with Linda's voice and Linda's speech settings. A program still has to be accessible itself: one with no labels or no keyboard support stays silent, as it would on SerrebiOS itself.
+- Snaps update themselves. snapd checks the Snap Store several times a day and refreshes every snap on its own, whether you installed it or it came with another snap. That is snapd's own design and it differs from the Ubuntu and Arch rule, which updates only the programs you installed. Software Updates also lists snap updates that are waiting, and choosing them refreshes those snaps right away.
+- A few snaps ask for classic confinement, which means they run without the snap sandbox. App Store results mark them "classic confinement", and the App Store leaves those to you: read snap's own explanation in the terminal, then run `sudo snap install --classic NAME` yourself if you want that snap anyway.
 
 ## Drivers
 

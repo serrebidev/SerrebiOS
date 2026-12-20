@@ -91,6 +91,12 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	for command in arch-install aur-install; do ln -sfn archlinux /usr/local/bin/$command; done
 	systemctl --global enable serrebios-distrobox-update.timer
 	systemctl --global enable serrebios-linda-speech-sync.service serrebios-linda-speech-sync.path
+	# Snap programs: the socket starts snapd on demand, and classic snaps expect
+	# /snap to point at snapd's directory. A desktop snap's own interface
+	# connections give it the session's accessibility bus and speech socket, so
+	# Linda and Orca read snap programs like other programs.
+	ln -sfn /var/lib/snapd/snap /snap
+	systemctl --global enable snapd.session-agent.socket
 	ln -sfn /opt/fauxdacious/bin/fauxdacious /usr/local/bin/fauxdacious
 	ln -sfn /opt/fauxdacious/share/applications/fauxdacious.desktop /usr/local/share/applications/fauxdacious.desktop
 
@@ -122,6 +128,6 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	systemctl enable nix-daemon.socket dnf5-automatic.timer linda-update.timer \
 		$(printf 'source-app-update@%s.timer ' $source_apps) serrebios-install-speech.path \
 		fauxdacious-update.timer openevv-update.timer serrebi-apps-update.timer zoom-update.timer bitwarden-install.timer discord-install.timer edge-install.timer signal-install.timer teams-install.timer driver-install.timer serrebios-timezone.service \
-		akmods.service brltty.service tailscaled.service
+		akmods.service brltty.service tailscaled.service snapd.socket
 	set +euo pipefail
 fi

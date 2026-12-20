@@ -17,3 +17,4 @@ disable live-sound-report.timer
 enable akmods.service
 enable brltty.service
 enable tailscaled.service
+enable snapd.socket

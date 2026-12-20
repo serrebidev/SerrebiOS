@@ -17,6 +17,9 @@ gtk3
 libSM
 flatpak
 flatpak-session-helper
+# Snap programs (the Snap source in the App Store). snapd-selinux comes with
+# snapd, which is what lets strict snaps run with SELinux enforcing.
+snapd
 xdg-desktop-portal-gtk
 at-spi2-core
 mate-terminal

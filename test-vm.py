@@ -721,6 +721,13 @@ check("Ubuntu and Arch are ready to set up, and container updates are on",
       and "Install SerrebiOS and restart before turning on Arch programs." in flat
       and "\nenabled" in flat, containers)
 
+# Snap programs need the store for their first download, so this stops at
+# readiness: the package, the socket that starts snapd on demand, and /snap.
+snap = run("rpm -q snapd; systemctl is-enabled snapd.socket; readlink /snap")
+check("Snap programs are ready and on",
+      "snapd-" in snap and "\nenabled" in snap.replace("\r", "")
+      and "/var/lib/snapd/snap" in snap, snap)
+
 # Keep the speech test independent of mirrors and today's available updates.
 settings = run(f"{U} flatpak override --system --show; rpm -q xdg-desktop-portal-gtk at-spi2-core")
 check("Flatpak accessibility for Linda and Orca", all(value in settings for value in (

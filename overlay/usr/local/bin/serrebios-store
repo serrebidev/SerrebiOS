@@ -1,6 +1,7 @@
 #!/usr/bin/python3
 """Keyboard-first package search and updates for MATE."""
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -118,7 +119,7 @@ class NotReady(Exception):
 
 # Browse order: system first, then Flatpak, then the containers. Search ignores this
 # order and ranks by relevance instead; the order is only the tie-break.
-SOURCE_ORDER = ["System", "Flatpak", "Debian", "Ubuntu", "Arch", "Arch AUR"]
+SOURCE_ORDER = ["System", "Flatpak", "Debian", "Ubuntu", "Arch", "Arch AUR", "Snap"]
 
 # source: (container name, ready marker in ~/.local/share/serrebios, query kind)
 CONTAINERS = {
@@ -262,6 +263,55 @@ def container_rows(source, term):
     return pacman_rows(box, term, CONTAINERS[source][2] == "aur")
 
 
+def snap_find(term):
+    rows = {}
+    for line in output(["snap", "find", term]):
+        if line.startswith("No matching snaps"):
+            continue
+        match = re.fullmatch(r"(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(.*)", line)
+        if not match:
+            continue
+        name, version, _publisher, notes, summary = match.groups()
+        if name == "Name" or not re.fullmatch(r"[a-z0-9][a-z0-9-]*", name):
+            continue
+        if "classic" in notes.split(","):
+            summary += " (classic confinement)"
+        rows[name] = f"{name}, {version}, {summary}"
+    return rows
+
+
+def snaps(term):
+    if not shutil.which("snap"):
+        raise NotReady("Snap is not set up yet")
+    if term is None:
+        installed = {}
+        for line in output(["snap", "list"]):
+            fields = line.split()
+            if len(fields) >= 2 and fields[0] != "Name":
+                installed[fields[0]] = fields[1]
+        rows = {}
+        for line in output(["snap", "refresh", "--list"]):
+            match = re.fullmatch(r"(\S+)\s+(\S+)\s+.*", line)
+            if match and match.group(1) != "Name":
+                name, version = match.groups()
+                old = installed.get(name)
+                rows[name] = (f"{name}, {version}, update from {old}" if old else
+                              f"{name}, {version}, update available")
+        return sorted(rows.items())
+    if isinstance(term, tuple):
+        rows = {}
+        for name in term:
+            if "*" in name:
+                continue
+            found = snap_find(name)
+            if name in found:
+                rows[name] = found[name]
+        return sorted(rows.items())
+    found = snap_find(term)
+    return sorted((name, detail) for name, detail in found.items()
+                  if term in name.casefold() or term in detail.casefold())
+
+
 def driver_rows():
     return [("", line) for line in output(["/usr/local/bin/serrebios-drivers", "list"])]
 
@@ -339,6 +389,8 @@ def collect(page, term, sources, rows, counts, errors):
                 query = packages
             elif source == "Flatpak":
                 query = flatpaks
+            elif source == "Snap":
+                query = snaps
             else:
                 query = lambda value, source=source: container_rows(source, value)
             if isinstance(term, tuple):
@@ -526,6 +578,8 @@ def review(view, model, updates, remove):
             parts.append("flatpak update")
         if present & set(CONTAINERS):
             parts.append("/usr/local/bin/serrebios-distrobox-update")
+        if "Snap" in present:
+            parts.append("sudo snap refresh")
         transaction = ["/bin/sh", "-c", " && ".join(parts)]
     elif model[selected][2] == "Flatpak":
         transaction = ["flatpak", "--user", "install", "flathub", model[selected][0]]
@@ -538,6 +592,10 @@ def review(view, model, updates, remove):
         transaction = ["arch-install", model[selected][0]]
     elif model[selected][2] == "Arch AUR":
         transaction = ["aur-install", model[selected][0]]
+    elif model[selected][2] == "Snap":
+        # No --classic here: a snap that needs classic confinement is marked in
+        # its result text, and choosing it is the user's own terminal decision.
+        transaction = ["sudo", "snap", "install", model[selected][0]]
     else:
         # Root has its own package lists, which can be older than the results shown here.
         transaction = ["sudo", "/usr/bin/dnf5", "--refresh", "install", model[selected][0]]
@@ -569,7 +627,8 @@ source_buttons = {"System": Gtk.CheckButton.new_with_mnemonic("S_ystem packages"
                   "Debian": Gtk.CheckButton.new_with_mnemonic("D_ebian packages"),
                   "Ubuntu": Gtk.CheckButton.new_with_mnemonic("Ubuntu pac_kages"),
                   "Arch": Gtk.CheckButton.new_with_mnemonic("_Arch packages"),
-                  "Arch AUR": Gtk.CheckButton.new_with_mnemonic("Arch A_UR")}
+                  "Arch AUR": Gtk.CheckButton.new_with_mnemonic("Arch A_UR"),
+                  "Snap": Gtk.CheckButton.new_with_mnemonic("S_nap (Snap Store)")}
 for button in source_buttons.values():
     button.set_active(True)
     source_box.add(button)
@@ -587,7 +646,7 @@ search.connect("clicked", lambda _: home.start(entry.get_text().strip().casefold
 entry.connect("activate", lambda _: search.clicked())
 home.controls.add(search)
 
-browse = Page("Browse", "Select a category and press Alt+L for a selection of available apps. System apps come first, then Flatpak, then Debian, Ubuntu and Arch.")
+browse = Page("Browse", "Select a category and press Alt+L for a selection of available apps. System apps come first, then Flatpak, then Debian, Ubuntu, Arch, the AUR and Snap.")
 category = browse.target = Gtk.ComboBoxText()
 for name in CATEGORIES:
     category.append_text(name)
