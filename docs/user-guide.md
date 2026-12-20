@@ -319,6 +319,8 @@ If the sign-in window comes up blank, add `WINE_SIMULATE_WRITECOPY=1` in front o
 
 Hearthstone Access is a community mod, version 37.2 for Hearthstone 37.2, that patches Hearthstone to speak. It has no licence and contains Blizzard's own code, so SerrebiOS does not include it. The `serrebi-hearthstone-access` package in SerrebiOS's own repository downloads the current patch from [hearthstoneaccess.com](https://hearthstoneaccess.com/) when you install it and stages it. After Hearthstone is installed, in `drive_c/Program Files (x86)/Hearthstone` in the games prefix, running the helper copies the patch in. Run it again after every Hearthstone update. The mod was made for Windows and speaks through Windows screen readers or SAPI under Wine. The games prefix does have SAPI voices, from Audiogame Manager, but whether the mod's speech works there is untested until the game is installed: it may run without speech. It is included so everything is ready, not as a promise that it talks.
 
+For the full walkthrough, from installing the three packages to applying the patch and fixing a broken Battle.net, see [Hearthstone](hearthstone.md).
+
 ## Windows programs
 
 When you first open Windows Notepad, wait for **Starting Notepad** to close. Wine prepares its new profile in the background. You do not need to press Enter. On an installed system, this preparation can also happen at login.

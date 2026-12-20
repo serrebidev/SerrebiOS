@@ -36,7 +36,7 @@ More serrebi projects: [projects.serrebiradio.com](https://projects.serrebiradio
 
 ## Help
 
-This README is a summary. The [user guide](docs/user-guide.md) explains every feature, key and setting under its own heading. The [changelog](CHANGELOG.md) lists what is new in each release.
+This README is a summary. The [user guide](docs/user-guide.md) explains every feature, key and setting under its own heading. The [Hearthstone guide](docs/hearthstone.md) walks through installing Battle.net and Hearthstone, and applying the Hearthstone Access patch. The [changelog](CHANGELOG.md) lists what is new in each release.
 
 ## Download and install
 
