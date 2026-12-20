@@ -1,0 +1,10 @@
+[Unit]
+Description=Download Portal for Teams after the first startup
+
+[Timer]
+# The image leaves Portal for Teams out, because it brings libraries of its own.
+OnBootSec=3min
+OnCalendar=daily
+
+[Install]
+WantedBy=timers.target

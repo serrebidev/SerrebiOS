@@ -1,0 +1,10 @@
+[Unit]
+Description=Download Signal after the first startup
+
+[Timer]
+# The image leaves Signal out, because it brings libraries of its own.
+OnBootSec=3min
+OnCalendar=daily
+
+[Install]
+WantedBy=timers.target

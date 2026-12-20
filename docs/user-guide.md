@@ -225,6 +225,10 @@ Microsoft Edge is downloaded from Flathub in the same way, once, and Software Up
 
 Google Chrome is included as a system package, next to Brave, and Software Updates keeps it current.
 
+Signal is downloaded from Flathub in the same way, once, and Software Updates keeps it current. To prevent this, run `sudo systemctl disable --now signal-install.timer`.
+
+Microsoft no longer makes a Teams app for Linux. Portal for Teams, a community app that wraps the Teams web app, is downloaded from Flathub in the same way, once, and Software Updates keeps it current. To prevent this, run `sudo systemctl disable --now teams-install.timer`.
+
 ## Serrebi apps
 
 In **App Store**, open **Browse**, select **Serrebi apps** and press Alt+L. Keep **System packages** selected. Choose an app and press Enter to review installation. The [DNF catalog](https://dnf.serrebiradio.com/) lists package names for terminal users.

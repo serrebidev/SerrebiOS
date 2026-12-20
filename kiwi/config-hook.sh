@@ -117,7 +117,7 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	echo 'api-parameters Auth=keyfile:/etc/brlapi.key+user:1000+user:lightdm+polkit' >>/etc/brltty.conf
 	systemctl enable nix-daemon.socket dnf5-automatic.timer linda-update.timer \
 		$(printf 'source-app-update@%s.timer ' $source_apps) serrebios-install-speech.path \
-		fauxdacious-update.timer openevv-update.timer serrebi-apps-update.timer zoom-update.timer bitwarden-install.timer discord-install.timer edge-install.timer driver-install.timer serrebios-timezone.service \
+		fauxdacious-update.timer openevv-update.timer serrebi-apps-update.timer zoom-update.timer bitwarden-install.timer discord-install.timer edge-install.timer signal-install.timer teams-install.timer driver-install.timer serrebios-timezone.service \
 		akmods.service brltty.service tailscaled.service
 	set +euo pipefail
 fi
