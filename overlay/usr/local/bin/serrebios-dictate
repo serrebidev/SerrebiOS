@@ -14,7 +14,7 @@ mkdir -p "$run" "$dir"
 # 9>&-: programs left in the background must not keep the lock below.
 sound() { paplay "$sounds/$1.oga" 2>/dev/null 9>&- & }
 # Speak with ReLoq C, the voice Linda uses, not speech-dispatcher's espeak default.
-say() { timeout $((30 + ${#1} / 5)) spd-say -o reloq -P important -C -w -- "$1" 9>&-; }
+say() { timeout $((30 + ${#1} / 5)) spd-say -o reloq -r 22 -P important -C -w -- "$1" 9>&-; }
 
 # Holding the keys down repeats them. A press this soon after the last one is a repeat.
 delay=$(xset q | sed -n 's/.*auto repeat delay: *\([0-9]*\).*/\1/p')
@@ -61,7 +61,7 @@ if ! recording "$pid"; then
 		timeout 600 tail --pid="$pid" -f /dev/null && exit
 		kill -INT "$pid"
 		rm -f "$run/pid" "$run/speech.wav"
-		spd-say -o reloq -P important -- "Dictation stopped listening after ten minutes."
+		spd-say -o reloq -r 22 -P important -- "Dictation stopped listening after ten minutes."
 	) 9>&- >/dev/null 2>&1 &
 	exit
 fi
