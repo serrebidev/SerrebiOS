@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Orca Screen Reader
+# Only Linda speaks in the session. This system entry is neutralized, so the
+# screen-reader-enabled autostart condition can never start Orca alongside
+# Linda, whatever that key is set to. The user-level hidden entry stays in
+# place as well. The login screen has its own configuration and is not
+# affected: Orca still speaks there, before sign-in.
+Hidden=true
+NoDisplay=true
