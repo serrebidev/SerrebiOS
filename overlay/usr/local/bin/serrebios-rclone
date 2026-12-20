@@ -1,0 +1,139 @@
+#!/usr/bin/python3
+"""Manage rclone connections from the MATE desktop."""
+from pathlib import Path
+import subprocess
+from threading import Thread
+
+import gi
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, GLib, Gtk
+
+ROOT = Path.home() / "Cloud"
+RCLONE = ["rclone", "--password-command", "zenity --password --title=Rclone"]
+
+
+def command(*args):
+    result = subprocess.run(args, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    if result.returncode:
+        raise RuntimeError(result.stderr.strip() or f"{args[0]} could not finish.")
+    return result.stdout
+
+
+def mount_path(name):
+    if not name or name in (".", "..") or "/" in name or name.startswith("-"):
+        raise ValueError("Rename this remote in Configure before opening it.")
+    path = ROOT / name
+    if path.is_symlink():
+        raise ValueError("The mount folder is a symbolic link. Choose a different remote name.")
+    return path
+
+
+def connected(path):
+    if not path.is_mount():
+        return False
+    if command("findmnt", "-n", "-o", "FSTYPE", "-M", path).strip() != "fuse.rclone":
+        raise ValueError("Another filesystem is using this folder.")
+    return True
+
+
+def manage(action, name):
+    if action == "Configure":
+        command("mate-terminal", "--disable-factory", "-x", "rclone", "config")
+    elif action in ("Open", "Disconnect"):
+        path = mount_path(name)
+        if action == "Disconnect":
+            if connected(path):
+                command("fusermount3", "-u", path)
+        else:
+            path.mkdir(mode=0o700, parents=True, exist_ok=True)
+            if not connected(path):
+                command(*RCLONE, "mount", name + ":", path, "--daemon", "--vfs-cache-mode", "writes",
+                        "--vfs-write-back", "0s")
+            subprocess.Popen(["caja", str(path)])
+    names = [line.removesuffix(":") for line in command(*RCLONE, "listremotes").splitlines()]
+    if ROOT.is_dir():
+        names.extend(p.name for p in ROOT.iterdir() if p.name not in names and not p.is_symlink() and p.is_mount())
+    return [(n, (ROOT / n).is_mount() if n not in (".", "..") and "/" not in n else False)
+            for n in sorted(names, key=str.casefold)]
+
+
+class Manager(Gtk.Window):
+    def __init__(self):
+        super().__init__(title="Rclone Manager")
+        self.set_border_width(16)
+        self.connect("destroy", Gtk.main_quit)
+        self.connect("key-press-event", self.key)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        self.add(box)
+        self.status = Gtk.Label(xalign=0)
+        box.add(self.status)
+        self.mounted = set()
+        self.remotes = Gtk.ComboBoxText()
+        label = Gtk.Label.new_with_mnemonic("_Remote (cloud account)")
+        label.set_mnemonic_widget(self.remotes)
+        box.add(label)
+        box.add(self.remotes)
+        buttons = Gtk.Box(spacing=8)
+        box.add(buttons)
+        self.buttons = {}
+        for action in ("Open", "Disconnect", "Configure", "Refresh"):
+            title = {"Open": "_Open in Caja", "Refresh": "Re_fresh"}.get(action, "_" + action)
+            button = Gtk.Button.new_with_mnemonic(title)
+            button.connect("clicked", self.start, action)
+            buttons.add(button)
+            self.buttons[action] = button
+        self.remotes.connect("changed", self.selection)
+        self.buttons["Open"].set_can_default(True)
+        self.buttons["Open"].grab_default()
+        self.show_all()
+        self.start(None, "Refresh")
+
+    def key(self, window, event):
+        if event.keyval == Gdk.KEY_Escape:
+            self.close()
+            return True
+        return False
+
+    def selection(self, combo):
+        name = combo.get_active_id()
+        self.buttons["Open"].set_sensitive(bool(name))
+        self.buttons["Disconnect"].set_sensitive(name in self.mounted)
+
+    def start(self, button, action):
+        name = self.remotes.get_active_id()
+        self.get_child().set_sensitive(False)
+        self.status.set_text("Working…")
+
+        def work():
+            try:
+                rows = manage(action, name)
+            except (OSError, RuntimeError, ValueError) as error:
+                GLib.idle_add(self.finish, name, [], str(error))
+            else:
+                GLib.idle_add(self.finish, name, rows, None)
+        Thread(target=work, daemon=True).start()
+
+    def finish(self, name, rows, error):
+        self.get_child().set_sensitive(True)
+        self.mounted = {n for n, mounted in rows if mounted}
+        self.remotes.remove_all()
+        for n, mounted in rows:
+            self.remotes.append(n, n + (" — connected" if mounted else " — disconnected"))
+        if not self.remotes.set_active_id(name or ""):
+            self.remotes.set_active(0)
+        self.selection(self.remotes)
+        self.status.set_text("Open connects the selected account. Close files before disconnecting." if rows
+                             else "Choose Configure, then type n to add a remote. Follow the terminal prompts.")
+        (self.remotes if rows else self.buttons["Configure"]).grab_focus()
+        if error:
+            dialog = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.ERROR,
+                                       buttons=Gtk.ButtonsType.CLOSE, text="Rclone could not finish")
+            dialog.format_secondary_text(error)
+            dialog.run()
+            dialog.destroy()
+
+
+if __name__ == "__main__":
+    Manager()
+    Gtk.main()

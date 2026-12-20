@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Rclone Manager
+Comment=Connect cloud storage and open files in Caja
+Exec=serrebios-cloud Rclone
+TryExec=rclone
+Keywords=cloud;mount;remote;
+Icon=folder-remote
+Categories=Network;FileTransfer;

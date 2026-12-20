@@ -1,7 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Google Drive
-Comment=Set up or start Google Drive after installation
-Exec=serrebios-cloud GoogleDrive
-Icon=folder-remote
-Categories=Network;FileTransfer;

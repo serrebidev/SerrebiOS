@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Copy a share link or direct download link: serrebios-cloud-link share|download PATH
 
-PATH is in ~/SeaDrive, ~/GoogleDrive, ~/OneDrive or a Dropbox folder, and the account that folder
+PATH is in ~/SeaDrive, ~/OneDrive or a Dropbox folder, and the account that folder
 is signed in to is used. SeaDrive's own Linux client only offers this in a dialog it never adds to
 a file manager. A link the item already has is reused. Otherwise a new one is made. Anyone with the
 link can open the item.
@@ -59,20 +59,6 @@ def link(path: pathlib.Path) -> str:
     return reply.json()["link"]
 
 
-def google_link(path: pathlib.Path, kind: str) -> str:
-    """rclone shares the item with anyone who has the link, and answers https://drive.google.com/open?id=ID."""
-    inner = path.relative_to(HOME / "GoogleDrive").as_posix()
-    reply = subprocess.run(["rclone", "link", "googledrive:" + inner, "--drive-export-formats", "link.html"],
-                           capture_output=True, text=True, timeout=60)
-    if reply.returncode:
-        raise LookupError((reply.stderr.strip().splitlines() or ["rclone failed."])[-1])
-    shared = reply.stdout.strip()
-    if kind == "share":
-        return shared
-    item = urllib.parse.parse_qs(urllib.parse.urlsplit(shared).query)["id"][0]
-    return "https://drive.google.com/uc?export=download&id=" + item
-
-
 def onedrive_link(path: pathlib.Path) -> str:
     """Ask Microsoft directly: the OneDrive client refuses to make a link while it is syncing."""
     signin = HOME / ".config/onedrive/refresh_token"
@@ -112,9 +98,7 @@ def with_option(link: str, name: str) -> str:
 def main() -> None:
     kind, path = sys.argv[1], pathlib.Path(sys.argv[2])
     try:
-        if path.is_relative_to(HOME / "GoogleDrive"):
-            text = google_link(path, kind)
-        elif path.is_relative_to(HOME / "OneDrive"):
+        if path.is_relative_to(HOME / "OneDrive"):
             text = onedrive_link(path)
             if kind == "download":
                 text = with_option(text, "download")

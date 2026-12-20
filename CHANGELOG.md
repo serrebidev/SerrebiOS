@@ -2,6 +2,11 @@
 
 Newest release first. The [user guide](docs/user-guide.md) explains each feature.
 
+## 45.20261219.1
+
+- Added FastGH by masonasons and a Serrebi apps category in App Store. Press Alt+B, choose **Serrebi apps**, then press Alt+L. [Browse the signed DNF catalog](https://dnf.serrebiradio.com/).
+- Replaced the dedicated Google Drive setup with Rclone Manager. Open configured remotes in Caja and disconnect them with keyboard shortcuts. See [Cloud storage](docs/user-guide.md#cloud-storage).
+
 ## 45.20261219
 
 - NVIDIA's driver is no longer in the image. The installer detects your hardware and downloads the driver only if your PC needs it. See [Drivers](docs/user-guide.md#drivers).

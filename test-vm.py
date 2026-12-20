@@ -402,10 +402,10 @@ keys = run(f"{U} gsettings list-recursively org.mate.Marco.global-keybindings | 
 check("Ctrl+Super+Arrow switches workspaces", all(
     f"switch-to-workspace-{d.lower()} '<Control><Super>{d}'" in keys
     for d in ("Left", "Right", "Up", "Down")), keys)
-apps = run(f"{U} fenrir --check-config && for app in fenrir fastedit fastsmrw fastplay fastroute frplay; do "
+apps = run(f"{U} fenrir --check-config && for app in fenrir fastedit fastgh fastsmrw fastplay fastroute frplay; do "
            'exe=$(command -v "$app") && test -x "$exe" && ! ldd "$exe" | grep "not found" || break; '
            'test "$app" = frplay || test -s /usr/local/share/applications/$app.desktop || break; echo "ready $app"; done')
-check("Fenrir and Fast apps installed with runtime libraries", apps.count("ready ") == 6, apps)
+check("Fenrir and Fast apps installed with runtime libraries", apps.count("ready ") == 7, apps)
 radio = run("exe=$(readlink -f $(command -v blindradio)) && ! ldd $exe | grep 'not found' && "
             "test -s /usr/local/share/applications/blindradio.desktop && echo radio-ok")
 check("BlindRadio installed with runtime libraries", "radio-ok" in radio, radio)
@@ -415,8 +415,11 @@ check("Fn key map is valid and stays off on other computers", "No errors" in key
 trim = run("rpm -q marco mate-desktop vlc >/dev/null && test -x /usr/local/bin/serrebitorrent && "
            "! rpm -q --quiet compiz && ! rpm -q --quiet parole && ! rpm -q --quiet transmission-gtk && echo trim-ok")
 check("Marco, VLC and SerrebiTorrent kept without duplicate apps", "trim-ok" in trim, trim)
-slim = run("rpm -q pluma evolution evolution-ews seadrive-gui seadrive-daemon dropbox onedrive rclone python3-caja && "
-           "test -x /usr/local/bin/serrebios-cloud && "
+slim = run("rpm -q serrebios-desktop pluma evolution evolution-ews seadrive-gui seadrive-daemon dropbox onedrive rclone python3-caja && "
+           "test -x /usr/local/bin/serrebios-cloud && test -x /usr/local/bin/serrebios-rclone && "
+           "test -f /etc/yum.repos.d/serrebios.repo && test -s /etc/pki/rpm-gpg/RPM-GPG-KEY-SerrebiOS && "
+           "test ! -e /etc/systemd/user/serrebios-googledrive.service && "
+           "test ! -e /usr/local/share/applications/googledrive.desktop && "
            "test -f /usr/share/caja-python/extensions/serrebios_cloud.py && "
            "test ! -d /var/cache/fauxdacious-src && test ! -d /var/cache/openevv-src && "
            "! rpm -q --quiet libreoffice-core && ! rpm -q --quiet thunderbird && echo slim-ok")
@@ -580,22 +583,19 @@ copy_link("SeaDrive", "Copy share link", "http://127.0.0.1:8099/f/made-1/")
 copy_link("SeaDrive", "Copy download link", "http://127.0.0.1:8099/f/made-1/?dl=1")
 run(f"{U} xdotool key alt+F4; pkill -f /tmp/sea.py; rm -rf /home/liveuser/SeaDrive /home/liveuser/.seadrive; sleep 1")
 
-# Google Drive: rclone's real mount over a local folder, and a stand-in for the one command that needs an account.
-run(f"""{U} HOME=/home/liveuser sh -c 'mkdir -p ~/.config/rclone /tmp/gd; echo x >"/tmp/gd/plum & pear.txt"
-printf "[googledrive]\\ntype = alias\\nremote = /tmp/gd\\n" >~/.config/rclone/rclone.conf'
-cat >/usr/local/bin/rclone <<'E'
-#!/bin/sh
-[ "$1 $2" = "link googledrive:plum & pear.txt" ] && echo "https://drive.google.com/open?id=ID-1" || {{ echo "unexpected: $*" >&2; exit 1; }}
-E
-chmod 755 /usr/local/bin/rclone""")
-mounted = run(f"{U} systemctl --user start serrebios-googledrive.service; findmnt -no FSTYPE /home/liveuser/GoogleDrive; {U} ls /home/liveuser/GoogleDrive")
-check("Google Drive mounts at ~/GoogleDrive", "fuse.rclone" in mounted and "plum & pear.txt" in mounted, mounted)
-run(f"({U} HOME=/home/liveuser setsid caja --select '/home/liveuser/GoogleDrive/plum & pear.txt' >/dev/null 2>&1 </dev/null &)")
-wait_for(active, "GoogleDrive", 15)
-copy_link("Google Drive", "Copy share link", "https://drive.google.com/open?id=ID-1")
-copy_link("Google Drive", "Copy download link", "https://drive.google.com/uc?export=download&id=ID-1")
-run(f"{U} xdotool key alt+F4; {U} systemctl --user stop serrebios-googledrive.service; rm -rf /usr/local/bin/rclone /home/liveuser/GoogleDrive "
-    "/home/liveuser/.config/rclone /tmp/gd; sleep 1")
+# Use an isolated local alias so the manager needs no network or credentials.
+run(f"""{U} sh -c 'mkdir -p /tmp/rclone-test/files; echo ok >"/tmp/rclone-test/files/plum & pear.txt"
+printf "[My Cloud]\\ntype = alias\\nremote = /tmp/rclone-test/files\\n" >/tmp/rclone-test/config'
+({U} HOME=/home/liveuser RCLONE_CONFIG=/tmp/rclone-test/config setsid serrebios-rclone >/tmp/manager.log 2>&1 </dev/null &)""")
+wait_for(active, "Rclone Manager", 15)
+run(f"sleep 2; {U} xdotool key alt+o")
+mount = "'/home/liveuser/Cloud/My Cloud'"
+mounted = wait_for(f"findmnt -no FSTYPE -M {mount} && {U} ls {mount}", "pear.txt", 20)
+check("Rclone Manager opens a remote with spaces", "fuse.rclone" in mounted and "plum & pear.txt" in mounted, mounted)
+run(f"{U} xdotool search --name '^Rclone Manager$' windowactivate --sync key alt+d")
+closed = wait_for(f"mountpoint -q {mount} || echo disconnected", "disconnected", 15)
+check("Rclone Manager disconnects", "disconnected" in closed, closed + run("cat /tmp/manager.log"))
+run(f"{U} xdotool key Escape; rm -rf /tmp/rclone-test")
 
 # OneDrive and Dropbox: Microsoft's servers and Dropbox's daemon have stand-ins. Dropbox's own client talks to the latter.
 CLOUD = base64.b64encode(b"""
@@ -722,6 +722,7 @@ check("App Store and Software Updates replace Dragora", store.count("not install
 run("mkdir -p /tmp/store-test; printf '%s\\n' '#!/bin/sh' "
     "'echo \"apricot.x86_64|1|Fruit browser\"' 'echo \"plum.noarch|2|Fruit editor\"' "
     "'echo \"speech-dispatcher.x86_64|3|Speech service\"' "
+    "'echo \"serrebi-blindback.x86_64|1|Folder backup\"' "
     ">/tmp/store-test/dnf5; printf '%b\\n' '#!/bin/sh' "
     "'if [ \"$1\" = list ]; then echo \"org.example.Fruit\\tx86_64\\tstable\\tFruit reader\\t1\\tuser\"; exit; fi' "
     "'echo \"app/org.example.Fruit/x86_64/stable\\tFruit reader\"' "
@@ -741,6 +742,9 @@ check("Linda reads Flatpak updates", "Fruit reader" in spoken, spoken + run("cat
 spoken = run(f"start=$(stat -c%s {LOG}); {U} xdotool key alt+b sleep 1 key alt+y sleep 1 key alt+l sleep 3; "
              f"tail -c +$((start+1)) {LOG} | grep -i speak | tail -15")
 check("Linda reads the Accessibility category listing", "Speech service" in spoken, spoken + run("cat /tmp/store.log"))
+spoken = run(f"start=$(stat -c%s {LOG}); {U} xdotool key alt+g sleep 1 key Down sleep 1 key alt+l sleep 3; "
+             f"tail -c +$((start+1)) {LOG} | grep -i speak | tail -15")
+check("Serrebi apps are discoverable", "Folder backup" in spoken, spoken + run("cat /tmp/store.log"))
 spoken = run(f"start=$(stat -c%s {LOG}); {U} xdotool key alt+d sleep 4; "
              f"{U} xdotool type --delay 150 pluma; sleep 1; {U} xdotool key Return sleep 2; "
              f"tail -c +$((start+1)) {LOG} | grep -i speak")
@@ -858,7 +862,7 @@ sock = run("systemctl is-active nix-daemon.socket && test -S /nix/var/nix/daemon
 check("Nix daemon socket available", "nix-ok" in sock, sock)
 
 # Exercise menu entries as liveuser, including Fenrir's terminal-only mode.
-for app in ("teamtalk", "fastedit", "fastsmrw", "fastplay", "fastroute", "fenrir"):
+for app in ("teamtalk", "fastedit", "fastgh", "fastsmrw", "fastplay", "fastroute", "fenrir"):
     run(f"{U} gio launch /usr/local/share/applications/{app}.desktop >/tmp/{app}.log 2>&1; sleep 5")
     # The process name can come from either the symlink or the underlying binary.
     launch = run(f'for p in /proc/[0-9]*/exe; do case "$(readlink "$p")" in /opt/{app}/*) '

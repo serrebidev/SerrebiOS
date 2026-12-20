@@ -195,15 +195,21 @@ Telegram Desktop is included. Zoom's licence does not allow copies in the image,
 
 Bitwarden is downloaded from Flathub in the same way, once, and Software Updates keeps it current. To prevent this, run `sudo systemctl disable --now bitwarden-install.timer`.
 
+## Serrebi apps
+
+In **App Store**, open **Browse**, select **Serrebi apps** and press Alt+L. Keep **System packages** selected. Choose an app and press Enter to review installation. The [DNF catalog](https://dnf.serrebiradio.com/) lists package names for terminal users.
+
+**FastGH** by masonasons is included. Find it in app search or run `fastgh`. It uses the same updater as FastPlay.
+
 ## Cloud storage
 
-In Caja, press Shift+F10 and choose **Cloud storage**. SeaDrive, Dropbox, OneDrive and Google Drive open a local folder or offer setup after installation. **iCloud in browser** opens Apple's website. You can also find these entries in app search.
+In Caja, press Shift+F10 and choose **Cloud storage**. SeaDrive, Dropbox and OneDrive open a local folder or offer setup after installation. **iCloud in browser** opens Apple's website. You can also find these entries in app search.
 
-To share, press Shift+F10 on one file or folder in SeaDrive, Dropbox, OneDrive or Google Drive and choose **Copy share link**, or **Copy download link** for a file. Anyone with the link can open the item. The item must have finished uploading. A work or school account can forbid such links, and you then hear the reason. For iCloud, share from its website.
+To share, press Shift+F10 on one file or folder in SeaDrive, Dropbox or OneDrive and choose **Copy share link**, or **Copy download link** for a file. Anyone with the link can open the item. The item must have finished uploading. A work or school account can forbid such links, and you then hear the reason. For iCloud, share from its website.
 
 - **SeaDrive** mounts your libraries at `~/SeaDrive` when connected. A link an item already has is used again.
 - **Dropbox** downloads its sync engine on first setup. The default folder is `~/Dropbox`.
-- **Google Drive** opens the browser on first setup. Sign in and choose **Allow**. Your files then appear at `~/GoogleDrive`, now and at each login. Google documents appear as links that open in the browser. SerrebiOS uses rclone and its shared Google sign-in, which Google will slow down from 1 April 2027. To stop the folder from connecting, run `systemctl --user disable --now serrebios-googledrive.service`.
+- **Rclone Manager** lists cloud accounts, called remotes. Press Alt+C for **Configure**. In the terminal, type `n`, choose a name, then follow rclone’s prompts for your provider. Type `q` at the main menu to return. Choose a remote and press Alt+O to open it in Caja under `~/Cloud`. Changes affect the remote. Wait for uploads to finish and close files before pressing Alt+D to disconnect. Alt+F refreshes the list. Closing the manager leaves connections open until you disconnect or sign out.
 - **OneDrive** uses the Linux command-line client. Follow the terminal instructions to sign in. Paste the full redirect URL only into the requesting terminal. Type `yes` to enable two-way sync now and at login. The default sync includes all files in `~/OneDrive`. Changes and deletions can propagate both ways. To stop automatic syncing, run `systemctl --user disable --now onedrive.service`.
 
 If you choose a custom folder, open it in Caja and press Ctrl+D to bookmark it.

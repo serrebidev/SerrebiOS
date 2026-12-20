@@ -11,7 +11,7 @@ class CloudStorage(GObject.GObject, Caja.MenuProvider):
         menu = Caja.Menu()
         item.set_submenu(menu)
         for service, label in (("SeaDrive", "SeaDrive"), ("Dropbox", "Dropbox"), ("OneDrive", "OneDrive"),
-                               ("GoogleDrive", "Google Drive"), ("iCloud", "iCloud in browser")):
+                               ("Rclone", "Rclone Manager"), ("iCloud", "iCloud in browser")):
             action = Caja.MenuItem(name="SerrebiOS::" + service, label=label,
                                    tip="Open or set up " + label, icon="folder-remote")
             action.connect("activate", self.open_folder, service)
@@ -30,11 +30,10 @@ class CloudStorage(GObject.GObject, Caja.MenuProvider):
         parts = pathlib.Path(path).relative_to(home).parts
         # A team's Dropbox folder has the team's name in it.
         service = "Dropbox" if parts and "Dropbox" in parts[0] else "".join(parts[:1])
-        if len(parts) <= {"SeaDrive": 2, "GoogleDrive": 1, "OneDrive": 1, "Dropbox": 1}.get(service, len(parts)):
+        if len(parts) <= {"SeaDrive": 2, "OneDrive": 1, "Dropbox": 1}.get(service, len(parts)):
             return []
         items = []
-        # A Google document is only a link here, so there is no file to download.
-        only_share = files[0].is_directory() or path.endswith(".link.html")
+        only_share = files[0].is_directory()
         for kind in ("share",) if only_share else ("share", "download"):
             item = Caja.MenuItem(name="SerrebiOS::Link" + kind, label=f"Copy {kind} link",
                                  tip="Anyone with the link can open this item", icon="edit-copy")

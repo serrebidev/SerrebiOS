@@ -1,5 +1,5 @@
 [Unit]
-Description=Update ReLoq C, TeamTalk, FastPlay, FastSMRW, FastEdit, BlindFB, BlindPilot, BlindRadio, BlindRSS, blindDL, Accessible IPTV Client and SerrebiTorrent
+Description=Update ReLoq C, TeamTalk, FastPlay, FastSMRW, FastGH, FastEdit, BlindFB, BlindPilot, BlindRadio, BlindRSS, blindDL, Accessible IPTV Client and SerrebiTorrent
 Wants=network-online.target
 After=network-online.target
 ConditionKernelCommandLine=!rd.live.image

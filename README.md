@@ -23,13 +23,13 @@ More serrebi projects: [projects.serrebiradio.com](https://projects.serrebiradio
 - [WiFi Settings](docs/user-guide.md#wifi-settings), an [App Store](docs/user-guide.md#app-store-and-software-updates) and a [Drivers](docs/user-guide.md#drivers) list, all made for the keyboard.
 - The installer detects your hardware and downloads drivers, including NVIDIA's.
 - `apt-get` and [Debian programs](docs/user-guide.md#debian-programs) work next to Fedora packages and Flatpak apps.
-- [Cloud storage](docs/user-guide.md#cloud-storage) for SeaDrive, Dropbox, OneDrive and Google Drive, with share links from the context menu in Caja.
+- [Cloud storage](docs/user-guide.md#cloud-storage) for SeaDrive, Dropbox, OneDrive and Rclone Manager from the context menu in Caja.
 - iCloud in the browser, and its mail, calendars and contacts in Evolution.
 - [NextDNS](docs/user-guide.md#nextdns) blocks ads, trackers and malicious sites in every program.
 - Firefox, Brave, Evolution and Telegram are included. An installed system adds Zoom and Bitwarden by itself.
 - Windows programs run through Wine, and Audiogame Manager installs Windows audio games.
 - Many [audio games](docs/user-guide.md#audio-games), Linux Game Manager and a client for MUDs.
-- Accessible apps for media and more: BlindRSS, BlindRadio, Accessible IPTV Client, blindDL, SerrebiTorrent, BlindPilot, BlindFB, FastPlay, FastSMRW, TeamTalk, Fauxdacious, Talking Clock, Talking Maps and Sona Media Center.
+- Accessible apps for media and more: BlindRSS, BlindRadio, Accessible IPTV Client, blindDL, SerrebiTorrent, BlindPilot, BlindFB, FastGH, FastPlay, FastSMRW, TeamTalk, Fauxdacious, Talking Clock, Talking Maps and Sona Media Center.
 - Fenrir reads the text console.
 - Support for the [Sound Blaster AE-9](docs/user-guide.md#sound-blaster-ae-9) and for Broadcom Wi-Fi in older Intel Macs.
 - The system, Linda and the other apps update themselves.
@@ -63,13 +63,15 @@ SerrebiOS has no telemetry, analytics or accounts of its own. It makes these con
 - Address lookups go to NextDNS, through a profile that the SerrebiOS project runs with logs turned off. NextDNS handles them under its [privacy policy](https://nextdns.io/privacy). You can [turn it off](docs/user-guide.md#nextdns).
 - The network connection is checked against a Fedora server, which also detects sign-in pages.
 - The time zone is looked up from your internet address during installation, or the first time an offline installation goes online.
-- Updates come from Fedora, RPM Fusion, Flathub, GitHub and the other [sources](CREDITS.md) of the included programs. Zoom and Bitwarden are downloaded after installation.
+- Updates come from the [signed SerrebiOS repository](https://dnf.serrebiradio.com/), Fedora, RPM Fusion, Flathub, GitHub and the other [sources](CREDITS.md) of the included programs. Zoom and Bitwarden are downloaded after installation.
 
 Dictation stays on your computer. The programs and cloud services you use have their own privacy policies.
 
 ## Building
 
 Run `sudo sh build.sh` from this directory on a Linux host with Docker and Git. The build uses a privileged container. Set `WORK` to a dedicated build directory if needed. The default is `/root/serrebios`. A rebuild replaces the contents of `out`, `out-build` and the temporary KIWI checkout. Save earlier images elsewhere first.
+
+The [DNF packaging repository](https://github.com/serrebidev/SerrebiOS-Repo-DNF) supplies the seven bundled Serrebi apps and the desktop integration package. Publish any changes to its desktop-files list and their contents before building a release. The RPM installation replaces those overlay files.
 
 The ISO and checksum appear in `$WORK/out`. The build fetches current packages and application releases. It does not reproduce historical images byte for byte.
 

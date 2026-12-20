@@ -49,6 +49,11 @@ APPS = [
         "comment": "Accessible social media client", "categories": "Network;",
     },
     {
+        "id": "fastgh", "repo": "FastGH", "asset": r"FastGH-[\d.]+-Linux-x86_64\.tar\.gz",
+        "github": "masonasons", "exe": "FastGH", "name": "FastGH",
+        "comment": "Accessible GitHub client", "categories": "Development;RevisionControl;",
+    },
+    {
         "id": "fastedit", "repo": "FastEdit", "asset": r"FastEdit\.tar\.gz",
         "github": "masonasons", "exe": "fastedit", "name": "FastEdit",
         "comment": "Accessible text editor", "categories": "Utility;TextEditor;",
@@ -253,8 +258,12 @@ def update(app: dict) -> None:
 def main() -> int:
     wanted = set(sys.argv[1:])
     failed = []
+    managed = subprocess.run(["rpm", "-q", "--quiet", "serrebios-desktop"]).returncode == 0
     for app in APPS:
         if wanted and app["id"] not in wanted:
+            continue
+        # Respect removals. DNF owns the Serrebi apps on packaged desktops.
+        if managed and not app.get("github") and app["id"] != "teamtalk":
             continue
         try:
             update(app)

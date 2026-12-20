@@ -53,6 +53,9 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	ln -sfn /opt/fastroute/FastRoute /usr/local/bin/fastroute
 	ln -sfn /opt/fastroute/frplay /usr/local/bin/frplay
 	/usr/local/bin/fauxdacious-update
+	# Keep the original app selection. Other catalog entries are opt-in.
+	dnf -y --repo=serrebios install serrebios-desktop serrebi-blindfb serrebi-blindpilot \
+		serrebi-blindradio serrebi-blindrss serrebi-blinddl serrebi-accessible-iptv serrebi-serrebitorrent
 	/usr/local/bin/serrebi-apps-update
 	ln -sfn /opt/reloq-c/sd_reloq /usr/lib64/speech-dispatcher-modules/sd_reloq
 	install -m644 /opt/reloq-c/reloq.conf /etc/speech-dispatcher/modules/reloq.conf
