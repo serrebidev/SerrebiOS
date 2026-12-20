@@ -6,6 +6,12 @@ set -eu
 sed -i 's/^#\[multilib\]/[multilib]/; s|^#\(Include = /etc/pacman.d/mirrorlist\)|\1|' /etc/pacman.conf
 grep -q '^\[multilib\]' /etc/pacman.conf || printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >>/etc/pacman.conf
 sed -i 's/^Color/#Color/' /etc/pacman.conf
+# The base image comments out the [core-testing] header but leaves its mirrorlist
+# Include uncommented, so pacman reads the mirrorlist while still in the [options]
+# section and warns that its Server lines are not recognized there. Comment any
+# Include that sits in the [options] section (or before the first section); the
+# real repositories include the same mirrorlist themselves.
+awk '/^\[/ { section = $0 } /^Include[ \t]*=/ && (section == "[options]" || section == "") { print "#" $0; next } { print }' /etc/pacman.conf >/etc/pacman.conf.serrebios && mv /etc/pacman.conf.serrebios /etc/pacman.conf
 echo 'Installing Arch programs for screen readers, speech and building AUR packages.'
 # at-spi2-core puts Arch programs on the same accessibility bus as SerrebiOS's own, so
 # Linda and Orca read them. speech-dispatcher is only the client: its socket is
