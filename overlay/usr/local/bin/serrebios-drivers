@@ -140,7 +140,8 @@ def driver_packages():
 def show():
     rows = [row[1] for row in survey()]
     try:
-        check = read("dnf5", "-q", "--refresh", "repoquery", "--upgrades", "--latest-limit=1",
+        # A fresh user cache asks about the repository key, and nobody would answer.
+        check = read("dnf5", "-q", "-y", "--refresh", "repoquery", "--upgrades", "--latest-limit=1",
                      "--qf", "%{name} %{version}\\n", *driver_packages())
         updates = sorted(set(check.stdout.splitlines()))
         failed = check.returncode

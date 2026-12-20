@@ -742,7 +742,7 @@ check("Linda reads Flatpak updates", "Fruit reader" in spoken, spoken + run("cat
 spoken = run(f"start=$(stat -c%s {LOG}); {U} xdotool key alt+b sleep 1 key alt+y sleep 1 key alt+l sleep 3; "
              f"tail -c +$((start+1)) {LOG} | grep -i speak | tail -15")
 check("Linda reads the Accessibility category listing", "Speech service" in spoken, spoken + run("cat /tmp/store.log"))
-spoken = run(f"start=$(stat -c%s {LOG}); {U} xdotool key alt+g sleep 1 key Down sleep 1 key alt+l sleep 3; "
+spoken = run(f"start=$(stat -c%s {LOG}); {U} xdotool key alt+g sleep 1 key Down sleep 1 key alt+l sleep 3 key Down sleep 1 key Down sleep 2; "
              f"tail -c +$((start+1)) {LOG} | grep -i speak | tail -15")
 check("Serrebi apps are discoverable", "Folder backup" in spoken, spoken + run("cat /tmp/store.log"))
 spoken = run(f"start=$(stat -c%s {LOG}); {U} xdotool key alt+d sleep 4; "
