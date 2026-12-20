@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Turn on Arch programs
+Comment=Set up Arch and the AUR, the Arch community repository
+Exec=mate-terminal --title "Turn on Arch programs" -x /usr/local/bin/serrebios-enable-arch
+Icon=system-software-install
+Categories=System;
+Keywords=pacman;AUR;Arch;Distrobox;enable;

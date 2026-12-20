@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Arch Terminal
+Comment=Open an Arch command line
+Exec=mate-terminal --title "Arch Terminal" -x /usr/local/bin/archlinux
+Icon=utilities-terminal
+Categories=System;TerminalEmulator;
+Keywords=pacman;AUR;Arch;Distrobox;

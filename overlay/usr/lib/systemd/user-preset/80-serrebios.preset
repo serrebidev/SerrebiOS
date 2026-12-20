@@ -1,0 +1,2 @@
+# User units this image turns on. The system preset of the same name covers system units.
+enable serrebios-distrobox-update.timer

@@ -1,0 +1,40 @@
+#!/bin/sh
+# Runs as the user in the Arch container after each install. Adds menu entries and
+# commands for installed programs to SerrebiOS, and removes those of uninstalled ones.
+set -u
+menu=${XDG_DATA_HOME:-$HOME/.local/share}/applications
+for entry in "$menu"/arch-*.desktop; do
+	[ -e "$entry" ] || continue
+	file=${entry##*/arch-}
+	[ -e "/usr/share/applications/$file" ] || { rm -f "$entry"; echo "Removed ${file%.desktop} from the menu."; }
+done
+for entry in /usr/share/applications/*.desktop; do
+	file=${entry##*/}
+	[ -e "$entry" ] && [ ! -e "$menu/arch-$file" ] || continue
+	grep -Eq '^(NoDisplay|Hidden)=true' "$entry" && continue
+	grep -qxF "$file" /var/lib/serrebios-base-apps && continue
+	if distrobox-export --app "$entry" --export-label "(Arch)" >/dev/null 2>&1; then
+		echo "Added $(sed -n 's/^Name=//p' "$entry" | head -n 1) to the menu."
+	fi
+done
+
+bin=$HOME/.local/bin
+mark='# Added by SerrebiOS for an Arch program.'
+for command in $(grep -lsxF "$mark" "$bin"/* 2>/dev/null); do
+	[ -x "$(sed -n 's/^exec [^ ]*archlinux \([^ ]*\) .*/\1/p' "$command")" ] || rm -f "$command"
+done
+mkdir -p "$bin"
+pacman -Qqe | LC_ALL=C sort | LC_ALL=C comm -13 /var/lib/serrebios-base-packages - | while read -r package; do
+	pacman -Qlq "$package" 2>/dev/null | grep -E '^/usr/bin/[^/]+$'
+done | while read -r path; do
+	command=${path##*/}
+	# A command SerrebiOS already has keeps meaning that one. "archlinux COMMAND" runs Arch's.
+	[ -e "$bin/$command" ] && continue
+	for place in /usr/local/bin /usr/bin /usr/sbin; do [ -e "/run/host$place/$command" ] && continue 2; done
+	# Arch shares this folder, so there the command must start the program itself.
+	printf '#!/bin/sh\n%s\n[ -e /run/.containerenv ] && exec %s "$@"\nexec /usr/local/bin/archlinux %s "$@"\n' \
+		"$mark" "$path" "$path" >"$bin/$command"
+	chmod 755 "$bin/$command"
+	echo "Added the $command command."
+done
+exit 0

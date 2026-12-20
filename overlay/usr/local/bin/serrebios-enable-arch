@@ -1,0 +1,54 @@
+#!/bin/bash
+# Turn on Arch programs: create the Arch container, set it up for screen readers and
+# speech, and install yay, the helper for the AUR, the Arch community repository.
+# Arch is on by default, so this script's usual work is the first-use setup, which the
+# Arch commands run by themselves. It is also how a user who turned Arch off with
+# serrebios-disable-arch turns it back on, without setting it up again.
+set -euo pipefail
+box=arch
+setup=/usr/local/share/serrebios/arch-setup
+state=$HOME/.local/share/serrebios
+
+if ((EUID == 0)); then
+	[[ -n ${SUDO_USER:-} && $SUDO_USER != root ]] || { echo "Run $0 as your own user, not as root." >&2; exit 1; }
+	exec runuser -u "$SUDO_USER" -- env -u SUDO_USER -u SUDO_UID -u SUDO_GID -u SUDO_COMMAND HOME="$(getent passwd "$SUDO_USER" | cut -d: -f6)" \
+		USER="$SUDO_USER" LOGNAME="$SUDO_USER" XDG_RUNTIME_DIR="/run/user/$SUDO_UID" \
+		DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$SUDO_UID/bus" "$0" "$@"
+fi
+
+if podman container exists "$box" && [[ -e $state/arch-ready ]]; then
+	rm -f "$state/arch-disabled"
+	echo "Arch is turned on."
+	exit 0
+fi
+if grep -Eq '(^| )rd\.live\.image(=| |$)' /proc/cmdline; then
+	echo "Install SerrebiOS and restart before turning on Arch programs." >&2
+	exit 1
+fi
+echo "Setting up Arch uses about 2.2 GB of disk space and takes several minutes."
+echo "This adds Arch with its official repositories, and yay, which installs from the AUR, the Arch community repository."
+read -rp "Set up Arch now? Type yes or no, then press Enter: " answer
+[[ ${answer,,} == y* ]] || exit 1
+
+in_box() {
+	if [[ $(podman inspect --format '{{.State.Running}}' "$box") != true ]]; then
+		echo "Starting Arch." >&2
+		distrobox enter "$box" -- true >/dev/null 2>&1 </dev/null || true
+	fi
+	distrobox enter "$box" -- "$@"
+}
+
+if ! podman container exists "$box"; then
+	nvidia=()
+	[[ ! -e /proc/driver/nvidia/version ]] || nvidia=(--nvidia)
+	distrobox create --yes --no-entry --pull --name "$box" --image docker.io/library/archlinux:latest "${nvidia[@]}"
+fi
+in_box sudo sh "/run/host$setup"
+echo "Installing yay, the AUR helper."
+in_box sh -c 'cd /tmp && rm -rf yay-bin && git clone -q https://aur.archlinux.org/yay-bin.git && cd yay-bin && makepkg -si --noconfirm'
+# Record the finished container, yay included, as the base set the updater leaves alone.
+in_box sudo sh -c 'pacman -Qqe | LC_ALL=C sort >/var/lib/serrebios-base-packages; ls /usr/share/applications >/var/lib/serrebios-base-apps'
+mkdir -p "$state"
+rm -f "$state/arch-disabled"
+touch "$state/arch-ready"
+echo "Arch is ready. Use arch-install NAME for Arch programs and aur-install NAME for AUR programs."

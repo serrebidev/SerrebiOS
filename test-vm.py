@@ -703,6 +703,18 @@ debian = run(f"rpm -q podman distrobox; grep liveuser /etc/subuid; readlink /usr
 check("apt-get and .deb files use the Debian container", debian.count("not installed") == 0 and "liveuser:" in debian
       and "Install SerrebiOS and restart before using Debian programs." in debian and "debian-install-package.desktop" in debian, debian)
 
+# The Ubuntu and Arch containers need downloads of their own, so this stops at the
+# live session's not-set-up messages, like the Debian check above. Arch is on by
+# default, so its first use goes to the same set-up step as Ubuntu's.
+containers = run(f"readlink /usr/local/bin/ubuntu-install /usr/local/bin/arch-install /usr/local/bin/aur-install; "
+                 f"{U} ubuntu; {U} archlinux; systemctl --global is-enabled serrebios-distrobox-update.timer")
+flat = containers.replace("\r", "")
+check("Ubuntu and Arch are ready to set up, and container updates are on",
+      "ubuntu\narchlinux\narchlinux" in flat
+      and "Install SerrebiOS and restart before using Ubuntu programs." in flat
+      and "Install SerrebiOS and restart before turning on Arch programs." in flat
+      and "\nenabled" in flat, containers)
+
 # Keep the speech test independent of mirrors and today's available updates.
 settings = run(f"{U} flatpak override --system --show; rpm -q xdg-desktop-portal-gtk at-spi2-core")
 check("Flatpak accessibility for Linda and Orca", all(value in settings for value in (

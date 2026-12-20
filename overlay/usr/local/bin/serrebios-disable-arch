@@ -1,0 +1,13 @@
+#!/bin/bash
+# Turn Arch programs off: arch-install and aur-install stop working and the daily
+# update leaves the Arch container alone. Arch is on by default; this is the opt-out.
+# The container itself stays until it is removed, and serrebios-enable-arch turns
+# Arch back on without setting it up again.
+set -euo pipefail
+state=$HOME/.local/share/serrebios
+mkdir -p "$state"
+touch "$state/arch-disabled"
+rm -f "$state/arch-enabled"
+echo "Arch is turned off. Its programs no longer update by themselves."
+echo "To remove Arch and every program in it, run: distrobox rm arch"
+echo "To turn it on again, run: serrebios-enable-arch"

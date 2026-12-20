@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Ubuntu Terminal
+Comment=Set up Ubuntu programs, or open an Ubuntu command line
+Exec=mate-terminal --title "Ubuntu Terminal" -x /usr/local/bin/ubuntu
+Icon=utilities-terminal
+Categories=System;TerminalEmulator;
+Keywords=apt;deb;Ubuntu;Distrobox;

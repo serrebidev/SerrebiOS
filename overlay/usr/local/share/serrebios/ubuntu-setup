@@ -1,0 +1,55 @@
+#!/bin/sh
+# Runs as root in the new Ubuntu container: repositories, screen reader support and plain output.
+set -eu
+export DEBIAN_FRONTEND=noninteractive
+. /etc/os-release
+cat >/etc/apt/sources.list.d/ubuntu.sources <<X
+Types: deb deb-src
+URIs: http://archive.ubuntu.com/ubuntu
+Suites: $VERSION_CODENAME $VERSION_CODENAME-updates $VERSION_CODENAME-backports
+Components: main restricted universe multiverse
+Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+
+Types: deb deb-src
+URIs: http://security.ubuntu.com/ubuntu
+Suites: $VERSION_CODENAME-security
+Components: main restricted universe multiverse
+Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+X
+# No moving progress bar, percentages or colour, and questions as plain numbered text:
+# screen readers read these line by line.
+cat >/etc/apt/apt.conf.d/90serrebios <<X
+quiet "1";
+APT::Color "false";
+Dpkg::Progress-Fancy "false";
+X
+echo 'Installing Ubuntu programs for screen readers and speech.'
+apt-get -qq update
+# at-spi2-core and libatk-adaptor put Ubuntu programs on the same accessibility bus as
+# SerrebiOS's own, so Linda and Orca read them. speech-dispatcher is only the client:
+# its socket is SerrebiOS's, so spd-say speaks with SerrebiOS's voice, not a local one.
+apt-get -qq -y install at-spi2-core libatk-adaptor speech-dispatcher xdg-utils locales >/dev/null
+echo 'debconf debconf/frontend select Readline' | debconf-set-selections
+# Speech from inside Ubuntu goes to SerrebiOS's speech-dispatcher (the socket is shared),
+# and there the client default must name SerrebiOS's ReLoq C voice: without this, a plain
+# spd-say would take the server's espeak default instead of Linda's voice.
+sed -i 's/^# *DefaultModule .*/DefaultModule reloq/' /etc/speech-dispatcher/speechd.conf
+grep -q '^DefaultModule' /etc/speech-dispatcher/speechd.conf || echo 'DefaultModule reloq' >>/etc/speech-dispatcher/speechd.conf
+# Linda's rate, too: 22 on speech-dispatcher's -100 to 100 scale is the speed Linda
+# runs at, so speech that starts inside Ubuntu matches hers.
+sed -i 's/^# *DefaultRate .*/DefaultRate 22/' /etc/speech-dispatcher/speechd.conf
+grep -q '^DefaultRate' /etc/speech-dispatcher/speechd.conf || echo 'DefaultRate 22' >>/etc/speech-dispatcher/speechd.conf
+# The same accessibility switches SerrebiOS sets for its own programs, for shells that
+# start without SerrebiOS's session environment.
+cat >/etc/profile.d/serrebios-accessibility.sh <<X
+export ACCESSIBILITY_ENABLED=1
+export QT_ACCESSIBILITY=1
+export QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1
+export GNOME_ACCESSIBILITY=1
+export GTK_MODULES=gail:atk-bridge
+X
+# Web links in Ubuntu programs open in SerrebiOS's browser.
+ln -sf /usr/bin/distrobox-host-exec /usr/local/bin/xdg-open
+# Programs installed so far are part of the container, not ones the user chose.
+apt-mark showmanual | LC_ALL=C sort >/var/lib/serrebios-base-packages
+ls /usr/share/applications >/var/lib/serrebios-base-apps

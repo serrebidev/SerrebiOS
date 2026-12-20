@@ -1,0 +1,61 @@
+#!/bin/bash
+# Run Ubuntu programs in an Ubuntu container that shares the home folder, desktop, sound and
+# speech with SerrebiOS. ubuntu-install is a link to this script.
+#   ubuntu               open an Ubuntu shell
+#   ubuntu COMMAND ...   run one Ubuntu command
+#   ubuntu-install NAME  install from Ubuntu and add the program to the MATE menu
+set -euo pipefail
+name=$(basename "$0")
+box=ubuntu
+setup=/usr/local/share/serrebios/ubuntu-setup
+
+# "sudo ubuntu-install" is what people type. The container belongs to the user, not to root.
+if ((EUID == 0)); then
+	[[ -n ${SUDO_USER:-} && $SUDO_USER != root ]] || { echo "Run $name as your own user, not as root." >&2; exit 1; }
+	exec runuser -u "$SUDO_USER" -- env -u SUDO_USER -u SUDO_UID -u SUDO_GID -u SUDO_COMMAND HOME="$(getent passwd "$SUDO_USER" | cut -d: -f6)" \
+		USER="$SUDO_USER" LOGNAME="$SUDO_USER" XDG_RUNTIME_DIR="/run/user/$SUDO_UID" \
+		DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$SUDO_UID/bus" "$0" "$@"
+fi
+
+in_box() {
+	# The first start after logging in lists ten steps. Say one line instead.
+	if [[ $(podman inspect --format '{{.State.Running}}' "$box") != true ]]; then
+		echo "Starting Ubuntu." >&2
+		distrobox enter "$box" -- true >/dev/null 2>&1 </dev/null || true
+	fi
+	distrobox enter "$box" -- "$@"
+}
+
+if ! podman container exists "$box" || [[ ! -e $HOME/.local/share/serrebios/ubuntu-ready ]]; then
+	if grep -Eq '(^| )rd\.live\.image(=| |$)' /proc/cmdline; then
+		echo "Install SerrebiOS and restart before using Ubuntu programs." >&2
+		exit 1
+	fi
+	echo "Ubuntu is not set up yet. Setting it up uses about 1 GB of disk space and takes a few minutes."
+	echo "This adds Ubuntu 24.04 LTS with its main, restricted, universe and multiverse repositories, including updates, security and backports."
+	read -rp "Set it up now? Type yes or no, then press Enter: " answer
+	[[ ${answer,,} == y* ]] || exit 1
+	if ! podman container exists "$box"; then
+		nvidia=()
+		[[ ! -e /proc/driver/nvidia/version ]] || nvidia=(--nvidia)
+		distrobox create --yes --no-entry --pull --name "$box" --image docker.io/library/ubuntu:24.04 "${nvidia[@]}"
+	fi
+	in_box sudo sh "/run/host$setup"
+	mkdir -p "$HOME/.local/share/serrebios"
+	touch "$HOME/.local/share/serrebios/ubuntu-ready"
+	echo "Ubuntu is ready."
+fi
+
+case $name in
+ubuntu-install)
+	status=0
+	in_box sudo apt-get install "$@" || status=$?
+	# Add new programs to the MATE menu and the command line, and take removed ones away.
+	in_box sh "/run/host/usr/local/share/serrebios/ubuntu-export" || true
+	exit "$status"
+	;;
+*)
+	(($#)) || { echo "This is an Ubuntu shell. Type exit to return to SerrebiOS."; set -- bash -l; }
+	in_box "$@"
+	;;
+esac

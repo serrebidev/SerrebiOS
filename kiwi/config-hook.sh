@@ -59,6 +59,15 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	/usr/local/bin/serrebi-apps-update
 	ln -sfn /opt/reloq-c/sd_reloq /usr/lib64/speech-dispatcher-modules/sd_reloq
 	install -m644 /opt/reloq-c/reloq.conf /etc/speech-dispatcher/modules/reloq.conf
+	# Linda's voice is SerrebiOS's voice: speech that does not choose a module or a
+	# speed gets ReLoq C at Linda's rate (22 is her speed on speech-dispatcher's
+	# -100 to 100 scale). This one server also speaks for the Debian, Ubuntu and
+	# Arch containers, whose speech clients all connect to it, so their speech
+	# matches too. Programs that choose their own voice, as Linda and Fenrir do,
+	# are unaffected.
+	sed -i 's/^# *DefaultModule .*/DefaultModule reloq/; s/^# *DefaultRate .*/DefaultRate 22/' /etc/speech-dispatcher/speechd.conf
+	grep -q '^DefaultModule' /etc/speech-dispatcher/speechd.conf || echo 'DefaultModule reloq' >>/etc/speech-dispatcher/speechd.conf
+	grep -q '^DefaultRate' /etc/speech-dispatcher/speechd.conf || echo 'DefaultRate 22' >>/etc/speech-dispatcher/speechd.conf
 	ln -sfn /opt/reloq-c /usr/local/share/reloq-c
 	mkdir -p /etc/skel/.config/linda/addons
 	ln -sfn /opt/reloq-c/reloqC /etc/skel/.config/linda/addons/reloqC
@@ -74,6 +83,9 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	git clone -q --depth 1 https://git.stormux.org/storm/audiogame-manager /opt/audiogame-manager
 	git clone -q --depth 1 https://git.stormux.org/storm/linux-game-manager /opt/linux-game-manager
 	for command in apt apt-get apt-cache apt-mark; do ln -sfn debian /usr/local/bin/$command; done
+	ln -sfn ubuntu /usr/local/bin/ubuntu-install
+	for command in arch-install aur-install; do ln -sfn archlinux /usr/local/bin/$command; done
+	systemctl --global enable serrebios-distrobox-update.timer
 	ln -sfn /opt/fauxdacious/bin/fauxdacious /usr/local/bin/fauxdacious
 	ln -sfn /opt/fauxdacious/share/applications/fauxdacious.desktop /usr/local/share/applications/fauxdacious.desktop
 
