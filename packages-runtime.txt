@@ -82,6 +82,11 @@ sqlite
 perl-interpreter
 dos2unix
 curl
+# Games: Steam (RPM Fusion nonfree) and Lutris (Fedora). Steam's package requires the
+# 32-bit Mesa/Vulkan stack (mesa-vulkan-drivers(x86-32), vulkan-loader(x86-32)), which
+# Battle.net under Wine needs too, so dnf pulls that in with Steam.
+steam
+lutris
 cmake
 wine-devel
 # OpenEVV's Speech Dispatcher module (openevv-update)

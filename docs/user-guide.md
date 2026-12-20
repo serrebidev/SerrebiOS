@@ -290,6 +290,33 @@ These come from [Sona Linux](https://sona-linux.sourceforge.io/). SerrebiOS chec
 
 No games are included. **Linux Game Manager** installs games made for Linux, and **Audiogame Manager** installs Windows audio games. Some of these are commercial or have their own terms.
 
+## Steam, Lutris and Battle.net
+
+Steam and Lutris are included. Find them in app search. Games you buy or install are yours to download, and each game still has to work on Linux, on its own or through Steam's or Lutris's compatibility tools.
+
+Steam's desktop program is a Chromium window, and its screen reader support on Linux is only partial. The workable way to use it is to start it from MATE Terminal with its accessibility forced on:
+
+```sh
+steam -cef-force-accessibility
+```
+
+Then use Big Picture mode, which Valve points screen reader users to. Steam's built-in screen reader is only on SteamOS, not in the Linux desktop program. Buying games and other account tasks are easier on the [Steam website](https://store.steampowered.com/) in a browser.
+
+Lutris is a launcher for games from other places, and for Windows games run with Wine. SerrebiOS already includes Wine, Winetricks and Wine's development files, and Fedora's Wine is built with the staging patches. Installing Steam also brings in the 32-bit Mesa and Vulkan libraries those Windows games need.
+
+Battle.net is not included. It runs under the same Wine, in the games prefix at `~/.local/wine64`, the prefix Audiogame Manager uses. Do not use `~/.wine` for games: that prefix belongs to Linda.
+
+To install Battle.net and Hearthstone:
+
+1. Download `Battle.net-Setup.exe` from [battle.net](https://www.battle.net/).
+2. Run it in the games prefix from MATE Terminal: `WINEPREFIX=~/.local/wine64 wine ~/Downloads/Battle.net-Setup.exe`
+3. When the install finishes, close the sign-in window without signing in. Start Battle.net again and sign in then.
+4. Install Hearthstone from inside Battle.net. It goes into the same prefix. Signing in and downloading the game, about 10 GB, are your own steps.
+
+If the sign-in window comes up blank, add `WINE_SIMULATE_WRITECOPY=1` in front of the command you run it with.
+
+Hearthstone Access is a community mod, version 37.2 for Hearthstone 37.2, that patches Hearthstone to speak. It has no licence and contains Blizzard's own code, so SerrebiOS does not include it. The `serrebi-hearthstone-access` package in SerrebiOS's own repository downloads the current patch from [hearthstoneaccess.com](https://hearthstoneaccess.com/) when you install it and stages it. After Hearthstone is installed, in `drive_c/Program Files (x86)/Hearthstone` in the games prefix, running the helper copies the patch in. Run it again after every Hearthstone update. The mod was made for Windows and speaks through Windows screen readers or SAPI under Wine. The games prefix does have SAPI voices, from Audiogame Manager, but whether the mod's speech works there is untested until the game is installed: it may run without speech. It is included so everything is ready, not as a promise that it talks.
+
 ## Windows programs
 
 When you first open Windows Notepad, wait for **Starting Notepad** to close. Wine prepares its new profile in the background. You do not need to press Enter. On an installed system, this preparation can also happen at login.
