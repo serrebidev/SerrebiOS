@@ -1,0 +1,13 @@
+[mozilla]
+name=Mozilla Firefox channels
+baseurl=https://packages.mozilla.org/rpm/firefox
+enabled=1
+gpgcheck=1
+# repo_gpgcheck is off for this repo only: packages.mozilla.org signs its
+# repomd.xml with a text-mode OpenPGP signature, which gpg verifies but
+# dnf5's verifier rejects, and dnf then drops the whole repository.
+# Package signatures (gpgcheck=1 above) are still checked for everything
+# installed from here, and the metadata itself travels over HTTPS.
+repo_gpgcheck=0
+gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-mozilla-release https://packages.mozilla.org/apt/repo-signing-key.gpg
+includepkgs=firefox-beta firefox-beta-l10n-* firefox-devedition firefox-devedition-l10n-* firefox-nightly firefox-nightly-l10n-* firefox-esr firefox-esr-l10n-*

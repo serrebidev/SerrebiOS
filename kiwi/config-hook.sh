@@ -44,6 +44,7 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 		--env=QT_ACCESSIBILITY=1 --env=QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1 \
 		--env=GTK_A11Y=atspi --unset-env=NO_AT_BRIDGE
 	flatpak --system remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+	flatpak --system remote-add --if-not-exists flathub-beta https://dl.flathub.org/beta-repo/flathub-beta.flatpakrepo
 	rm -f /var/tmp/serrebios-branding.sh
 	useradd --system --no-create-home --shell /usr/sbin/nologin reader-build
 	source_apps="fenrir fastroute whisper sona-tools postroom sona-media-center sona-mud sona-bt-pair"

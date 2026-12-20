@@ -731,6 +731,13 @@ check("Snap programs are ready and on",
       "snapd-" in snap and "\nenabled" in snap.replace("\r", "")
       and "/var/lib/snapd/snap" in snap, snap)
 
+# Beta sources: the Flathub Beta system remote, and Mozilla's repository
+# limited to the Firefox channel packages (plain firefox stays Fedora's).
+beta = run("flatpak --system remotes; cat /etc/yum.repos.d/mozilla.repo; ls /etc/pki/rpm-gpg/")
+check("Beta sources are set up: Flathub Beta and the Mozilla channel repository",
+      "flathub-beta" in beta and "packages.mozilla.org/rpm/firefox" in beta
+      and "includepkgs=firefox-beta" in beta and "RPM-GPG-KEY-mozilla-release" in beta, beta)
+
 # Keep the speech test independent of mirrors and today's available updates.
 settings = run(f"{U} flatpak override --system --show; rpm -q xdg-desktop-portal-gtk at-spi2-core")
 check("Flatpak accessibility for Linda and Orca", all(value in settings for value in (

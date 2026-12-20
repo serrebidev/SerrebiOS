@@ -28,7 +28,7 @@ apt-get -qq update
 # at-spi2-core and libatk-adaptor put Ubuntu programs on the same accessibility bus as
 # SerrebiOS's own, so Linda reads them. speech-dispatcher is only the client:
 # its socket is SerrebiOS's, so spd-say speaks with SerrebiOS's voice, not a local one.
-apt-get -qq -y install at-spi2-core libatk-adaptor speech-dispatcher xdg-utils locales >/dev/null
+apt-get -qq -y install at-spi2-core libatk-adaptor speech-dispatcher xdg-utils locales curl gnupg >/dev/null
 # Only Linda speaks. The container gets no screen reader of its own: one would read the
 # same programs over the shared accessibility bus and speak at the same time as Linda.
 # Remove Orca if the base image ever ships it.
@@ -41,6 +41,27 @@ echo 'debconf debconf/frontend select Readline' | debconf-set-selections
 # keeps them matched), and a rate named here would override hers with a fixed one.
 sed -i 's/^# *DefaultModule .*/DefaultModule reloq/' /etc/speech-dispatcher/speechd.conf
 grep -q '^DefaultModule' /etc/speech-dispatcher/speechd.conf || echo 'DefaultModule reloq' >>/etc/speech-dispatcher/speechd.conf
+# Mozilla's own repository carries the Firefox channels Ubuntu does not package
+# (Beta, Developer Edition, Nightly and ESR builds). Its key is checked against
+# Mozilla's published fingerprint before the repository is trusted; if the key
+# does not match, the repository is skipped and the key is removed.
+install -d -m0755 /etc/apt/keyrings
+curl -fsSL https://packages.mozilla.org/apt/repo-signing-key.gpg -o /etc/apt/keyrings/packages.mozilla.org.asc
+if gpg --show-keys --with-colons /etc/apt/keyrings/packages.mozilla.org.asc 2>/dev/null |
+		awk -F: '$1 == "fpr" {print $10}' |
+		grep -qx 35BAA0B33E9EB396F59CA838C0BA5CE6DC6315A3; then
+	cat >/etc/apt/sources.list.d/mozilla.sources <<X
+Types: deb
+URIs: https://packages.mozilla.org/apt
+Suites: mozilla
+Components: main
+Signed-By: /etc/apt/keyrings/packages.mozilla.org.asc
+X
+	apt-get -qq update || echo "Some outside repositories did not answer. Ubuntu's own still work."
+else
+	echo 'Skipped the Mozilla repository: its key did not verify.'
+	rm -f /etc/apt/keyrings/packages.mozilla.org.asc
+fi
 # The same accessibility switches SerrebiOS sets for its own programs, for shells that
 # start without SerrebiOS's session environment.
 cat >/etc/profile.d/serrebios-accessibility.sh <<X
