@@ -905,7 +905,7 @@ told = run(f"systemctl is-active serrebios-install-speech.service; echo {failure
 check("A failed installation is spoken", "The installation failed. No space left" in told.split("\n--")[0] and "Traceback" not in told, told)
 
 # Programs from Sona and from their own authors.
-SONA = ("whisper sona-tools postroom talking-maps sona-media-center sona-mud sona-bt-pair")
+SONA = ("whisper sona-tools postroom sona-media-center sona-mud sona-bt-pair")
 there = run(f"for app in {SONA}; do test -s /opt/$app/.revision && systemctl is-enabled -q source-app-update@$app.timer && "
             "! find /opt/$app -type f \\( -name '*.so*' -o -perm -111 \\) -exec ldd {} + 2>/dev/null | grep 'not found' && echo ready $app; done", 120)
 check("The added programs are installed, complete and updated daily", there.count("ready ") == len(SONA.split()), there)
@@ -914,7 +914,7 @@ menu = run("cd /usr/local/share/applications; for f in *.desktop; do command -v 
 check("Every menu entry starts an installed program, and Evolution stays the mail program", "missing" not in menu
       and "Evolution" in menu, menu)
 windows = []
-for command, title in (("sona-clock", "Talking Clock"), ("talking-maps", "Talking Maps"), ("sona-media-center", "Media Center"),
+for command, title in (("sona-clock", "Talking Clock"), ("sona-media-center", "Media Center"),
                        ("sona-mud", "MUD"), ("postroom", "Postroom"), ("sona-bt-pair --window", "Bluetooth")):
     name = command.split()[0]
     # A process group of its own, so that everything the program starts ends with it.

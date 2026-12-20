@@ -11,7 +11,7 @@ enable bitwarden-install.timer
 enable driver-install.timer
 enable serrebios-timezone.service
 enable keyd.service
-enable source-app-update@.timer fenrir fastroute whisper sona-tools postroom talking-maps sona-media-center sona-mud sona-bt-pair
+enable source-app-update@.timer fenrir fastroute whisper sona-tools postroom sona-media-center sona-mud sona-bt-pair
 enable serrebios-install-speech.path
 disable live-sound-report.timer
 enable akmods.service
