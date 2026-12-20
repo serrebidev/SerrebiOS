@@ -66,6 +66,17 @@ def output(command):
     return result.stdout.splitlines()
 
 
+def all_words(text, term):
+    """A search matches when every word of it appears in the text.
+
+    Single-word searches behave exactly as a plain substring check; several
+    words no longer have to sit side by side as one phrase, which is what
+    kept "thunderbird beta" from matching the package thunderbird-beta.
+    """
+    text = text.casefold()
+    return all(word in text for word in term.casefold().split())
+
+
 def flatpaks(term):
     command = ["flatpak", "remote-ls", "--columns=ref,name,description"]
     if term is None:
@@ -80,7 +91,7 @@ def flatpaks(term):
         if not re.fullmatch(r"(app|runtime)/[\w.-]+/[\w-]+/[\w.-]+", ref):
             raise ValueError("Unexpected Flatpak reference.")
         _, app, _, branch = ref.split("/")
-        if term is None or (app in term if isinstance(term, tuple) else term in line.casefold()):
+        if term is None or (app in term if isinstance(term, tuple) else all_words(line, term)):
             rows.append((ref, ", ".join(filter(None, [*details, app, branch]))))
     return sorted(rows, key=lambda row: (not row[1].casefold().startswith(term or ""), row[1]))
 
@@ -101,13 +112,15 @@ def packages(term):
         if isinstance(term, tuple):
             if "serrebi-*" not in term and name.rsplit(".", 1)[0] not in term:
                 continue
-        elif not updates and term not in name.casefold() and term not in summary.casefold():
+        elif not updates and not all_words(f"{name} {summary}", term):
             continue
         rows[name] = f"{name}, {version}, {summary}"
     if updates or isinstance(term, tuple):
         return sorted(rows.items())
     def rank(row):
         name = row[0].rsplit(".", 1)[0].casefold()
+        if " " in term:
+            return not all_words(name, term), name
         return name != term, not name.startswith(term), term not in name, name
 
     return sorted(rows.items(), key=rank)[:101]
@@ -144,6 +157,22 @@ def require_box(source):
 
 def box_output(box, *command):
     return output(["distrobox", "enter", box, "--", *command])
+
+
+def box_search(box, *command):
+    """A container search where a silent non-zero exit means no matches.
+
+    pacman answers a fruitless search with exit 1 and no output at all;
+    output() would report that as a repository failure. Anything on stderr
+    is a real failure and still raises, with the tool's own message.
+    """
+    result = subprocess.run(["distrobox", "enter", box, "--", *command],
+                            capture_output=True, text=True, errors="replace", timeout=180)
+    if result.returncode:
+        if not result.stdout.strip() and not result.stderr.strip():
+            return []
+        raise RuntimeError(result.stderr.strip() or "distrobox could not read the repositories.")
+    return result.stdout.splitlines()
 
 
 def apt_details(box, names):
@@ -184,15 +213,17 @@ def apt_rows(box, term):
         pattern = "^(" + "|".join(re.escape(name) for name in names) + ")$"
         lines = box_output(box, "apt-cache", "search", "--names-only", pattern)
     else:
-        lines = box_output(box, "apt-cache", "search", re.escape(term))
+        # apt-cache ANDs several patterns together, one per word, so the
+        # words do not have to sit side by side as a phrase.
+        lines = box_output(box, "apt-cache", "search",
+                           *[re.escape(word) for word in term.split()])
     found = {}
     for line in lines:
         name, _, summary = line.partition(" - ")
         name = name.strip()
         if not re.fullmatch(r"[a-zA-Z0-9_+][a-zA-Z0-9._+-]*", name):
             continue
-        if not isinstance(term, tuple) and term not in name.casefold() \
-                and term not in summary.casefold():
+        if not isinstance(term, tuple) and not all_words(f"{name} {summary}", term):
             continue
         found[name] = f"{name}, {summary}"
     details = apt_details(box, sorted(found)[:120])
@@ -236,21 +267,26 @@ def pacman_rows(box, term, aur):
             return []
         pattern = "^(" + "|".join(re.escape(name) for name in names) + ")$"
         lister = ["yay", "-Ssq", "--aur"] if aur else ["pacman", "-Ssq"]
-        found = [line.strip() for line in box_output(box, *lister, pattern) if line.strip()]
+        found = [line.strip() for line in box_search(box, *lister, pattern) if line.strip()]
         if not found:
             return []
         info = ["yay", "-Si", "--aur"] if aur else ["pacman", "-Si"]
         return pacman_info(box_output(box, *info, *found))
     search = ["yay", "-Ss", "--aur"] if aur else ["pacman", "-Ss"]
     rows, pending = {}, None
-    for line in box_output(box, *search, re.escape(term)):
+    # Search the first word only and filter here, as the System and Flatpak
+    # sources do. yay's own multi-word search drops packages whose
+    # description lacks the words (aur/thunderbird-beta is one), a phrase
+    # regex cannot match hyphenated names, and an escaped space defeats
+    # yay's word splitting outright.
+    for line in box_search(box, *search, re.escape(term.split()[0])):
         match = re.match(r"^\S+/(\S+) (\S+)", line)
         if match:
             pending = match.groups()
         elif pending and line.startswith((" ", "\t")):
             name, version = pending
             summary = line.strip()
-            if term in name.casefold() or term in summary.casefold():
+            if all_words(f"{name} {summary}", term):
                 rows[name] = f"{name}, {version}, {summary}"
             pending = None
     return list(rows.items())
@@ -309,7 +345,7 @@ def snaps(term):
         return sorted(rows.items())
     found = snap_find(term)
     return sorted((name, detail) for name, detail in found.items()
-                  if term in name.casefold() or term in detail.casefold())
+                  if all_words(f"{name} {detail}", term))
 
 
 def driver_rows():
@@ -429,7 +465,16 @@ def collect(page, term, sources, rows, counts, errors):
                 names = (key.rsplit(".", 1)[0].casefold(),)
             else:
                 names = (key.casefold(),)
-            if term in names:
+            if " " in term:
+                if all_words(names[0], term):
+                    score = 0
+                elif any(all_words(name, term) for name in names):
+                    score = 1
+                elif all_words(detail, term):
+                    score = 2
+                else:
+                    score = 3
+            elif term in names:
                 score = 0
             elif any(name.startswith(term) for name in names):
                 score = 1
