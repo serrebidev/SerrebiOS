@@ -306,12 +306,13 @@ def review(view, model, updates, remove):
     elif model[selected][2] == "Devices":
         transaction = ["/usr/local/bin/serrebios-drivers", "install"]
     elif updates and len({row[2] for row in model}) == 2:
-        transaction = ["/bin/sh", "-c", "sudo /usr/bin/dnf5 upgrade && flatpak update"]
+        transaction = ["/bin/sh", "-c", "sudo /usr/bin/dnf5 --refresh upgrade && flatpak update"]
     elif model[selected][2] == "Flatpak":
         transaction = ["flatpak", "update"] if updates else [
             "flatpak", "--user", "install", "flathub", model[selected][0]]
     else:
-        transaction = ["sudo", "/usr/bin/dnf5"]
+        # Root has its own package lists, which can be older than the results shown here.
+        transaction = ["sudo", "/usr/bin/dnf5", "--refresh"]
         transaction.extend(["upgrade"] if updates else ["install", model[selected][0]])
     # Pass package names as arguments and keep the package manager's confirmation prompt.
     try:
