@@ -12,6 +12,12 @@ from gi.repository import Gdk, Gio, GLib, Gtk
 
 # The session gives this to the programs it starts. With it, Caja opens no window.
 os.environ.pop("DESKTOP_AUTOSTART_ID", None)
+# The session's input method service can take typed letters as composition
+# and never commit them to the search entry, while Enter still gets through:
+# the list then never filters and Enter opens whatever the startup search
+# left selected. Searching application names needs no composition, so this
+# program uses the simple input context, which turns keys into text itself.
+os.environ["GTK_IM_MODULE"] = "gtk-im-context-simple"
 FOLDERS = (("Downloads", GLib.UserDirectory.DIRECTORY_DOWNLOAD), ("Documents", GLib.UserDirectory.DIRECTORY_DOCUMENTS),
            ("Music", GLib.UserDirectory.DIRECTORY_MUSIC), ("Videos", GLib.UserDirectory.DIRECTORY_VIDEOS),
            ("Pictures", GLib.UserDirectory.DIRECTORY_PICTURES), ("Desktop", GLib.UserDirectory.DIRECTORY_DESKTOP))
@@ -23,6 +29,10 @@ POWER = (("Sleep", LOGIN, "Suspend", "(b)", (True,)), ("Hibernate", LOGIN, "Hibe
          ("Restart", SESSION, "RequestReboot", "()", ()), ("Shut down", SESSION, "RequestShutdown", "()", ()))
 # The first match of the current search, already said aloud.
 top_match = None
+# The entry text the results on screen were built from, and the timer that
+# keeps the two together even if a change never reaches the search.
+shown_text = None
+poll_source = None
 
 
 def call(service, method, signature="()", values=()):
@@ -44,8 +54,9 @@ def speak(text):
 
 
 def search(entry):
-    global top_match
-    term = entry.get_text().strip().casefold()
+    global top_match, shown_text
+    shown_text = entry.get_text()
+    term = shown_text.strip().casefold()
     results.clear()
     matches = [(name, app) for name, app in apps if term in name.casefold()]
     matches.sort(key=lambda row: (not row[0].casefold().startswith(term), row[0].casefold()))
@@ -61,6 +72,22 @@ def search(entry):
     if term and current != top_match:
         speak(current if current else "No matching apps.")
     top_match = current if term else None
+
+
+def poll_filter():
+    # Text can reach the entry without the change signal (an input method
+    # committing late, text set by another program). While the window is
+    # open, keep the results matching the text that is actually there.
+    if entry.get_text() != shown_text:
+        search(entry)
+    return True
+
+
+def stop_polling(*args):
+    global poll_source
+    if poll_source is not None:
+        GLib.source_remove(poll_source)
+        poll_source = None
 
 
 def attempt(failure, action, *args):
@@ -80,15 +107,27 @@ def explain(text, detail):
 
 
 def launch(*args):
+    if entry.get_text() != shown_text:
+        # Enter opens from the results as they should be for the text that
+        # is typed now, never from a list left over from an earlier search.
+        search(entry)
     model, selected = view.get_selection().get_selected()
     if selected is None:
         # The first match is what the search put first; if the selection was
         # lost on the way, Enter still opens it rather than only beeping.
         selected = results.get_iter_first()
     if selected is None:
-        entry.get_display().beep()
+        if entry.get_text().strip():
+            speak("No matching apps.")
+        else:
+            entry.get_display().beep()
         return
     name, app = model[selected]
+    attempt(f"Could not open {name}.", app.launch, [], entry.get_display().get_app_launch_context())
+
+
+def launch_row(view, path, column):
+    name, app = view.get_model()[path]
     attempt(f"Could not open {name}.", app.launch, [], entry.get_display().get_app_launch_context())
 
 
@@ -137,7 +176,7 @@ def key_pressed(window, event):
 
 
 def activate(application):
-    global window, entry, results, view, status, apps
+    global window, entry, results, view, status, apps, poll_source
     if application.get_active_window():  # The Windows key closes the search again.
         if application.get_active_window().is_active():
             application.get_active_window().destroy()
@@ -196,8 +235,10 @@ def activate(application):
             and app.get_id() != "yad-icon-browser.desktop"]
     entry.connect("changed", search)
     entry.connect("activate", launch)
-    view.connect("row-activated", launch)
+    view.connect("row-activated", launch_row)
     search(entry)
+    poll_source = GLib.timeout_add(200, poll_filter)
+    window.connect("destroy", stop_polling)
     window.show_all()
     entry.grab_focus()
     window.present()
