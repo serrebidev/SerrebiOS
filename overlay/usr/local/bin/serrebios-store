@@ -66,6 +66,11 @@ def output(command):
     return result.stdout.splitlines()
 
 
+# Thunderbird's nightly channel is branded Daily, and the repositories call
+# the same builds nightly. The two words are interchangeable in a search.
+WORD_ALIASES = {"daily": "nightly", "nightly": "daily"}
+
+
 def all_words(text, term):
     """A search matches when every word of it appears in the text.
 
@@ -74,26 +79,130 @@ def all_words(text, term):
     kept "thunderbird beta" from matching the package thunderbird-beta.
     """
     text = text.casefold()
-    return all(word in text for word in term.casefold().split())
+    for word in term.casefold().split():
+        if word in text:
+            continue
+        alias = WORD_ALIASES.get(word)
+        if alias is None or alias not in text:
+            return False
+    return True
+
+
+# Name pieces that mark a package as a satellite of the application it is
+# named after: its language packs, dictionaries, themes and add-ons. They
+# sink below the application itself unless the search asks for them.
+SATELLITE_TOKENS = {"i18n", "l10n", "langpack", "langpacks", "locale", "locales",
+                    "dict", "dicts", "dictionary", "dictionaries", "spell",
+                    "spellcheck", "hunspell", "myspell", "theme", "themes",
+                    "plugin", "plugins", "addon", "addons", "add-on", "add-ons",
+                    "extension", "extensions", "wallpaper", "wallpapers"}
+SATELLITE_PREFIXES = ("langpack", "i18n", "l10n", "hunspell", "myspell")
+
+
+def is_satellite(name, flagship):
+    """A namesake that serves the flagship application rather than being it."""
+    if name in flagship:
+        return False
+    return any(token in SATELLITE_TOKENS or token.startswith(SATELLITE_PREFIXES)
+               for token in re.split(r"[-_.+]", name.casefold()) if token)
+
+
+def classify(names, detail, term):
+    """Rank a result by what the search asks for. Returns (tier, sub).
+
+    The flagship application the search names comes first (tier 0), then
+    the base application when the search names a channel of it, then other
+    real applications, then description-only matches. Satellites sink to
+    the last tier, unless a search word names a satellite kind (a search
+    for "firefox langpack" wants the language packs), in which case they
+    lead instead. Nothing is filtered out; this only orders results.
+    """
+    words = term.casefold().split()
+    joined = "-".join(words)
+    base = words[0]
+    names = tuple(name.casefold() for name in names)
+    detail = detail.casefold()
+    satellite = any(is_satellite(name, (joined, base)) for name in names)
+    intent = any(word in SATELLITE_TOKENS or word.startswith(SATELLITE_PREFIXES)
+                 for word in words[1:])
+    if any(name == joined for name in names):
+        tier = 0
+    elif len(words) > 1 and any(name == base for name in names):
+        tier = 1
+    elif any(all_words(name, term) for name in names):
+        tier = 2
+    elif any(name.startswith(base) for name in names):
+        tier = 3
+    elif all_words(detail, term):
+        tier = 4
+    else:
+        tier = 5
+    if satellite and not intent:
+        tier = max(tier, 6)
+    elif satellite and intent and tier > 1:
+        tier = 1
+    if any(name in (joined, base) for name in names):
+        sub = 0
+    elif any(name.startswith(base) for name in names):
+        sub = 1
+    elif any(base in name for name in names):
+        sub = 2
+    elif base in detail:
+        sub = 3
+    else:
+        sub = 4
+    return tier, sub
+
+
+# The Flatpak remotes the store searches, and where each result came from:
+# installs must name the remote a row was found on, since Flathub Beta refs
+# do not exist on Flathub itself.
+FLATPAK_REPO_URLS = {
+    "flathub": "https://dl.flathub.org/repo/flathub.flatpakrepo",
+    "flathub-beta": "https://dl.flathub.org/beta-repo/flathub-beta.flatpakrepo",
+}
+FLATPAK_REMOTES = {}
 
 
 def flatpaks(term):
-    command = ["flatpak", "remote-ls", "--columns=ref,name,description"]
     if term is None:
-        command.append("--updates")
+        remote_lines = [(None, line) for line in output(
+            ["flatpak", "remote-ls", "--columns=ref,name,description", "--updates"])]
     else:
-        output(["flatpak", "remote-add", "--user", "--if-not-exists", "flathub",
-                "https://dl.flathub.org/repo/flathub.flatpakrepo"])
-        command.extend(["--user", "--app", "flathub"])
+        remote_lines = []
+        for remote, url in FLATPAK_REPO_URLS.items():
+            output(["flatpak", "remote-add", "--user", "--if-not-exists", remote, url])
+            for line in output(["flatpak", "remote-ls", "--user", "--app", remote,
+                                "--columns=ref,name,description"]):
+                remote_lines.append((remote, line))
     rows = []
-    for line in output(command):
+    for remote, line in remote_lines:
         ref, *details = line.split("\t")
         if not re.fullmatch(r"(app|runtime)/[\w.-]+/[\w-]+/[\w.-]+", ref):
             raise ValueError("Unexpected Flatpak reference.")
         _, app, _, branch = ref.split("/")
+        if remote:
+            FLATPAK_REMOTES[ref] = remote
         if term is None or (app in term if isinstance(term, tuple) else all_words(line, term)):
-            rows.append((ref, ", ".join(filter(None, [*details, app, branch]))))
-    return sorted(rows, key=lambda row: (not row[1].casefold().startswith(term or ""), row[1]))
+            fields = [*details, app, branch]
+            if remote == "flathub-beta":
+                fields.append("Flathub beta")
+            rows.append((ref, ", ".join(filter(None, fields))))
+    if isinstance(term, str):
+        def rank(row):
+            ref, detail = row
+            _, app, _, branch = ref.split("/")
+            display = detail.split(",", 1)[0]
+            names = (display, app)
+            if branch != "stable":
+                names += (f"{display}-{branch}",)
+            return (*classify(names, detail, term), detail.casefold())
+
+        return sorted(rows, key=rank)
+    if isinstance(term, tuple):
+        return sorted(rows, key=lambda row: (not row[1].casefold().startswith(term),
+                                             row[1].casefold()))
+    return sorted(rows, key=lambda row: row[1].casefold())
 
 
 def packages(term):
@@ -118,10 +227,8 @@ def packages(term):
     if updates or isinstance(term, tuple):
         return sorted(rows.items())
     def rank(row):
-        name = row[0].rsplit(".", 1)[0].casefold()
-        if " " in term:
-            return not all_words(name, term), name
-        return name != term, not name.startswith(term), term not in name, name
+        name = row[0].rsplit(".", 1)[0]
+        return (*classify((name,), row[1], term), name.casefold())
 
     return sorted(rows.items(), key=rank)[:101]
 
@@ -316,6 +423,30 @@ def snap_find(term):
     return rows
 
 
+CHANNEL_WORDS = {"beta", "edge", "daily", "nightly"}
+
+
+def snap_channels(name):
+    """The beta and edge channels a snap publishes: {risk: (channel, version)}.
+
+    snapd prints ^ for a channel with nothing in it; such a channel has no
+    build to install and is skipped. The latest track wins over others.
+    """
+    channels = {}
+    try:
+        lines = output(["snap", "info", name])
+    except (OSError, RuntimeError, subprocess.TimeoutExpired):
+        return channels
+    for line in lines:
+        match = re.match(r"\s+(\S+)/(beta|edge):\s+(\S+)", line)
+        if not match:
+            continue
+        track, risk, version = match.groups()
+        if version != "^" and (risk not in channels or track == "latest"):
+            channels[risk] = (f"{track}/{risk}", version)
+    return channels
+
+
 def snaps(term):
     if not shutil.which("snap"):
         raise NotReady("Snap is not set up yet")
@@ -344,8 +475,34 @@ def snaps(term):
                 rows[name] = found[name]
         return sorted(rows.items())
     found = snap_find(term)
-    return sorted((name, detail) for name, detail in found.items()
-                  if all_words(f"{name} {detail}", term))
+    if len(term.split()) > 1 and not found:
+        # snapd answers most multi-word queries with "No matching snaps";
+        # search the first word and filter here, as the Arch sources do.
+        found = snap_find(term.split()[0])
+    rows = {name: detail for name, detail in found.items()
+            if all_words(f"{name} {detail}", term)}
+    if CHANNEL_WORDS & set(term.casefold().split()):
+        # A search that names a channel also gets the snap's own beta and
+        # Daily (edge) builds as their own rows, when the snap publishes
+        # them. The key carries the channel for the install command.
+        words = term.casefold().split()
+        widened = set(words) | {WORD_ALIASES[word] for word in words if word in WORD_ALIASES}
+        base = " ".join(word for word in words if word not in CHANNEL_WORDS) or term
+        for name, detail in found.items():
+            if not all_words(f"{name} {detail}", base):
+                continue
+            summary = detail.split(", ", 2)[2] if detail.count(", ") >= 2 else ""
+            classic = ""
+            if summary.endswith(" (classic confinement)"):
+                summary = summary[:-len(" (classic confinement)")]
+                classic = " (classic confinement)"
+            for risk, (channel, version) in snap_channels(name).items():
+                label = "Beta" if risk == "beta" else "Daily"
+                if not widened & {risk, label.casefold()}:
+                    continue
+                rows[f"{name}@{channel}"] = (f"{name}, {version}, {summary} "
+                                             f"({label} channel){classic}")
+    return sorted(rows.items())
 
 
 def driver_rows():
@@ -460,31 +617,23 @@ def collect(page, term, sources, rows, counts, errors):
         def relevance(row):
             key, detail, source = row
             if source == "Flatpak":
-                names = (detail.split(",", 1)[0].casefold(), key.split("/")[1].casefold())
+                _, app, _, branch = key.split("/")
+                fields = detail.split(", ")
+                display = fields[1] if len(fields) > 1 else app
+                names = [display, app]
+                if branch != "stable":
+                    names.append(f"{display}-{branch}")
+                names = tuple(names)
             elif source == "System":
-                names = (key.rsplit(".", 1)[0].casefold(),)
+                names = (key.rsplit(".", 1)[0],)
+            elif "@" in key:
+                # A snap channel row: thunderbird@latest/beta also answers
+                # to thunderbird-beta, the name of the thing it installs.
+                base = key.split("@", 1)[0]
+                names = (base, f"{base}-{key.rsplit('/', 1)[-1]}")
             else:
-                names = (key.casefold(),)
-            if " " in term:
-                if all_words(names[0], term):
-                    score = 0
-                elif any(all_words(name, term) for name in names):
-                    score = 1
-                elif all_words(detail, term):
-                    score = 2
-                else:
-                    score = 3
-            elif term in names:
-                score = 0
-            elif any(name.startswith(term) for name in names):
-                score = 1
-            elif any(term in name for name in names):
-                score = 2
-            elif term in detail.casefold():
-                score = 3
-            else:
-                score = 4
-            return score, order.get(source, len(order)), names[0]
+                names = (key,)
+            return (*classify(names, detail, term), order.get(source, len(order)), names[0])
 
         rows.sort(key=relevance)
 
@@ -627,7 +776,8 @@ def review(view, model, updates, remove):
             parts.append("sudo snap refresh")
         transaction = ["/bin/sh", "-c", " && ".join(parts)]
     elif model[selected][2] == "Flatpak":
-        transaction = ["flatpak", "--user", "install", "flathub", model[selected][0]]
+        ref = model[selected][0]
+        transaction = ["flatpak", "--user", "install", FLATPAK_REMOTES.get(ref, "flathub"), ref]
     elif model[selected][2] == "Debian":
         # apt-get is the Debian container wrapper; it runs sudo inside the container.
         transaction = ["apt-get", "install", model[selected][0]]
@@ -640,7 +790,12 @@ def review(view, model, updates, remove):
     elif model[selected][2] == "Snap":
         # No --classic here: a snap that needs classic confinement is marked in
         # its result text, and choosing it is the user's own terminal decision.
-        transaction = ["sudo", "snap", "install", model[selected][0]]
+        key = model[selected][0]
+        if "@" in key:
+            name, channel = key.split("@", 1)
+            transaction = ["sudo", "snap", "install", f"--channel={channel}", name]
+        else:
+            transaction = ["sudo", "snap", "install", key]
     else:
         # Root has its own package lists, which can be older than the results shown here.
         transaction = ["sudo", "/usr/bin/dnf5", "--refresh", "install", model[selected][0]]
@@ -680,7 +835,7 @@ for button in source_buttons.values():
 box.add(source_box)
 tabs = Gtk.Notebook()
 box.pack_start(tabs, True, True, 0)
-home = Page("Home", "Search by name or keyword across every source above. Results are sorted by relevance, and each result names its source. Searching or browsing Flatpak adds Flathub to your account.")
+home = Page("Home", "Search by name or keyword across every source above. Results are sorted by relevance, and each result names its source. Searching or browsing Flatpak adds Flathub and Flathub Beta to your account.")
 entry = home.target = Gtk.Entry()
 label = Gtk.Label.new_with_mnemonic("_Find software")
 label.set_mnemonic_widget(entry)
