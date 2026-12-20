@@ -21,6 +21,8 @@ LOGIN = (Gio.BusType.SYSTEM, "org.freedesktop.login1", "/org/freedesktop/login1"
 POWER = (("Sleep", LOGIN, "Suspend", "(b)", (True,)), ("Hibernate", LOGIN, "Hibernate", "(b)", (True,)),
          ("Hybrid sleep", LOGIN, "HybridSleep", "(b)", (True,)), ("Log out", SESSION, "Logout", "(u)", (1,)),
          ("Restart", SESSION, "RequestReboot", "()", ()), ("Shut down", SESSION, "RequestShutdown", "()", ()))
+# The first match of the current search, already said aloud.
+top_match = None
 
 
 def call(service, method, signature="()", values=()):
@@ -29,7 +31,20 @@ def call(service, method, signature="()", values=()):
                                            None, Gio.DBusCallFlags.NONE, -1, None)
 
 
+def speak(text):
+    # The screen reader service is the session's own announcement channel;
+    # serrebios-key-announce speaks through it the same way.
+    try:
+        Gio.bus_get_sync(Gio.BusType.SESSION).call(
+            "org.gnome.Orca.Service", "/org/gnome/Orca/Service", "org.gnome.Orca.Service",
+            "PresentMessage", GLib.Variant("(s)", (text,)), None,
+            Gio.DBusCallFlags.NONE, 1000, None, None, None)
+    except GLib.Error:
+        pass
+
+
 def search(entry):
+    global top_match
     term = entry.get_text().strip().casefold()
     results.clear()
     matches = [(name, app) for name, app in apps if term in name.casefold()]
@@ -40,6 +55,12 @@ def search(entry):
         view.set_cursor(0)
     status.set_text("Enter opens the selected app. Tab moves to folders and Power. Escape closes search."
                     if matches else "No matching apps.")
+    # Say the first match as the search changes, so typing the search is
+    # enough to hear what Enter will open.
+    current = matches[0][0] if matches else None
+    if term and current != top_match:
+        speak(current if current else "No matching apps.")
+    top_match = current if term else None
 
 
 def attempt(failure, action, *args):
@@ -60,6 +81,10 @@ def explain(text, detail):
 
 def launch(*args):
     model, selected = view.get_selection().get_selected()
+    if selected is None:
+        # The first match is what the search put first; if the selection was
+        # lost on the way, Enter still opens it rather than only beeping.
+        selected = results.get_iter_first()
     if selected is None:
         entry.get_display().beep()
         return
@@ -97,6 +122,11 @@ def supported(method):
 def key_pressed(window, event):
     if event.keyval == Gdk.KEY_Escape:
         window.destroy()
+    elif event.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and entry.is_focus():
+        # The entry's activate signal opens the selection too; taking the
+        # key here as well keeps Enter working if a layer between the
+        # entry and the window takes that signal first.
+        launch()
     elif event.keyval == Gdk.KEY_Down and entry.is_focus() and len(results):
         view.grab_focus()
     elif event.keyval == Gdk.KEY_Up and view.is_focus() and view.get_cursor()[0] == Gtk.TreePath.new_first():
