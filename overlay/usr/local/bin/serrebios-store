@@ -4,7 +4,7 @@ import re
 import subprocess
 import sys
 import threading
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeout
 from pathlib import Path
 
 import gi
@@ -112,6 +112,156 @@ def packages(term):
     return sorted(rows.items(), key=rank)[:101]
 
 
+class NotReady(Exception):
+    """A container source that cannot answer yet. The text is shown in the counts line."""
+
+
+# Browse order: system first, then Flatpak, then the containers. Search ignores this
+# order and ranks by relevance instead; the order is only the tie-break.
+SOURCE_ORDER = ["System", "Flatpak", "Debian", "Ubuntu", "Arch", "Arch AUR"]
+
+# source: (container name, ready marker in ~/.local/share/serrebios, query kind)
+CONTAINERS = {
+    "Debian": ("debian", "debian-ready", "apt"),
+    "Ubuntu": ("ubuntu", "ubuntu-ready", "apt"),
+    "Arch": ("arch", "arch-ready", "pacman"),
+    "Arch AUR": ("arch", "arch-ready", "aur"),
+}
+
+
+def require_box(source):
+    box, marker, _ = CONTAINERS[source]
+    state = Path.home() / ".local" / "share" / "serrebios"
+    if box == "arch" and (state / "arch-disabled").exists():
+        raise NotReady(f"{source} is turned off")
+    if not (state / marker).exists() or subprocess.run(
+            ["podman", "container", "exists", box], timeout=30,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
+        raise NotReady(f"{source} is not set up yet")
+    return box
+
+
+def box_output(box, *command):
+    return output(["distrobox", "enter", box, "--", *command])
+
+
+def apt_details(box, names):
+    """Versions and summaries for packages apt-cache search found. Falls back to {}."""
+    rows = {}
+    if not names:
+        return rows
+    try:
+        text = "\n".join(box_output(box, "apt-cache", "show", *names))
+    except (OSError, RuntimeError, subprocess.TimeoutExpired):
+        return rows
+    for record in text.split("\n\n"):
+        fields = {}
+        for line in record.splitlines():
+            if ": " in line and not line.startswith((" ", "\t")):
+                key, value = line.split(": ", 1)
+                fields.setdefault(key, value)
+        name = fields.get("Package")
+        if name and name not in rows:
+            summary = fields.get("Description", fields.get("Description-en", ""))
+            rows[name] = ", ".join(filter(None, [name, fields.get("Version", ""), summary]))
+    return rows
+
+
+def apt_rows(box, term):
+    if term is None:
+        rows = {}
+        for line in box_output(box, "apt", "list", "--upgradable"):
+            match = re.fullmatch(r"([\w.+-]+)/\S+ (\S+) \S+ \[upgradable from: (\S+)\]", line)
+            if match:
+                name, version, old = match.groups()
+                rows[name] = f"{name}, {version}, update from {old}"
+        return sorted(rows.items())
+    if isinstance(term, tuple):
+        names = [name for name in term if "*" not in name]
+        if not names:
+            return []
+        pattern = "^(" + "|".join(re.escape(name) for name in names) + ")$"
+        lines = box_output(box, "apt-cache", "search", "--names-only", pattern)
+    else:
+        lines = box_output(box, "apt-cache", "search", re.escape(term))
+    found = {}
+    for line in lines:
+        name, _, summary = line.partition(" - ")
+        name = name.strip()
+        if not re.fullmatch(r"[a-zA-Z0-9_+][a-zA-Z0-9._+-]*", name):
+            continue
+        if not isinstance(term, tuple) and term not in name.casefold() \
+                and term not in summary.casefold():
+            continue
+        found[name] = f"{name}, {summary}"
+    details = apt_details(box, sorted(found)[:120])
+    return sorted((name, details.get(name, detail)) for name, detail in found.items())
+
+
+def pacman_info(lines):
+    rows, fields = {}, {}
+
+    def flush():
+        name = fields.get("Name")
+        if name:
+            rows[name] = ", ".join(filter(None, [name, fields.get("Version", ""),
+                                                 fields.get("Description", "")]))
+
+    for line in lines:
+        if not line.strip():
+            flush()
+            fields = {}
+            continue
+        match = re.match(r"^([^:]+?)\s+: (.*)$", line)
+        if match:
+            fields.setdefault(match.group(1).strip(), match.group(2).strip())
+    flush()
+    return sorted(rows.items())
+
+
+def pacman_rows(box, term, aur):
+    if term is None:
+        command = "yay -Qua; true" if aur else "pacman -Qu; true"
+        rows = {}
+        for line in box_output(box, "sh", "-c", command):
+            match = re.fullmatch(r"(\S+) (\S+) -> (\S+)", line)
+            if match:
+                name, old, version = match.groups()
+                rows[name] = f"{name}, {version}, update from {old}"
+        return sorted(rows.items())
+    if isinstance(term, tuple):
+        names = [name for name in term if "*" not in name]
+        if not names:
+            return []
+        pattern = "^(" + "|".join(re.escape(name) for name in names) + ")$"
+        lister = ["yay", "-Ssq", "--aur"] if aur else ["pacman", "-Ssq"]
+        found = [line.strip() for line in box_output(box, *lister, pattern) if line.strip()]
+        if not found:
+            return []
+        info = ["yay", "-Si", "--aur"] if aur else ["pacman", "-Si"]
+        return pacman_info(box_output(box, *info, *found))
+    search = ["yay", "-Ss", "--aur"] if aur else ["pacman", "-Ss"]
+    rows, pending = {}, None
+    for line in box_output(box, *search, re.escape(term)):
+        match = re.match(r"^\S+/(\S+) (\S+)", line)
+        if match:
+            pending = match.groups()
+        elif pending and line.startswith((" ", "\t")):
+            name, version = pending
+            summary = line.strip()
+            if term in name.casefold() or term in summary.casefold():
+                rows[name] = f"{name}, {version}, {summary}"
+            pending = None
+    return list(rows.items())
+
+
+def container_rows(source, term):
+    box = require_box(source)
+    if CONTAINERS[source][2] == "apt":
+        return apt_rows(box, term)
+    return pacman_rows(box, term, CONTAINERS[source][2] == "aur")
+
+
 def driver_rows():
     return [("", line) for line in output(["/usr/local/bin/serrebios-drivers", "list"])]
 
@@ -166,7 +316,17 @@ def installed_apps(source):
 
 def load(page, term, sources):
     rows, counts, errors = [], [], []
-    with ThreadPoolExecutor(max_workers=2) as pool:
+    try:
+        collect(page, term, sources, rows, counts, errors)
+    except Exception as error:
+        # A load must never die silently and leave the page stuck on its
+        # "Searching…" text with the controls off. Show what did arrive.
+        errors.append(f"Loading failed. {str(error)[-300:]}")
+    GLib.idle_add(page.finish, rows, counts, errors)
+
+
+def collect(page, term, sources, rows, counts, errors):
+    with ThreadPoolExecutor(max_workers=max(2, len(sources))) as pool:
         jobs = {}
         for source in sources:
             if page is installed:
@@ -175,13 +335,28 @@ def load(page, term, sources):
             if page is drivers:
                 jobs[source] = pool.submit(driver_rows)
                 continue
-            query = packages if source == "System" else flatpaks
-            value = term[source == "Flatpak"] if isinstance(term, tuple) else term
+            if source == "System":
+                query = packages
+            elif source == "Flatpak":
+                query = flatpaks
+            else:
+                query = lambda value, source=source: container_rows(source, value)
+            if isinstance(term, tuple):
+                # Browse categories are (system names, Flatpak IDs); containers use the names.
+                value = term[1] if source == "Flatpak" else term[0]
+            else:
+                value = term
             if value != ():
                 jobs[source] = pool.submit(query, value)
         for source, job in jobs.items():
             try:
-                matches = job.result()
+                matches = job.result(timeout=300)
+            except NotReady as note:
+                counts.append(str(note))
+                continue
+            except FuturesTimeout:
+                errors.append(f"{source} failed. Timed out.")
+                continue
             except (OSError, RuntimeError, ValueError, ImportError, GLib.Error, subprocess.TimeoutExpired) as error:
                 errors.append(f"{source} failed. {str(error)[-300:]}")
                 continue
@@ -189,7 +364,32 @@ def load(page, term, sources):
             counts.append(f"{source} {shown}")
             for key, detail in matches if term is None else matches[:100]:
                 rows.append((key, detail if page is drivers else f"{source}, {detail}", source))
-    GLib.idle_add(page.finish, rows, counts, errors)
+    if isinstance(term, str):
+        # A search ranks by relevance across every source. The source order above
+        # only breaks ties, and every row still names its source.
+        order = {name: index for index, name in enumerate(SOURCE_ORDER)}
+
+        def relevance(row):
+            key, detail, source = row
+            if source == "Flatpak":
+                names = (detail.split(",", 1)[0].casefold(), key.split("/")[1].casefold())
+            elif source == "System":
+                names = (key.rsplit(".", 1)[0].casefold(),)
+            else:
+                names = (key.casefold(),)
+            if term in names:
+                score = 0
+            elif any(name.startswith(term) for name in names):
+                score = 1
+            elif any(term in name for name in names):
+                score = 2
+            elif term in detail.casefold():
+                score = 3
+            else:
+                score = 4
+            return score, order.get(source, len(order)), names[0]
+
+        rows.sort(key=relevance)
 
 
 class Page(Gtk.Box):
@@ -197,6 +397,7 @@ class Page(Gtk.Box):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         self.set_border_width(8)
         self.hint = hint
+        self.move_focus = False
         self.controls = Gtk.Box(spacing=8)
         self.add(self.controls)
         self.status = Gtk.Label(label=hint)
@@ -221,26 +422,36 @@ class Page(Gtk.Box):
         self.status.set_text(self.hint)
         self.view.get_accessible().set_name("Packages")
 
-    def start(self, term):
+    def start(self, term, move_focus=False):
         if term == "":
             message("Enter a package name or keyword.")
             entry.grab_focus()
             return
+        # Only a load the user started from this page's own controls may move focus
+        # (to the status line, then the results). A load started by switching tabs
+        # leaves focus where it is: on the tab the user picked.
+        self.move_focus = move_focus
         self.reset()
         self.controls.set_sensitive(False)
         source_box.set_sensitive(False)
         self.status.set_text("Reading installed apps…" if self is installed else
                              "Checking for updates…" if self is updates else
                              "Checking hardware and drivers…" if self is drivers else "Searching repositories…")
-        self.status.grab_focus()
-        sources = ["Devices"] if self is drivers else [
-            name for name, button in source_buttons.items() if button.get_active()]
+        if move_focus:
+            self.status.grab_focus()
+        if self is drivers:
+            sources = ["Devices"]
+        elif self is installed:
+            sources = [name for name in ("System", "Flatpak") if source_buttons[name].get_active()]
+        else:
+            sources = [name for name in SOURCE_ORDER if source_buttons[name].get_active()]
         threading.Thread(target=load, args=(self, term, sources), daemon=True).start()
 
     def finish(self, rows, counts, errors):
         self.controls.set_sensitive(True)
         source_box.set_sensitive(all(page.controls.get_sensitive() for page in tabs.get_children()))
-        active = tabs.get_current_page() == tabs.page_num(self) and self.status.is_focus()
+        active = self.move_focus and tabs.get_current_page() == tabs.page_num(self) \
+            and self.status.is_focus()
         if not rows:
             text = ("Check failed. Try again." if errors else
                     "No installed apps for this source." if self is installed else
@@ -305,15 +516,31 @@ def review(view, model, updates, remove):
                        ["sudo", "/usr/bin/dnf5", "remove", "--no-autoremove", key])
     elif model[selected][2] == "Devices":
         transaction = ["/usr/local/bin/serrebios-drivers", "install"]
-    elif updates and len({row[2] for row in model}) == 2:
-        transaction = ["/bin/sh", "-c", "sudo /usr/bin/dnf5 --refresh upgrade && flatpak update"]
+    elif updates:
+        # Update every source that has updates listed, each with its own tool.
+        present = {row[2] for row in model}
+        parts = []
+        if "System" in present:
+            parts.append("sudo /usr/bin/dnf5 --refresh upgrade")
+        if "Flatpak" in present:
+            parts.append("flatpak update")
+        if present & set(CONTAINERS):
+            parts.append("/usr/local/bin/serrebios-distrobox-update")
+        transaction = ["/bin/sh", "-c", " && ".join(parts)]
     elif model[selected][2] == "Flatpak":
-        transaction = ["flatpak", "update"] if updates else [
-            "flatpak", "--user", "install", "flathub", model[selected][0]]
+        transaction = ["flatpak", "--user", "install", "flathub", model[selected][0]]
+    elif model[selected][2] == "Debian":
+        # apt-get is the Debian container wrapper; it runs sudo inside the container.
+        transaction = ["apt-get", "install", model[selected][0]]
+    elif model[selected][2] == "Ubuntu":
+        transaction = ["ubuntu-install", model[selected][0]]
+    elif model[selected][2] == "Arch":
+        transaction = ["arch-install", model[selected][0]]
+    elif model[selected][2] == "Arch AUR":
+        transaction = ["aur-install", model[selected][0]]
     else:
         # Root has its own package lists, which can be older than the results shown here.
-        transaction = ["sudo", "/usr/bin/dnf5", "--refresh"]
-        transaction.extend(["upgrade"] if updates else ["install", model[selected][0]])
+        transaction = ["sudo", "/usr/bin/dnf5", "--refresh", "install", model[selected][0]]
     # Pass package names as arguments and keep the package manager's confirmation prompt.
     try:
         subprocess.Popen(["mate-terminal", "-x", "/bin/sh", "-c", """
@@ -338,25 +565,29 @@ box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
 window.add(box)
 source_box = Gtk.Box(spacing=12)
 source_buttons = {"System": Gtk.CheckButton.new_with_mnemonic("S_ystem packages"),
-                  "Flatpak": Gtk.CheckButton.new_with_mnemonic("Flat_pak (Flathub)")}
+                  "Flatpak": Gtk.CheckButton.new_with_mnemonic("Flat_pak (Flathub)"),
+                  "Debian": Gtk.CheckButton.new_with_mnemonic("_Debian packages"),
+                  "Ubuntu": Gtk.CheckButton.new_with_mnemonic("_Ubuntu packages"),
+                  "Arch": Gtk.CheckButton.new_with_mnemonic("_Arch packages"),
+                  "Arch AUR": Gtk.CheckButton.new_with_mnemonic("Arch A_UR")}
 for button in source_buttons.values():
     button.set_active(True)
     source_box.add(button)
 box.add(source_box)
 tabs = Gtk.Notebook()
 box.pack_start(tabs, True, True, 0)
-home = Page("Home", "Search by name or keyword. Searching or browsing Flatpak adds Flathub to your account.")
+home = Page("Home", "Search by name or keyword across every source above. Results are sorted by relevance, and each result names its source. Searching or browsing Flatpak adds Flathub to your account.")
 entry = home.target = Gtk.Entry()
 label = Gtk.Label.new_with_mnemonic("_Find software")
 label.set_mnemonic_widget(entry)
 home.controls.add(label)
 home.controls.pack_start(entry, True, True, 0)
 search = Gtk.Button.new_with_mnemonic("_Search")
-search.connect("clicked", lambda _: home.start(entry.get_text().strip().casefold()))
+search.connect("clicked", lambda _: home.start(entry.get_text().strip().casefold(), True))
 entry.connect("activate", lambda _: search.clicked())
 home.controls.add(search)
 
-browse = Page("Browse", "Select a category and press Alt+L for a selection of available apps.")
+browse = Page("Browse", "Select a category and press Alt+L for a selection of available apps. System apps come first, then Flatpak, then Debian, Ubuntu and Arch.")
 category = browse.target = Gtk.ComboBoxText()
 for name in CATEGORIES:
     category.append_text(name)
@@ -367,7 +598,7 @@ label.set_mnemonic_widget(category)
 browse.controls.add(label)
 browse.controls.add(category)
 listing = Gtk.Button.new_with_mnemonic("_List apps")
-listing.connect("clicked", lambda _: browse.start(CATEGORIES[category.get_active_text()]))
+listing.connect("clicked", lambda _: browse.start(CATEGORIES[category.get_active_text()], True))
 browse.controls.add(listing)
 
 installed = Page("Installed", "Review installed desktop apps. Alt+R refreshes the list.")
@@ -406,18 +637,18 @@ filtered.set_visible_func(lambda model, it, data: app_filter.get_text().strip().
 app_filter.connect("changed", filter_installed)
 app_filter.connect("activate", show_installed)
 refresh = Gtk.Button.new_with_mnemonic("_Refresh installed apps")
-refresh.connect("clicked", lambda _: installed.start(None))
+refresh.connect("clicked", lambda _: installed.start(None, True))
 installed.controls.add(refresh)
 
 updates = Page("Updates", "Check for available updates.")
 check = updates.target = Gtk.Button.new_with_mnemonic("_Check again")
-check.connect("clicked", lambda _: updates.start(None))
+check.connect("clicked", lambda _: updates.start(None, True))
 updates.controls.add(check)
 
 drivers = Page("Drivers", "Check this PC's hardware and its drivers.")
 drivers.action.set_label("Install and _update drivers")
 recheck = drivers.target = Gtk.Button.new_with_mnemonic("Check _hardware again")
-recheck.connect("clicked", lambda _: drivers.start(None))
+recheck.connect("clicked", lambda _: drivers.start(None, True))
 drivers.controls.add(recheck)
 CHECKED = (installed, updates, drivers)  # These pages fill themselves when opened.
 
@@ -459,9 +690,10 @@ tabs.connect_after("switch-page", open_page)
 window.connect("key-press-event", shortcut)
 box.add(Gtk.Label(label="Alt+F Home search. Alt+B Browse. Alt+D Installed. Alt+C Updates. Alt+V Drivers. Enter reviews changes."))
 window.show_all()
-entry.grab_focus()
 if "--updates" in sys.argv:
     tabs.set_current_page(tabs.page_num(updates))
 elif "--drivers" in sys.argv:
     tabs.set_current_page(tabs.page_num(drivers))
+# Open on the tabs, not in the search box. The box is reached by navigating to it.
+tabs.grab_focus()
 Gtk.main()
