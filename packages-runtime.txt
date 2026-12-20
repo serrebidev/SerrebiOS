@@ -155,6 +155,7 @@ mokutil
 # Heat and power control on Intel PCs.
 thermald
 tailscale
+wireguard-tools
 NetworkManager-openvpn-gnome
 NetworkManager-l2tp-gnome
 NetworkManager-pptp-gnome

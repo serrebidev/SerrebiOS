@@ -199,6 +199,8 @@ If Drivers reports a hidden disk, Intel RAID mode keeps an NVMe disk out of reac
 
 Tailscale is included and its service runs from the start. Tailscale is a private network that connects your own computers as if they were on the same network at home. Nothing joins a network until you sign in: run `tailscale up`, open the sign-in link it shows, and sign in with your Tailscale account. To leave the network again, run `sudo tailscale down`.
 
+WireGuard is included. WireGuard is a private tunnel that connects this computer to another network or to a VPN service, using a small config file the other side gives you. Nothing is connected until you add a tunnel: import the config as a new WireGuard connection in Network Settings, or save it in `/etc/wireguard` and start it with `sudo wg-quick up name`, replacing name with the config's name. Stop it again with `sudo wg-quick down name`.
+
 ## Sound Blaster AE-9
 
 The kernel's own driver does not support this card and can freeze the PC. The image includes the [third-party AE-9 driver](https://github.com/3xHelix/SbAe9-Drv) and keeps the kernel's driver away from the card. The AE-9 stays silent until you add Creative's firmware, which SerrebiOS cannot redistribute. Use another sound output for the live USB and the installation.
