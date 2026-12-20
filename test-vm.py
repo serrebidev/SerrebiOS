@@ -880,6 +880,8 @@ hdmi = run(f"{U} wpctl status | grep -i -c hdmi; ls /etc/wireplumber/wireplumber
 check("HDMI-last rule installed", "hdmi-last" in hdmi, hdmi)
 evv = run(f"{U} spd-say -O; ls /usr/local/share/openevv/ /opt/audiogame-manager/audiogame-manager.sh; command -v audiogame-manager yad winetricks")
 check("OpenEVV and audiogame-manager present", all(x in evv for x in ("\nopenevv", "Setup.exe", "manager.sh", "bin/yad", "bin/winetricks")), evv)
+games = run("rpm -q steam lutris >/dev/null && test -x /usr/bin/steam && test -x /usr/bin/lutris && echo games-ok")
+check("Steam and Lutris installed", "games-ok" in games, games)
 rq = run(f"{U} spd-say -o reloq -w 'ReLoq speech test' && "
          f"{U} test -r /home/liveuser/.config/linda/addons/reloqC/synthDrivers/reloqC/libreloq_eci.so && echo reloq-ok")
 check("ReLoq C available to Speech Dispatcher and Linda", "\nreloq" in evv and "reloq-ok" in rq, evv + rq)
