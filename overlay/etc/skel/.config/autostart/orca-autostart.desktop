@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Orca Screen Reader
+# Only Linda speaks in the session. This hidden entry shadows the system
+# orca-autostart entry, so Orca never starts alongside Linda and no second
+# voice reads the same programs. The login screen has its own configuration
+# and is not affected: Orca still speaks there, before sign-in.
+Hidden=true
+NoDisplay=true

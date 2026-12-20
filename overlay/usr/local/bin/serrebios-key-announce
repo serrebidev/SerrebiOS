@@ -41,8 +41,17 @@ def level(bus, kind: str) -> str:
 
 
 def say(bus, text: str) -> None:
-    call(bus, "org.gnome.Orca.Service", "/org/gnome/Orca/Service", "org.gnome.Orca.Service.PresentMessage",
-         GLib.Variant("(s)", (text,)))
+    # Spoken through speech-dispatcher, whose defaults are Linda's voice and
+    # Linda's speech settings (serrebios-linda-speech-sync keeps them matched):
+    # the same channel serrebios-session-guard uses. This used to present
+    # through the Orca service name Linda answers to, but that service goes
+    # quiet for a while after Orca has run, and only Linda may speak here.
+    # The bus argument is kept for the callers; it is no longer needed.
+    try:
+        subprocess.run(["spd-say", "--", text], timeout=10, check=False,
+                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
 
 
 def shutter_cameras() -> dict[int, str]:

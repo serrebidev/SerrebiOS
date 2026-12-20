@@ -87,6 +87,9 @@ wine-devel
 # OpenEVV's Speech Dispatcher module (openevv-update)
 speech-dispatcher-devel
 speech-dispatcher-utils
+# Orca is the login screen's reader only. In the session only Linda speaks: the skel
+# autostart shadow keeps Orca from starting there, and serrebios-session-guard never
+# starts it. Do not read this line as a second session screen reader.
 orca
 # Braille: BRLTTY drives the displays. Linda and Orca reach it through BrlAPI.
 brltty

@@ -38,6 +38,10 @@ X
 echo 'Installing Debian programs for screen readers and repositories.'
 apt-get -qq update
 apt-get -qq -y install extrepo debconf at-spi2-core libatk-adaptor speech-dispatcher xdg-utils locales >/dev/null
+# Only Linda speaks. The container gets no screen reader of its own: one would read the
+# same programs over the shared accessibility bus and speak at the same time as Linda.
+# Remove Orca if the base image ever ships it.
+apt-get -qq -y purge orca >/dev/null 2>&1 || true
 echo 'debconf debconf/frontend select Readline' | debconf-set-selections
 # Speech from inside Debian goes to SerrebiOS's speech-dispatcher (the socket is shared),
 # and there the client default must name SerrebiOS's ReLoq C voice: without this, a plain

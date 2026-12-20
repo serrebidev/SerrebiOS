@@ -61,7 +61,10 @@ class Battery:
 
 
 def reader_pid(bus) -> int:
-    """The process of the screen reader that speaks now, Linda or Orca, or 0."""
+    """The process of the screen reader that speaks now, Linda, or 0.
+
+    Linda answers to Orca's service name on the bus, which is how the spoken
+    messages reach it; the process behind that name is Linda itself."""
     try:
         return bus.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
                              "GetConnectionUnixProcessID", GLib.Variant("(s)", ("org.gnome.Orca.Service",)),
@@ -71,9 +74,12 @@ def reader_pid(bus) -> int:
 
 
 def reader_command(pid: int) -> list:
+    # Only Linda speaks in the session, so the reader this guard ever starts
+    # again is Linda. There is no Orca branch: starting Orca here would put a
+    # second voice on the same programs.
     try:
-        with open(f"/proc/{pid}/cmdline", "rb") as file:
-            return ["orca", "--replace"] if b"orca" in file.read().lower() else ["/usr/local/bin/linda"]
+        with open(f"/proc/{pid}/cmdline", "rb"):
+            return ["/usr/local/bin/linda"]
     except OSError:
         return []
 

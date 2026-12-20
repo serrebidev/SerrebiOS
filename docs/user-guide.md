@@ -64,6 +64,8 @@ On laptops such as the Lenovo IdeaPad Slim 3 15IRU8, Windows+Fn+Up and Windows+F
 
 Linda starts with ReLoq C for new users. Press Linda+Ctrl+S to choose another synthesizer. New audio outputs start at 70% and microphones at 31%. WirePlumber remembers later changes for each one.
 
+Only Linda speaks in your session. Orca speaks only at the login screen, before you sign in; nothing starts Orca once you are signed in, so no second voice ever reads the same program at the same time. This includes programs in the Debian, Ubuntu and Arch containers: they get no screen reader of their own, and Linda reads them.
+
 - Speech from programs that do not choose their own voice or speed, including programs in the Debian, Ubuntu and Arch containers, uses Linda's speech settings. Change Linda's speech settings and this speech changes to match.
 - **Ctrl+Alt+N** starts Linda, or restarts it if it stopped talking.
 - **Ctrl+Alt+S** moves speech and other sound to the next sound output and says its name.
@@ -141,7 +143,7 @@ Use Up and Down to hear each result and its source. On Home and Browse, Enter re
 
 All sources start enabled. Alt+Y toggles system packages, Alt+P toggles **Flatpak (Flathub)** and Alt+O toggles **Snap (Snap Store)**. Keep at least one selected. The first Flatpak search or category listing adds Flathub to your account. Flatpak updates cover apps and runtimes installed for you or for the whole system.
 
-Flatpak apps use the desktop accessibility service for Linda and Orca. Start one screen reader, open the app and press Tab to hear the controls. Individual apps still need to provide accessible names and keyboard navigation.
+Flatpak apps use the desktop accessibility service for Linda. Open the app and press Tab to hear the controls. Individual apps still need to provide accessible names and keyboard navigation.
 
 MATE Terminal asks for your administrator password if needed. Read the proposed changes and disk space requirements before confirming. Press Enter when finished to close the terminal. Check again to refresh the list.
 
@@ -149,7 +151,7 @@ The live USB supports browsing only. Install SerrebiOS and restart to change pac
 
 ## Debian programs
 
-On an installed system, type `apt-get install NAME` in MATE Terminal, or open **Debian Terminal** from app search. The first use asks to set up Debian, which downloads about 400 MB. Programs you install then appear in app search with **(Debian)** after their names, and Linda and Orca read them like other programs.
+On an installed system, type `apt-get install NAME` in MATE Terminal, or open **Debian Terminal** from app search. The first use asks to set up Debian, which downloads about 400 MB. Programs you install then appear in app search with **(Debian)** after their names, and Linda reads them like other programs.
 
 - `apt-get`, `apt`, `apt-cache` and `apt-mark` work as on Debian, with or without `sudo`. `apt-get source NAME` downloads source code.
 - Press Enter on a downloaded `.deb` file in Caja to install it.
@@ -161,18 +163,18 @@ On an installed system, type `apt-get install NAME` in MATE Terminal, or open **
 
 ## Ubuntu programs
 
-On an installed system, type `ubuntu-install NAME` in MATE Terminal, or open **Ubuntu Terminal** from app search. The first use asks to set up Ubuntu, which uses about 1 GB of disk space. Programs you install then appear in app search with **(Ubuntu)** after their names, and Linda and Orca read them like other programs.
+On an installed system, type `ubuntu-install NAME` in MATE Terminal, or open **Ubuntu Terminal** from app search. The first use asks to set up Ubuntu, which uses about 1 GB of disk space. Programs you install then appear in app search with **(Ubuntu)** after their names, and Linda reads them like other programs.
 
 - `ubuntu-install NAME` installs from Ubuntu. `ubuntu` opens an Ubuntu command line. `ubuntu COMMAND` runs one Ubuntu command. Inside Ubuntu, `sudo apt-get` works as usual for everything else, such as removing a program with `sudo apt-get remove NAME`.
 - Ubuntu 24.04 LTS is set up with main, restricted, universe and multiverse, including updates, security and backports, all with source code.
 - Ubuntu runs in a Distrobox container, so it cannot replace Fedora's packages. It shares your home folder, so its programs can read and change your files. Drivers and system services still come from Fedora.
-- Ubuntu programs use SerrebiOS's accessibility and speech. A program's windows register with the same accessibility service as SerrebiOS's own programs, so Linda and Orca read them, and speech from inside Ubuntu goes through SerrebiOS's speech-dispatcher with Linda's voice and Linda's speech settings, not a voice or speed of its own, and follows them when you change them. A program still has to be accessible itself: one with no labels or no keyboard support stays silent, as it would on SerrebiOS itself.
+- Ubuntu programs use SerrebiOS's accessibility and speech. A program's windows register with the same accessibility service as SerrebiOS's own programs, so Linda reads them, and speech from inside Ubuntu goes through SerrebiOS's speech-dispatcher with Linda's voice and Linda's speech settings, not a voice or speed of its own, and follows them when you change them. A program still has to be accessible itself: one with no labels or no keyboard support stays silent, as it would on SerrebiOS itself.
 - Once a day, SerrebiOS updates only the Ubuntu programs you installed, with the libraries they need. It does not upgrade the rest of Ubuntu, and Software Updates does not show Ubuntu programs. Run `ubuntu sudo apt-get upgrade` yourself if you want everything in Ubuntu upgraded.
 - To remove Ubuntu and every program in it, run `distrobox rm ubuntu`.
 
 ## Arch programs
 
-Arch is on, like Ubuntu and Debian. Nothing of Arch is downloaded until you first use it: type `arch-install NAME` in MATE Terminal, or open **Arch Terminal** from app search, and the first use asks to set up Arch, which uses about 2.2 GB of disk space. Programs you install then appear in app search with **(Arch)** after their names, and Linda and Orca read them like other programs.
+Arch is on, like Ubuntu and Debian. Nothing of Arch is downloaded until you first use it: type `arch-install NAME` in MATE Terminal, or open **Arch Terminal** from app search, and the first use asks to set up Arch, which uses about 2.2 GB of disk space. Programs you install then appear in app search with **(Arch)** after their names, and Linda reads them like other programs.
 
 - `arch-install NAME` installs from Arch's official repositories: core, extra and multilib. `aur-install NAME` installs from the AUR, the Arch community repository, using a helper called yay. `archlinux` opens an Arch command line. `archlinux COMMAND` runs one Arch command.
 - AUR packages are recipes the community publishes, built on your own PC when you install them. yay shows what a recipe will do before it builds. Read those prompts as you would any install prompt.

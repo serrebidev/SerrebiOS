@@ -14,10 +14,14 @@ sed -i 's/^Color/#Color/' /etc/pacman.conf
 awk '/^\[/ { section = $0 } /^Include[ \t]*=/ && (section == "[options]" || section == "") { print "#" $0; next } { print }' /etc/pacman.conf >/etc/pacman.conf.serrebios && mv /etc/pacman.conf.serrebios /etc/pacman.conf
 echo 'Installing Arch programs for screen readers, speech and building AUR packages.'
 # at-spi2-core puts Arch programs on the same accessibility bus as SerrebiOS's own, so
-# Linda and Orca read them. speech-dispatcher is only the client: its socket is
+# Linda reads them. speech-dispatcher is only the client: its socket is
 # SerrebiOS's, so spd-say speaks with SerrebiOS's voice, not a local one. base-devel and
 # git are what building AUR packages takes.
 pacman -Syu --noconfirm --needed at-spi2-core speech-dispatcher xdg-utils base-devel git >/dev/null
+# Only Linda speaks. The container gets no screen reader of its own: one would read the
+# same programs over the shared accessibility bus and speak at the same time as Linda.
+# Remove Orca if the base image ever ships it.
+pacman -Rns --noconfirm orca >/dev/null 2>&1 || true
 # The same accessibility switches SerrebiOS sets for its own programs, for shells that
 # start without SerrebiOS's session environment.
 cat >/etc/profile.d/serrebios-accessibility.sh <<X
