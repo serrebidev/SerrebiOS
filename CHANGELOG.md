@@ -2,7 +2,16 @@
 
 Newest release first. The [user guide](docs/user-guide.md) explains each feature.
 
+## 45.20261219.2
+
+- App Store lists the apps of masonasons, trypsynth, orinks, getlinda and AGNow next to the Serrebi apps. Press Alt+B, choose **Serrebi apps**, then press Alt+L.
+- App Store installs and updates from current package lists. Before, installing a newly added app could fail with "No match for argument".
+- The driver list checks for updates again, instead of waiting for an answer about the repository key.
+- The included blindDL and BlindPilot leave out debug data again.
+
 ## 45.20261219.1
+
+This version was not published as an image. 45.20261219.2 includes its changes.
 
 - Added FastGH by masonasons and a Serrebi apps category in App Store. Press Alt+B, choose **Serrebi apps**, then press Alt+L. [Browse the signed DNF catalog](https://dnf.serrebiradio.com/).
 - Replaced the dedicated Google Drive setup with Rclone Manager. Open configured remotes in Caja and disconnect them with keyboard shortcuts. See [Cloud storage](docs/user-guide.md#cloud-storage).
