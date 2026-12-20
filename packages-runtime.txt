@@ -156,6 +156,10 @@ mokutil
 thermald
 tailscale
 wireguard-tools
+# Tor Browser Launcher: downloads and verifies Tor Browser. The tor package
+# it pulls in keeps its service off; Tor Browser's own tor runs only while
+# the browser is open.
+torbrowser-launcher
 NetworkManager-openvpn-gnome
 NetworkManager-l2tp-gnome
 NetworkManager-pptp-gnome

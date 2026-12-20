@@ -77,6 +77,10 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	curl -fsSL "$addon" -o /var/tmp/store.nvda-addon
 	python3 -m zipfile -e /var/tmp/store.nvda-addon /etc/skel/.config/linda/addons/addonStoreMirror
 	rm /var/tmp/store.nvda-addon
+	# Tor Browser, ready for each new account: the signature-verified browser
+	# and its screen reader profile wait in the skeleton directory. Nothing
+	# Tor is enabled or started here; its tor runs only while it is open.
+	/usr/local/bin/serrebios-torbrowser-setup /etc/skel
 	/usr/local/bin/openevv-update
 	# The updaters clone missing sources on demand. Keep their installed files and revision stamps.
 	rm -rf /var/cache/fauxdacious-src /var/cache/openevv-src

@@ -392,6 +392,12 @@ pgrep -x akmods >/root/akmods-left.log
                     "systemctl start bitwarden-install; systemctl show -p ConditionResult bitwarden-install")
     check("Bitwarden is downloaded from Flathub once", "app/com.bitwarden.desktop/x86_64/stable" in bitwarden and "flathub" in bitwarden
           and "ConditionResult=no" in bitwarden, bitwarden + run("journalctl -b --no-pager -u bitwarden-install | tail -15"))
+    tor = run("rpm -q --qf '%{NAME}' torbrowser-launcher; test -x ~/.local/share/torbrowser/tbb/x86_64/tor-browser/Browser/firefox && echo bundle-ready; "
+              "grep -E 'force_disabled|security_slider' ~/.local/share/torbrowser/tbb/x86_64/tor-browser/Browser/TorBrowser/Data/Browser/profile.default/user.js; "
+              "systemctl is-enabled tor.service; systemctl is-active tor.service")
+    check("Tor Browser is ready with its screen reader setup and nothing Tor runs at startup",
+          "torbrowser-launcher" in tor and "bundle-ready" in tor and "force_disabled" in tor and "security_slider" in tor
+          and "disabled" in tor and "inactive" in tor, tor)
     finish()
 
 env = run("tr '\\0' '\\n' </proc/$(pgrep -u liveuser -x mate-session | head -1)/environ | grep -E 'ACCESSIBILITY|QT_|GTK_MODULES'")

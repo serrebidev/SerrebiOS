@@ -229,6 +229,12 @@ Signal is downloaded from Flathub in the same way, once, and Software Updates ke
 
 Microsoft no longer makes a Teams app for Linux. Portal for Teams, a community app that wraps the Teams web app, is downloaded from Flathub in the same way, once, and Software Updates keeps it current. To prevent this, run `sudo systemctl disable --now teams-install.timer`.
 
+## Tor Browser
+
+Tor Browser is included and ready to use: open **Tor Browser** in app search. The browser itself is already downloaded, and Tor Browser keeps it current. It is set up for a screen reader: accessibility is fully on, the security level is Standard, animation is off, and it connects to Tor by itself when it opens, with no first-run screen to work through.
+
+Nothing Tor starts with the computer. There is no Tor service running in the background, and Tor Browser's own tor runs only while the browser is open.
+
 ## Serrebi apps
 
 In **App Store**, open **Browse**, select **Serrebi apps** and press Alt+L. Keep **System packages** selected. Choose an app and press Enter to review installation. The [DNF catalog](https://dnf.serrebiradio.com/) lists package names for terminal users.

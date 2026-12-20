@@ -1,0 +1,70 @@
+#!/bin/bash
+# Download the current Tor Browser, verify the Tor Project's signature on it,
+# and put it in one account's torbrowser-launcher layout, with the profile a
+# blind user needs. Image builds run this for /etc/skel, so every new account
+# starts with Tor Browser ready to use. Tor Browser's own updater and the
+# launcher keep it current afterwards; neither removes the profile file.
+# Nothing here installs a service or an autostart entry: the tor package the
+# launcher pulls in keeps its service off, and Tor Browser's own tor runs
+# only while the browser is open.
+set -euo pipefail
+
+home=${1:?usage: serrebios-torbrowser-setup HOME}
+arch=x86_64
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+export GNUPGHOME="$work/gnupg"
+mkdir -p "$GNUPGHOME"
+chmod 700 "$GNUPGHOME"
+
+version=$(curl -fsSL "https://aus1.torproject.org/torbrowser/update_3/release/Linux_x86_64-gcc3/x/ALL" |
+	python3 -c 'import sys, xml.etree.ElementTree as ET
+print(next(u.get("appVersion") for u in ET.parse(sys.stdin.buffer).getroot() if u.tag == "update"))')
+tarball="tor-browser-linux-$arch-$version.tar.xz"
+curl -fsSL "https://dist.torproject.org/torbrowser/$version/$tarball" -o "$work/$tarball"
+curl -fsSL "https://dist.torproject.org/torbrowser/$version/$tarball.asc" -o "$work/$tarball.asc"
+
+# The Tor Browser Developers signing key: the copy in this image and the one
+# the launcher ships, refreshed from the Tor Project's Web Key Directory
+# when the network allows, because the signing subkey rotates. The primary
+# fingerprint must be the expected one, the same check the launcher makes,
+# and the tarball's signature must verify against it. Anything else stops
+# the build.
+gpg --batch --import /usr/share/serrebios/tor-browser-developers.asc
+gpg --batch --import /usr/share/torbrowser-launcher/tor-browser-developers.asc
+gpg --batch --auto-key-locate nodefault,wkd --locate-keys torbrowser@torproject.org >/dev/null 2>&1 || true
+fingerprint=$(gpg --batch --with-colons --list-keys | awk -F: '$1 == "fpr" {print $10; exit}')
+[ "$fingerprint" = "EF6E286DDA85EA2A4BA7DE684E2C6E8793298290" ]
+gpg --batch --verify "$work/$tarball.asc" "$work/$tarball"
+
+dest="$home/.local/share/torbrowser/tbb/$arch"
+mkdir -p "$dest"
+tar -xJf "$work/$tarball" -C "$dest"
+
+profile="$dest/tor-browser/Browser/TorBrowser/Data/Browser/profile.default"
+mkdir -p "$profile"
+cat >"$profile/user.js" <<'EOF'
+// SerrebiOS setup for a blind user. Sits on top of Tor Browser's own defaults
+// in profile.default/user.js, which Tor Browser's updater does not remove.
+// Accessibility fully on: -1 forces the accessibility service on instead of
+// waiting for auto-detection, so a screen reader always gets the tree.
+user_pref("accessibility.force_disabled", -1);
+// Security level Standard (4 on Tor Browser's slider): nothing extra is
+// blocked, so pages behave like ordinary Firefox for a screen reader.
+user_pref("browser.security_level.security_slider", 4);
+// "Always connect automatically": no first-run connect screen to hunt for;
+// opening the browser connects to Tor by itself.
+user_pref("torbrowser.settings.quickstart.enabled", true);
+// Tor Browser only auto-connects when this is false as well; it normally
+// flips it after the first successful connection. Pinning it here makes
+// every launch, including the first, try to connect on its own. If the
+// network needs bridges, the connect page still appears, fully readable.
+user_pref("extensions.torlauncher.prompt_at_startup", false);
+// No animation that fights a screen reader: reduced motion, no cosmetic UI
+// animation, no smooth scrolling.
+user_pref("ui.prefersReducedMotion", 1);
+user_pref("toolkit.cosmeticAnimations.enabled", false);
+user_pref("general.smoothScroll", false);
+EOF
+
+echo "Tor Browser $version ready in $home"
