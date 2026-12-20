@@ -46,7 +46,7 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	flatpak --system remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 	rm -f /var/tmp/serrebios-branding.sh
 	useradd --system --no-create-home --shell /usr/sbin/nologin reader-build
-	source_apps="fenrir fastroute whisper sona-tools postroom talking-maps sona-media-center sona-mud space-battles sona-bt-pair arrow-shooter by-faith-not-by-sight dice-dash-party gypsy-princess-rescue museum-mystery pet-pals pink-rainbows-fantasy purple-desserts sona-arcade sona-quiz thunder-ridge-heroes treetop-scramble"
+	source_apps="fenrir fastroute whisper sona-tools postroom talking-maps sona-media-center sona-mud sona-bt-pair"
 	for app in $source_apps; do /usr/local/bin/source-app-update "$app"; done
 	ln -sfn /opt/fenrir/fenrir /usr/local/bin/fenrir
 	fenrir --check-config

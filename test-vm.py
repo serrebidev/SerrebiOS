@@ -904,10 +904,8 @@ told = run(f"systemctl is-active serrebios-install-speech.service; echo {failure
            "journalctl -b --no-pager -u serrebios-install-speech | tail -5")
 check("A failed installation is spoken", "The installation failed. No space left" in told.split("\n--")[0] and "Traceback" not in told, told)
 
-# Programs and games from Sona and from the games' own authors.
-SONA = ("whisper sona-tools postroom talking-maps sona-media-center sona-mud space-battles sona-bt-pair arrow-shooter "
-        "by-faith-not-by-sight dice-dash-party gypsy-princess-rescue museum-mystery pet-pals pink-rainbows-fantasy "
-        "purple-desserts sona-arcade sona-quiz thunder-ridge-heroes treetop-scramble")
+# Programs from Sona and from their own authors.
+SONA = ("whisper sona-tools postroom talking-maps sona-media-center sona-mud sona-bt-pair")
 there = run(f"for app in {SONA}; do test -s /opt/$app/.revision && systemctl is-enabled -q source-app-update@$app.timer && "
             "! find /opt/$app -type f \\( -name '*.so*' -o -perm -111 \\) -exec ldd {} + 2>/dev/null | grep 'not found' && echo ready $app; done", 120)
 check("The added programs are installed, complete and updated daily", there.count("ready ") == len(SONA.split()), there)
@@ -917,11 +915,7 @@ check("Every menu entry starts an installed program, and Evolution stays the mai
       and "Evolution" in menu, menu)
 windows = []
 for command, title in (("sona-clock", "Talking Clock"), ("talking-maps", "Talking Maps"), ("sona-media-center", "Media Center"),
-                       ("sona-mud", "MUD"), ("postroom", "Postroom"), ("sona-bt-pair --window", "Bluetooth"), ("sona-arcade", "Sona Arcade"),
-                       ("pink-rainbows-fantasy", "Pink Rainbows"), ("thunder-ridge-heroes", "Thunder Ridge"), ("sona-quiz", "Sona Quiz"),
-                       ("pet-pals", "Pet Pals"), ("museum-mystery", "Museum Mystery"), ("dice-dash-party", "Dice Dash"),
-                       ("treetop-scramble", "Treetop"), ("purple-desserts", "Purple Desserts"), ("gypsy-princess-rescue", "Gypsy"),
-                       ("by-faith-not-by-sight", "Faith"), ("arrow-shooter", "Arrow Shooter"), ("space-battles", "Space Battles")):
+                       ("sona-mud", "MUD"), ("postroom", "Postroom"), ("sona-bt-pair --window", "Bluetooth")):
     name = command.split()[0]
     # A process group of its own, so that everything the program starts ends with it.
     run(f"({U} HOME=/home/liveuser setsid sh -c 'echo $$ >/tmp/{name}.pid; exec {command}' >/tmp/{name}.log 2>&1 </dev/null &)")
@@ -931,9 +925,9 @@ for command, title in (("sona-clock", "Talking Clock"), ("talking-maps", "Talkin
     # A game that is still loading can ignore the request to end, and would keep the keyboard.
     run(f"g=$(cat /tmp/{name}.pid); kill -- -$g; for i in $(seq 25); do kill -0 -- -$g 2>/dev/null || break; sleep .2; done; kill -KILL -- -$g 2>/dev/null")
 check("Every added program opens its window", not windows, "\n".join(windows))
-ready = run("command -v linux-game-manager serrebios-game; ls /opt/linux-game-manager/.install/Papa* /dev/ntsync; modinfo -F vermagic wl; lsmod | grep -c '^wl '; "
+ready = run("command -v linux-game-manager; ls /opt/linux-game-manager/.install/Papa* /dev/ntsync; modinfo -F vermagic wl; lsmod | grep -c '^wl '; "
             "systemctl list-units --all 'serrebios-broadcom*' --no-legend | wc -l")
-check("Linux Game Manager, ntsync and an idle Broadcom driver are ready", ready.count("/usr/local/bin/") == 2 and ready.count("Papa Sangre") == 2
+check("Linux Game Manager, ntsync and an idle Broadcom driver are ready", ready.count("/usr/local/bin/") == 1 and ready.count("Papa Sangre") == 2
       and "/dev/ntsync" in ready and "SMP" in ready and ready.split()[-2:] == ["0", "0"], ready)
 
 # The Windows shortcuts, each by the window it leaves active.

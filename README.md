@@ -28,7 +28,7 @@ More serrebi projects: [projects.serrebiradio.com](https://projects.serrebiradio
 - [NextDNS](docs/user-guide.md#nextdns) blocks ads, trackers and malicious sites in every program.
 - Firefox, Brave, Evolution and Telegram are included. An installed system adds Zoom and Bitwarden by itself.
 - Windows programs run through Wine, and Audiogame Manager installs Windows audio games.
-- Many [audio games](docs/user-guide.md#audio-games), Linux Game Manager and a client for MUDs.
+- [Linux Game Manager and Audiogame Manager](docs/user-guide.md#audio-games) install audio games, and a client for MUDs is included.
 - Accessible apps for media and more: BlindRSS, BlindRadio, Accessible IPTV Client, blindDL, SerrebiTorrent, BlindPilot, BlindFB, FastGH, FastPlay, FastSMRW, TeamTalk, Fauxdacious, Talking Clock, Talking Maps and Sona Media Center.
 - Fenrir reads the text console.
 - Support for the [Sound Blaster AE-9](docs/user-guide.md#sound-blaster-ae-9) and for Broadcom Wi-Fi in older Intel Macs.

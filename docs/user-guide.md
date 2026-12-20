@@ -233,11 +233,7 @@ These come from [Sona Linux](https://sona-linux.sourceforge.io/). SerrebiOS chec
 
 ## Audio games
 
-Included games: Arrow Shooter, By Faith Not By Sight, Dice Dash Party, Gypsy Princess Rescue, Museum Mystery, Pet Pals, Pink Rainbows Fantasy, Purple Desserts, Sona Arcade, Sona Quiz, Space Battles, Thunder Ridge Heroes and Treetop Scramble.
-
-**Open World**, **The Killer** and **Mega City** are in app search too, and download the first time you open them. Open World needs about 2 GB.
-
-**Linux Game Manager** installs more games made for Linux, and **Audiogame Manager** installs Windows audio games. Some of these are commercial or have their own terms.
+No games are included. **Linux Game Manager** installs games made for Linux, and **Audiogame Manager** installs Windows audio games. Some of these are commercial or have their own terms.
 
 ## Windows programs
 

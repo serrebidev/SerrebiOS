@@ -8,12 +8,8 @@ case "$app" in
 	fastroute) url=https://github.com/masonasons/FastRouteLinux.git ;;
 	whisper) url=https://github.com/ggml-org/whisper.cpp.git ref='refs/tags/v*' ;;
 	sona-tools) url=https://github.com/chasecichorz/Sona.git ;;
-	postroom | talking-maps | sona-media-center | sona-mud | space-battles) url=https://github.com/chasecichorz/$app.git ;;
+	postroom | talking-maps | sona-media-center | sona-mud) url=https://github.com/chasecichorz/$app.git ;;
 	sona-bt-pair) url=https://github.com/carol-weeks/sona-bt-pair.git ;;
-	arrow-shooter) url=https://github.com/sona-groop/$app.git ref='refs/tags/v*' ;;
-	by-faith-not-by-sight | dice-dash-party | gypsy-princess-rescue | museum-mystery | pet-pals | \
-		pink-rainbows-fantasy | purple-desserts | sona-arcade | sona-quiz | thunder-ridge-heroes | \
-		treetop-scramble) url=https://github.com/sona-groop/$app.git ;;
 	*) exit 2 ;;
 esac
 dest=/opt/$app
@@ -137,61 +133,12 @@ sona-mud)
 	install -Dm644 -t "$new/share/applications" sona-mud.desktop
 	command_file sona-mud 'exec /usr/bin/python3 /opt/sona-mud/sona-mud'
 	;;
-space-battles)
-	bash tools/get-steam-audio.sh
-	# The first import only registers the sound extension, and fails.
-	godot --headless --path game --import >/dev/null 2>&1 || true
-	godot --headless --path game --import >import.log 2>&1 || { cat import.log; exit 1; }
-	test -f game/.godot/extension_list.cfg
-	cp -r game LICENSE CREDITS.txt README.txt "$new/"
-	install -Dm644 -t "$new/share/applications" sona/space-battles.desktop
-	command_file space-battles 'exec godot --path /opt/space-battles/game'
-	;;
 sona-bt-pair)
 	install -Dm755 sona-bt-pair.py "$new/bin/sona-bt-pair"
 	install -Dm644 -t "$new/lib/sona-bt-pair" phone_link.py
 	sed 's#@helper@#/opt/sona-bt-pair/bin/sona-bt-pair#' pair-now.sh >"$new/bin/sona-bt-pair-now"
 	chmod 755 "$new/bin/sona-bt-pair-now"
 	install -m644 LICENSE README.md "$new/"
-	;;
-arrow-shooter)
-	curl -fsSL "$(sed 's/\.git$//' <<<"$2")/releases/download/$4/ArrowShooter-Linux.tar.gz" | tar -xzf - -C "$new" --no-same-owner
-	test -x "$new/ArrowShooter"
-	install -m644 LICENSE "$new/"
-	install -Dm644 -t "$new/share/applications" sona/arrow-shooter.desktop
-	command_file arrow-shooter 'cd /opt/arrow-shooter && exec ./ArrowShooter'
-	;;
-*)	# The GTK games: Python, or JavaScript in linux/main.js.
-	find . -maxdepth 1 -name '*.py' ! -name 'test_*' ! -name 'make_*' -exec cp -t "$new" {} +
-	for part in assets sounds data linux www songs.json README.md; do
-		if [[ -e $part ]]; then cp -r "$part" "$new/"; fi
-	done
-	install -m644 LICENSE "$new/"
-	if [[ -f linux/main.js ]]; then
-		command_file "$app" "exec gjs /opt/$app/linux/main.js"
-	else
-		case $app in
-		by-faith-not-by-sight) main=by_faith ;;
-		gypsy-princess-rescue) main=realm_game ;;
-		*) main=${app//-/_} ;;
-		esac
-		gtk3 "$new/$main.py"
-		python3 -m py_compile "$new/$main.py"
-		rm -r "$new/__pycache__"
-		command_file "$app" "exec /usr/bin/python3 /opt/$app/$main.py"
-	fi
-	case $app in
-	gypsy-princess-rescue) menu 'Gypsy Princess Rescue' 'A story adventure with twenty minigames' 'Game;' ;;
-	pink-rainbows-fantasy) menu 'Pink Rainbows Fantasy' 'A fantasy story with baking, music and minigames' 'Game;' ;;
-	purple-desserts) menu 'Purple Desserts' 'Memory Match, Dress Up Shop, Cupcake Corner and more games' 'Game;' ;;
-	*)
-		mkdir -p "$new/share/applications"
-		find . -maxdepth 2 -name '*.desktop' -exec cp -t "$new/share/applications" {} +
-		;;
-	esac
-	for icon in data/*.svg; do
-		if [[ -f $icon ]]; then install -Dm644 -t "$new/share/icons/hicolor/scalable/apps" "$icon"; fi
-	done
 	;;
 esac
 echo "$3" >"$new/.revision"
