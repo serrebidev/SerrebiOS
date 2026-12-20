@@ -1,0 +1,16 @@
+# SerrebiOS keymap for FastSMRW's invisible interface, selected by
+# "invisible_keymap": "serrebios" in ~/.config/FastSMRW/config.json.
+# Fn+arrows on the IdeaPad send Page Up, Page Down, Home and End (firmware);
+# keyd re-emits them with Control+Alt+Win held (see /etc/keyd/serrebios.conf).
+# Give them the same actions as the plain Control+Alt+Win arrow combinations.
+# The arrow bindings are restated on purpose: FastSMRW drops a built-in
+# binding for any action a custom keymap binds, so binding the Fn forms
+# alone would unbind the plain arrows.
+control+alt+win+down=next_item
+control+alt+win+up=prev_item
+control+alt+win+left=prev_tl
+control+alt+win+right=next_tl
+control+alt+win+pagedown=next_item
+control+alt+win+pageup=prev_item
+control+alt+win+home=prev_tl
+control+alt+win+end=next_tl
