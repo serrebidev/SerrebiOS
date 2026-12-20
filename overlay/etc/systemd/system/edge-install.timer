@@ -1,0 +1,10 @@
+[Unit]
+Description=Download Microsoft Edge after the first startup
+
+[Timer]
+# Like Bitwarden, Microsoft Edge is downloaded after installation instead of living in the image.
+OnBootSec=3min
+OnCalendar=daily
+
+[Install]
+WantedBy=timers.target

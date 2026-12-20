@@ -27,6 +27,12 @@
 			<signing key="file:///work/keys/brave-core.asc"/>
 		</source>
 	</repository>
+	<!-- Google Chrome. The image keeps the same repo in /etc/yum.repos.d/google-chrome.repo. -->
+	<repository type="rpm-md" alias="google-chrome">
+		<source path="https://dl.google.com/linux/chrome/rpm/stable/$basearch">
+			<signing key="file:///work/keys/google-chrome.asc"/>
+		</source>
+	</repository>
 	<!-- Sound Blaster AE-9 driver. The image keeps the same repo in
 	     /etc/yum.repos.d/sound-blaster-ae9.repo. -->
 	<repository type="rpm-md" alias="sound-blaster-ae9">

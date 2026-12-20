@@ -51,6 +51,7 @@ mkdir -p "$evolution_rpms"
 sed 's/\r$//' "$HERE/kiwi/build-evolution-rpms.sh" |
 	docker run --rm -i -v "$evolution_rpms:/rpms" "fedora:$RELEASE" bash -s
 curl -fsSL -o "$WORK/keys/brave-core.asc" https://brave-browser-rpm-release.s3.brave.com/brave-core.asc
+curl -fsSL -o "$WORK/keys/google-chrome.asc" https://dl.google.com/linux/linux_signing_key.pub
 curl -fsSL -o "$WORK/keys/sound-blaster-ae9.asc" https://download.copr.fedorainfracloud.org/results/3xhelix/SbAe9-Drv/pubkey.gpg
 curl -fsSL -o "$WORK/keys/keyd.asc" https://download.copr.fedorainfracloud.org/results/alternateved/keyd/pubkey.gpg
 

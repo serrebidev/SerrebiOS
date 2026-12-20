@@ -39,6 +39,7 @@ sudo
 git
 firefox
 brave-browser
+google-chrome-stable
 telegram-desktop
 # TeamTalk's Linux client
 qt6-qtbase-gui

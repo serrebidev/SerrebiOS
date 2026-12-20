@@ -217,6 +217,12 @@ Telegram Desktop is included. Zoom's licence does not allow copies in the image,
 
 Bitwarden is downloaded from Flathub in the same way, once, and Software Updates keeps it current. To prevent this, run `sudo systemctl disable --now bitwarden-install.timer`.
 
+Discord is downloaded from Flathub in the same way, once, and Software Updates keeps it current. To prevent this, run `sudo systemctl disable --now discord-install.timer`.
+
+Microsoft Edge is downloaded from Flathub in the same way, once, and Software Updates keeps it current. To prevent this, run `sudo systemctl disable --now edge-install.timer`.
+
+Google Chrome is included as a system package, next to Brave, and Software Updates keeps it current.
+
 ## Serrebi apps
 
 In **App Store**, open **Browse**, select **Serrebi apps** and press Alt+L. Keep **System packages** selected. Choose an app and press Enter to review installation. The [DNF catalog](https://dnf.serrebiradio.com/) lists package names for terminal users.
