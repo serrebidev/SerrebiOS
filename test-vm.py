@@ -415,6 +415,9 @@ check("Fenrir and Fast apps installed with runtime libraries", apps.count("ready
 radio = run("exe=$(readlink -f $(command -v blindradio)) && ! ldd $exe | grep 'not found' && "
             "test -s /usr/local/share/applications/blindradio.desktop && echo radio-ok")
 check("BlindRadio installed with runtime libraries", "radio-ok" in radio, radio)
+chrome = run("test -s /usr/local/share/applications/google-chrome.desktop && "
+             "test $(grep -c '^Exec=.*--force-renderer-accessibility' /usr/local/share/applications/google-chrome.desktop) -eq 3 && echo chrome-ok")
+check("Google Chrome menu entry forces its accessibility tree on", "chrome-ok" in chrome, chrome)
 keyd = run("keyd check /etc/keyd/serrebios.conf; systemctl is-enabled keyd; systemctl show keyd -p ActiveState -p ConditionResult")
 check("Fn key map is valid and stays off on other computers", "No errors" in keyd and "enabled" in keyd
       and "ActiveState=inactive" in keyd and "ConditionResult=no" in keyd, keyd)

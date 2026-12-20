@@ -240,7 +240,7 @@ Discord is downloaded from Flathub in the same way, once, and Software Updates k
 
 Microsoft Edge is downloaded from Flathub in the same way, once, and Software Updates keeps it current. To prevent this, run `sudo systemctl disable --now edge-install.timer`.
 
-Google Chrome is included as a system package, next to Brave, and Software Updates keeps it current.
+Google Chrome is included as a system package, next to Brave, and Software Updates keeps it current. Chrome only shows its windows and pages to a screen reader when it is told to, so SerrebiOS ships its own Chrome menu entry, in `/usr/local/share/applications`, that starts Chrome with its accessibility turned on. Linda reads Chrome through that entry, and Chrome updates do not remove it.
 
 Signal is downloaded from Flathub in the same way, once, and Software Updates keeps it current. To prevent this, run `sudo systemctl disable --now signal-install.timer`.
 
