@@ -628,7 +628,7 @@ source_buttons = {"System": Gtk.CheckButton.new_with_mnemonic("S_ystem packages"
                   "Ubuntu": Gtk.CheckButton.new_with_mnemonic("Ubuntu pac_kages"),
                   "Arch": Gtk.CheckButton.new_with_mnemonic("_Arch packages"),
                   "Arch AUR": Gtk.CheckButton.new_with_mnemonic("Arch A_UR"),
-                  "Snap": Gtk.CheckButton.new_with_mnemonic("S_nap (Snap Store)")}
+                  "Snap": Gtk.CheckButton.new_with_mnemonic("Snap (Snap St_ore)")}
 for button in source_buttons.values():
     button.set_active(True)
     source_box.add(button)
