@@ -16,3 +16,4 @@ enable serrebios-install-speech.path
 disable live-sound-report.timer
 enable akmods.service
 enable brltty.service
+enable tailscaled.service

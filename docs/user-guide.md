@@ -197,7 +197,7 @@ A Goodix fingerprint reader with ID `27c6:550a`, found in some Lenovo laptops, g
 
 If Drivers reports a hidden disk, Intel RAID mode keeps an NVMe disk out of reach of Linux and of the SerrebiOS installer. Change the storage mode from RAID or RST to AHCI in the firmware settings. A Windows installation on that disk can stop starting after this change, so prepare Windows for AHCI and back up first.
 
-Tailscale is included but turned off. Run `sudo systemctl enable --now tailscaled`, then `sudo tailscale up` to sign in.
+Tailscale is included and its service runs from the start. Tailscale is a private network that connects your own computers as if they were on the same network at home. Nothing joins a network until you sign in: run `tailscale up`, open the sign-in link it shows, and sign in with your Tailscale account. To leave the network again, run `sudo tailscale down`.
 
 ## Sound Blaster AE-9
 
