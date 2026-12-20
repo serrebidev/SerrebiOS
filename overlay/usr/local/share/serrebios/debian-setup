@@ -37,8 +37,15 @@ Dpkg::Progress-Fancy "false";
 X
 echo 'Installing Debian programs for screen readers and repositories.'
 apt-get -qq update
-apt-get -qq -y install extrepo debconf at-spi2-core libatk-adaptor xdg-utils locales >/dev/null
+apt-get -qq -y install extrepo debconf at-spi2-core libatk-adaptor speech-dispatcher xdg-utils locales >/dev/null
 echo 'debconf debconf/frontend select Readline' | debconf-set-selections
+# Speech from inside Debian goes to SerrebiOS's speech-dispatcher (the socket is shared),
+# and there the client default must name SerrebiOS's ReLoq C voice: without this, a plain
+# spd-say would take the server's espeak default instead of Linda's voice. No rate is set
+# here: the server's defaults follow Linda's speech settings (serrebios-linda-speech-sync
+# keeps them matched), and a rate named here would override hers with a fixed one.
+sed -i 's/^# *DefaultModule .*/DefaultModule reloq/' /etc/speech-dispatcher/speechd.conf
+grep -q '^DefaultModule' /etc/speech-dispatcher/speechd.conf || echo 'DefaultModule reloq' >>/etc/speech-dispatcher/speechd.conf
 # extrepo is Debian's own signed list of outside repositories.
 sed -i 's/^# *- contrib/- contrib/; s/^# *- non-free/- non-free/' /etc/extrepo/config.yaml
 echo 'Adding the outside repositories.'
