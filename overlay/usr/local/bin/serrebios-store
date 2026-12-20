@@ -474,7 +474,7 @@ class Page(Gtk.Box):
         self.status.set_text(count)
         self.view.get_accessible().set_name(count)
         if self is updates:
-            self.action.set_label("_Update all packages (" + " and ".join(dict.fromkeys(row[2] for row in rows)) + ")")
+            self.action.set_label("Upda_te all packages (" + " and ".join(dict.fromkeys(row[2] for row in rows)) + ")")
         for row in rows:
             self.model.append(row)
         self.action.set_sensitive(True)
@@ -566,8 +566,8 @@ window.add(box)
 source_box = Gtk.Box(spacing=12)
 source_buttons = {"System": Gtk.CheckButton.new_with_mnemonic("S_ystem packages"),
                   "Flatpak": Gtk.CheckButton.new_with_mnemonic("Flat_pak (Flathub)"),
-                  "Debian": Gtk.CheckButton.new_with_mnemonic("_Debian packages"),
-                  "Ubuntu": Gtk.CheckButton.new_with_mnemonic("_Ubuntu packages"),
+                  "Debian": Gtk.CheckButton.new_with_mnemonic("D_ebian packages"),
+                  "Ubuntu": Gtk.CheckButton.new_with_mnemonic("Ubuntu pac_kages"),
                   "Arch": Gtk.CheckButton.new_with_mnemonic("_Arch packages"),
                   "Arch AUR": Gtk.CheckButton.new_with_mnemonic("Arch A_UR")}
 for button in source_buttons.values():
@@ -646,7 +646,7 @@ check.connect("clicked", lambda _: updates.start(None, True))
 updates.controls.add(check)
 
 drivers = Page("Drivers", "Check this PC's hardware and its drivers.")
-drivers.action.set_label("Install and _update drivers")
+drivers.action.set_label("_Install and update drivers")
 recheck = drivers.target = Gtk.Button.new_with_mnemonic("Check _hardware again")
 recheck.connect("clicked", lambda _: drivers.start(None, True))
 drivers.controls.add(recheck)
