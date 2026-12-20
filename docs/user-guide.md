@@ -225,7 +225,6 @@ If you choose a custom folder, open it in Caja and press Ctrl+D to bookmark it.
 
 These come from [Sona Linux](https://sona-linux.sourceforge.io/). SerrebiOS checks for new versions daily. Open them from app search.
 
-- **Talking Clock** has spoken time, chimes, alarms and timers.
 - **Sona Media Center** plays radio, podcasts, music, audiobooks and CDs.
 - **Postroom** is a mail program. Evolution still opens mail links.
 - **Sona MUD** plays text adventures on MUD servers.

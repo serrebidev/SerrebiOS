@@ -82,17 +82,14 @@ whisper)
 	;;
 sona-tools)
 	cd sona-tools
-	mkdir -p "$new/lib" "$new/share"
-	cp -r clock-sounds "$new/share/sounds"
+	mkdir -p "$new/lib"
 	# Sona is built on NixOS, which keeps shared files elsewhere.
-	sed 's#/run/current-system/sw/share/sona-clock/sounds#/opt/sona-tools/share/sounds#; s#/run/current-system/sw/share#/usr/share#' \
-		sona-clock >"$new/lib/sona-clock"
+	# The Talking Clock (sona-clock) is deliberately not installed.
 	sed 's#/run/current-system/sw/share#/usr/share#' sona-sound >"$new/lib/sona-sound"
 	git -C .. show HEAD:dictate-worker.py >"$new/lib/dictate-worker.py"
 	git -C .. show HEAD:LICENSE >"$new/LICENSE"
 	python3 -m py_compile "$new"/lib/*
 	rm -r "$new/lib/__pycache__"
-	command_file sona-clock 'exec /usr/bin/python3 /opt/sona-tools/lib/sona-clock'
 	command_file sona-sound 'exec /usr/bin/python3 /opt/sona-tools/lib/sona-sound'
 	;;
 postroom)

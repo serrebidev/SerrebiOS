@@ -914,7 +914,7 @@ menu = run("cd /usr/local/share/applications; for f in *.desktop; do command -v 
 check("Every menu entry starts an installed program, and Evolution stays the mail program", "missing" not in menu
       and "Evolution" in menu, menu)
 windows = []
-for command, title in (("sona-clock", "Talking Clock"), ("sona-media-center", "Media Center"),
+for command, title in (("sona-media-center", "Media Center"),
                        ("sona-mud", "MUD"), ("postroom", "Postroom"), ("sona-bt-pair --window", "Bluetooth")):
     name = command.split()[0]
     # A process group of its own, so that everything the program starts ends with it.

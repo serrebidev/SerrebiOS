@@ -162,11 +162,6 @@ name='Next sound output'
 binding='<Control><Alt>s'
 action='sona-sound next'
 
-[org/mate/desktop/keybindings/serrebios-clock]
-name='Say the time'
-binding='<Control><Alt>k'
-action='sona-clock now'
-
 [org/mate/desktop/keybindings/serrebios-dictate]
 name='Dictate'
 binding='<Shift><Alt>d'
