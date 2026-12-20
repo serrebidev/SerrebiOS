@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Remove Applications
+Comment=Remove installed packages from every source
+Exec=/usr/local/bin/serrebios-remove-apps
+Icon=edit-delete
+Categories=System;PackageManager;
+Keywords=Apps;Software;Packages;Remove;Uninstall;

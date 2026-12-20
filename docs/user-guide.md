@@ -149,6 +149,12 @@ MATE Terminal asks for your administrator password if needed. Read the proposed 
 
 The live USB supports browsing only. Install SerrebiOS and restart to change packages. Automatic system package updates remain enabled on installed systems. Linda and other separately managed apps keep their own update timers. Check Flatpak updates manually.
 
+## Remove Applications
+
+Open **Remove Applications** from the MATE menu. It lists what is installed from every source the App Store knows: system packages, Flatpaks, Debian, Ubuntu, Arch, the Arch AUR, and Snap. Each line names its source. The list opens on **Applications** (Alt+A): desktop applications, Flatpak apps and application snaps only, with no libraries, runtimes or system pieces. **All packages** (Alt+P) shows everything, including those pieces. Type part of a name after **Name** (Alt+N) to shorten the list. Move with the arrow keys and press Space to check or uncheck an app. **Remove checked apps** (Alt+V) removes everything checked in one go. MATE Terminal asks for your administrator password if needed, removes the apps one by one, and the window then says and shows what was removed and what failed, with the reason. Alt+R reads the list again.
+
+Every package can be removed this way, including the apps SerrebiOS downloads after the first startup, such as Bitwarden, Discord, Microsoft Edge, Signal and Portal for Teams. A removed app stays removed: nothing downloads it again. A few packages that Fedora itself protects, such as the boot loader and the package manager's own pieces, refuse removal. Remove Applications reports those as failed, with Fedora's reason, instead of hiding them.
+
 ## Debian programs
 
 On an installed system, type `apt-get install NAME` in MATE Terminal, or open **Debian Terminal** from app search. The first use asks to set up Debian, which downloads about 400 MB. Programs you install then appear in app search with **(Debian)** after their names, and Linda reads them like other programs.
