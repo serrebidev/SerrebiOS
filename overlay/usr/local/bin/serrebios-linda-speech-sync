@@ -1,0 +1,232 @@
+#!/usr/bin/python3
+# Make speech that does not choose its own settings match Linda's.
+#
+# Speech that starts inside the Debian, Ubuntu and Arch containers connects
+# to this user's speech-dispatcher, and so does any other program that does
+# not pick a voice or speed for itself. Such speech takes the defaults of
+# the user's own speech-dispatcher configuration. This script reads Linda's
+# speech settings from ~/.config/linda/nvda.ini and rewrites that
+# configuration (~/.config/speech-dispatcher/speechd.conf and
+# ~/.config/speech-dispatcher/modules/reloq.conf) to match, then restarts
+# the user's speech-dispatcher if it is running. A systemd path unit runs it
+# whenever Linda's settings file changes, and it runs once at login, so this
+# speech follows changes to Linda's settings on its own.
+#
+# It only ever reads Linda's file. If anything in the file cannot be
+# understood, it changes nothing, so the last working configuration stays in
+# place. Programs that choose their own settings, as Linda and Fenrir do,
+# are unaffected.
+#
+# How each setting in the reloqC section of nvda.ini is carried over:
+# - Module: always reloq, Linda's synthesizer.
+# - Rate: Linda's rate is a percentage. The NVDA driver turns it into an
+#   engine speed with round(percent / 100 * 110 + 40). On speech-
+#   dispatcher's -100 to 100 scale, engine speed 95, which is Linda's rate
+#   of 50, is 22: the equivalence Fenrir's settings in this image record.
+#   The engine's slowest speed, 40, is -100. Other speeds fall on the line
+#   between those two points and are held to the ends of the scale.
+# - Pitch and pitch range (Linda's inflection): the module works relative
+#   to the selected voice preset, so these become the offset in percent
+#   from the preset's own pitch and inflection. The offsets are figured
+#   against the module's own voice for the language, the first preset in
+#   the table below, because that is the voice the module speaks with.
+#   Linda's pitch and inflection are her voice Reed's own, so her offsets
+#   are 0.
+# - Volume: Linda's 0 to 100 is laid across speech-dispatcher's -100 to
+#   100, so 100 stays 100 and 50 becomes 0.
+# - Pause mode and sample rate are module settings, not per-message ones,
+#   so they are written to the user's reloq.conf. Linda's sample rate is an
+#   index; the module wants hertz: 0 is 8000, 1 is 11025, 2 is 22050, 3 is
+#   16000, 4 is 32000, 5 is 44100, 6 is 48000.
+# - Language becomes the default language, with en_US written en-US.
+# - Voice has no equivalent: speech-dispatcher gives a server no default
+#   voice name to set, so this speech keeps the module's first voice for
+#   the language. For American English that is Reed, the voice Linda uses.
+
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+# American English voice presets in the ReLoq C driver: voice number to
+# (name, pitch, inflection). Only the first is used, as explained above.
+PRESETS = {
+    1: ("Reed", 65, 30),
+    2: ("Shelly", 81, 30),
+    3: ("Bobby", 93, 35),
+    4: ("Rocko", 56, 47),
+    5: ("Glen", 69, 34),
+    6: ("Sandy", 89, 35),
+    7: ("Grandma", 68, 30),
+    8: ("Grandpa", 61, 44),
+}
+SAMPLE_RATES = {0: 8000, 1: 11025, 2: 22050, 3: 16000, 4: 32000, 5: 44100, 6: 48000}
+
+HEADER = ("# Written by serrebios-linda-speech-sync from your Linda speech settings.\n"
+          "# It is rewritten when they change; change them in Linda instead.\n")
+
+
+def read_linda_speech(path):
+    """Return the [speech] settings and its reloqC subsection as dicts.
+
+    Linda's file nests sections by bracket count: [speech], then [[reloqC]]
+    under it. Returns None if the file cannot be read or parsed at all.
+    """
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return None
+    sections = {}
+    stack = []
+    current = None
+    for raw in lines:
+        line = raw.strip()
+        if line.startswith("["):
+            depth = len(line) - len(line.lstrip("["))
+            name = line.strip("[]").strip().lower()
+            if not name:
+                return None
+            stack = stack[:depth - 1] + [name]
+            current = sections.setdefault(tuple(stack), {})
+        elif "=" in line and current is not None:
+            key, _, value = line.partition("=")
+            current[key.strip().lower()] = value.strip()
+        elif line and not line.startswith(("#", ";")) and current is not None:
+            # A line that is neither a section, a setting nor a comment
+            # means the file is not in the shape this expects.
+            return None
+    speech = sections.get(("speech",))
+    synth = sections.get(("speech", "reloqc"))
+    if speech is None or synth is None:
+        return None
+    return speech, synth
+
+
+def setting(values, name, fallback, low, high):
+    """One integer setting, or None if it is present but unusable."""
+    if name not in values:
+        return fallback
+    try:
+        number = int(values[name])
+    except ValueError:
+        return None
+    return number if low <= number <= high else None
+
+
+def convert(speech, synth):
+    """Turn Linda's settings into speech-dispatcher values, or None."""
+    if speech.get("synth", "reloqc").lower() != "reloqc":
+        # Linda is using another synthesizer, which has no equivalent here.
+        return None
+    preset_pitch, preset_inflection = PRESETS[1][1], PRESETS[1][2]
+    rate = setting(synth, "rate", 50, 0, 100)
+    pitch = setting(synth, "pitch", preset_pitch, 0, 100)
+    inflection = setting(synth, "inflection", preset_inflection, 0, 100)
+    volume = setting(synth, "volume", 100, 0, 100)
+    pause_mode = setting(synth, "pausemode", 2, 0, 2)
+    sample_index = setting(synth, "samplerate", 5, 0, 6)
+    if None in (rate, pitch, inflection, volume, pause_mode, sample_index):
+        return None
+    speed = round(rate / 100 * 110 + 40)
+    spd_rate = round(-100 + (speed - 40) * 122 / 55)
+    spd_rate = max(-100, min(100, spd_rate))
+    spd_pitch = round(100 * (pitch - preset_pitch) / preset_pitch)
+    spd_range = round(100 * (inflection - preset_inflection) / preset_inflection)
+    spd_pitch = max(-100, min(100, spd_pitch))
+    spd_range = max(-100, min(100, spd_range))
+    language = synth.get("language", "en_US").replace("_", "-")
+    if not re.fullmatch(r"[A-Za-z]+(-[A-Za-z]+)?", language):
+        return None
+    return {
+        "speechd": {
+            "DefaultModule": "reloq",
+            "DefaultRate": str(spd_rate),
+            "DefaultPitch": str(spd_pitch),
+            "DefaultPitchRange": str(spd_range),
+            "DefaultVolume": str(max(-100, min(100, 2 * volume - 100))),
+            "DefaultLanguage": '"%s"' % language,
+        },
+        "reloq": {
+            "SampleRate": str(SAMPLE_RATES[sample_index]),
+            "PauseMode": str(pause_mode),
+            "Debug": "0",
+        },
+    }
+
+
+def render(template, values):
+    """Set each key in a speech-dispatcher style configuration text."""
+    text = template
+    for key, value in values.items():
+        pattern = re.compile(r"^#?\s*%s\s+.*$" % re.escape(key), re.MULTILINE)
+        if pattern.search(text):
+            text = pattern.sub("%s %s" % (key, value), text, count=1)
+        else:
+            text = text.rstrip("\n") + "\n%s %s\n" % (key, value)
+    return text
+
+
+def write_if_changed(path, content):
+    """Write content to path atomically; return True if it changed."""
+    try:
+        if path.read_text(encoding="utf-8") == content:
+            return False
+    except OSError:
+        pass
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(dir=str(path.parent), prefix=path.name + ".")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(content)
+        os.chmod(temporary, 0o644)
+        os.replace(temporary, path)
+    except BaseException:
+        try:
+            os.unlink(temporary)
+        except OSError:
+            pass
+        raise
+    return True
+
+
+def main():
+    home = Path.home()
+    found = read_linda_speech(home / ".config" / "linda" / "nvda.ini")
+    if found is None:
+        return 0
+    values = convert(*found)
+    if values is None:
+        print("serrebios-linda-speech-sync: Linda's speech settings could not "
+              "be carried over; keeping the previous configuration",
+              file=sys.stderr)
+        return 0
+    config = home / ".config" / "speech-dispatcher"
+    try:
+        speechd_template = Path("/etc/speech-dispatcher/speechd.conf").read_text(encoding="utf-8")
+    except OSError:
+        speechd_template = ""
+    try:
+        reloq_template = Path("/etc/speech-dispatcher/modules/reloq.conf").read_text(encoding="utf-8")
+    except OSError:
+        try:
+            reloq_template = Path("/opt/reloq-c/reloq.conf").read_text(encoding="utf-8")
+        except OSError:
+            reloq_template = ""
+    changed = write_if_changed(config / "speechd.conf",
+                               HEADER + render(speechd_template, values["speechd"]))
+    changed |= write_if_changed(config / "modules" / "reloq.conf",
+                                render(reloq_template, values["reloq"]))
+    if changed:
+        print("serrebios-linda-speech-sync: speech defaults now match Linda "
+              "(rate %(DefaultRate)s, pitch %(DefaultPitch)s, volume "
+              "%(DefaultVolume)s)" % values["speechd"])
+        subprocess.run(["systemctl", "--user", "try-restart",
+                        "speech-dispatcher.service"],
+                       check=False, capture_output=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -64,6 +64,7 @@ On laptops such as the Lenovo IdeaPad Slim 3 15IRU8, Windows+Fn+Up and Windows+F
 
 Linda starts with ReLoq C for new users. Press Linda+Ctrl+S to choose another synthesizer. New audio outputs start at 70% and microphones at 31%. WirePlumber remembers later changes for each one.
 
+- Speech from programs that do not choose their own voice or speed, including programs in the Debian, Ubuntu and Arch containers, uses Linda's speech settings. Change Linda's speech settings and this speech changes to match.
 - **Ctrl+Alt+N** starts Linda, or restarts it if it stopped talking.
 - **Ctrl+Alt+S** moves speech and other sound to the next sound output and says its name.
 - **Ctrl+Alt+K** says the time.
@@ -165,7 +166,7 @@ On an installed system, type `ubuntu-install NAME` in MATE Terminal, or open **U
 - `ubuntu-install NAME` installs from Ubuntu. `ubuntu` opens an Ubuntu command line. `ubuntu COMMAND` runs one Ubuntu command. Inside Ubuntu, `sudo apt-get` works as usual for everything else, such as removing a program with `sudo apt-get remove NAME`.
 - Ubuntu 24.04 LTS is set up with main, restricted, universe and multiverse, including updates, security and backports, all with source code.
 - Ubuntu runs in a Distrobox container, so it cannot replace Fedora's packages. It shares your home folder, so its programs can read and change your files. Drivers and system services still come from Fedora.
-- Ubuntu programs use SerrebiOS's accessibility and speech. A program's windows register with the same accessibility service as SerrebiOS's own programs, so Linda and Orca read them, and speech from inside Ubuntu goes through SerrebiOS's speech-dispatcher in Linda's voice at Linda's rate, not a voice or speed of its own. A program still has to be accessible itself: one with no labels or no keyboard support stays silent, as it would on SerrebiOS itself.
+- Ubuntu programs use SerrebiOS's accessibility and speech. A program's windows register with the same accessibility service as SerrebiOS's own programs, so Linda and Orca read them, and speech from inside Ubuntu goes through SerrebiOS's speech-dispatcher with Linda's voice and Linda's speech settings, not a voice or speed of its own, and follows them when you change them. A program still has to be accessible itself: one with no labels or no keyboard support stays silent, as it would on SerrebiOS itself.
 - Once a day, SerrebiOS updates only the Ubuntu programs you installed, with the libraries they need. It does not upgrade the rest of Ubuntu, and Software Updates does not show Ubuntu programs. Run `ubuntu sudo apt-get upgrade` yourself if you want everything in Ubuntu upgraded.
 - To remove Ubuntu and every program in it, run `distrobox rm ubuntu`.
 
@@ -175,7 +176,7 @@ Arch is on, like Ubuntu and Debian. Nothing of Arch is downloaded until you firs
 
 - `arch-install NAME` installs from Arch's official repositories: core, extra and multilib. `aur-install NAME` installs from the AUR, the Arch community repository, using a helper called yay. `archlinux` opens an Arch command line. `archlinux COMMAND` runs one Arch command.
 - AUR packages are recipes the community publishes, built on your own PC when you install them. yay shows what a recipe will do before it builds. Read those prompts as you would any install prompt.
-- Arch programs use SerrebiOS's accessibility and speech, the same way Ubuntu programs do: windows register with SerrebiOS's accessibility service, and speech from inside Arch speaks through SerrebiOS's speech-dispatcher in Linda's voice at Linda's rate.
+- Arch programs use SerrebiOS's accessibility and speech, the same way Ubuntu programs do: windows register with SerrebiOS's accessibility service, and speech from inside Arch speaks through SerrebiOS's speech-dispatcher with Linda's voice and Linda's speech settings, and follows them when you change them.
 - Once a day, SerrebiOS updates only the Arch and AUR programs you installed, with the libraries they need. The rest of the container is not upgraded. Arch expects the whole system to move together, so leaving the rest behind is a trade-off: run `archlinux sudo pacman -Syu` yourself if you want the whole container upgraded.
 - To turn Arch off, run `serrebios-disable-arch`. Its install commands stop working and its programs stop updating. To turn it back on, run `serrebios-enable-arch` or open **Turn on Arch programs** from app search; it does not need setting up again. To remove Arch and every program in it, run `distrobox rm arch`.
 

@@ -1,0 +1,10 @@
+[Unit]
+Description=Make speech that does not choose its own settings match Linda's
+After=speech-dispatcher.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/serrebios-linda-speech-sync
+
+[Install]
+WantedBy=default.target

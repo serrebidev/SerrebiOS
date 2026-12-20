@@ -32,13 +32,11 @@ apt-get -qq -y install at-spi2-core libatk-adaptor speech-dispatcher xdg-utils l
 echo 'debconf debconf/frontend select Readline' | debconf-set-selections
 # Speech from inside Ubuntu goes to SerrebiOS's speech-dispatcher (the socket is shared),
 # and there the client default must name SerrebiOS's ReLoq C voice: without this, a plain
-# spd-say would take the server's espeak default instead of Linda's voice.
+# spd-say would take the server's espeak default instead of Linda's voice. No rate is set
+# here: the server's defaults follow Linda's speech settings (serrebios-linda-speech-sync
+# keeps them matched), and a rate named here would override hers with a fixed one.
 sed -i 's/^# *DefaultModule .*/DefaultModule reloq/' /etc/speech-dispatcher/speechd.conf
 grep -q '^DefaultModule' /etc/speech-dispatcher/speechd.conf || echo 'DefaultModule reloq' >>/etc/speech-dispatcher/speechd.conf
-# Linda's rate, too: 22 on speech-dispatcher's -100 to 100 scale is the speed Linda
-# runs at, so speech that starts inside Ubuntu matches hers.
-sed -i 's/^# *DefaultRate .*/DefaultRate 22/' /etc/speech-dispatcher/speechd.conf
-grep -q '^DefaultRate' /etc/speech-dispatcher/speechd.conf || echo 'DefaultRate 22' >>/etc/speech-dispatcher/speechd.conf
 # The same accessibility switches SerrebiOS sets for its own programs, for shells that
 # start without SerrebiOS's session environment.
 cat >/etc/profile.d/serrebios-accessibility.sh <<X

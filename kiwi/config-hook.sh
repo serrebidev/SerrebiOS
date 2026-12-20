@@ -86,6 +86,7 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	ln -sfn ubuntu /usr/local/bin/ubuntu-install
 	for command in arch-install aur-install; do ln -sfn archlinux /usr/local/bin/$command; done
 	systemctl --global enable serrebios-distrobox-update.timer
+	systemctl --global enable serrebios-linda-speech-sync.service serrebios-linda-speech-sync.path
 	ln -sfn /opt/fauxdacious/bin/fauxdacious /usr/local/bin/fauxdacious
 	ln -sfn /opt/fauxdacious/share/applications/fauxdacious.desktop /usr/local/share/applications/fauxdacious.desktop
 

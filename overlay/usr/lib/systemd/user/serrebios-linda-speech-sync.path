@@ -1,0 +1,12 @@
+[Unit]
+Description=Watch Linda's settings file for speech changes
+
+[Path]
+# The file itself for changes written in place, and its folder for the file
+# being replaced whole; either runs the sync.
+PathChanged=%h/.config/linda/nvda.ini
+PathChanged=%h/.config/linda
+Unit=serrebios-linda-speech-sync.service
+
+[Install]
+WantedBy=default.target
