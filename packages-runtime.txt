@@ -194,9 +194,8 @@ gcc
 # Postroom
 gtk4
 libsecret
-# The audio games: JavaScript, Godot and Python
+# The audio games: JavaScript and Python
 gjs
-godot
 python3-cairo
 python3-numpy
 espeak-ng
