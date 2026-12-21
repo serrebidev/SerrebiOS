@@ -96,10 +96,11 @@ sed -i 's/^set default="1"$/set default="0"/; /^\s*function load_video {$/,/^\s*
 grep -qx 'set default="0"' "$DESC/grub-x86.cfg.iso-template"
 # Fedora packs the live system in 1 MB LZMA blocks: reading one small file unpacks up to 1 MB,
 # and Linda is over a thousand small files, so a virtual machine took minutes to start speaking.
-# Zstd in 128 KB blocks reads them about ten times faster, for a larger ISO.
+# Zstd in 128 KB blocks reads them about ten times faster. Keep parallel packing enabled to avoid single-threaded deduplication.
 live=$DESC/components/liveinstall.xml
-sed -i 's/erofscompression="lzma,level=6"/erofscompression="zstd,level=6"/; s/-C 1048576"/-C 131072"/' "$live"
-grep -q 'erofscompression="zstd,level=6"' "$live" && grep -q -- '-C 131072"' "$live"
+sed -i 's/erofscompression="lzma,level=6"/erofscompression="zstd,level=9"/; s/-Efragments -C 1048576"/-Efragments -C 131072"/' "$live"
+grep -q 'erofscompression="zstd,level=9"' "$live"
+grep -q -- '-Efragments -C 131072"' "$live"
 # kiwi 11.1.31 dropped this option, which Fedora's script still passes.
 sed -i 's/ --color-output//' "$DESC/kiwi-build"
 # Hook into Fedora's config.sh just before its final "exit 0".
