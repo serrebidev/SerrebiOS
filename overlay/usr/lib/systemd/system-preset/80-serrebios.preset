@@ -5,7 +5,6 @@ enable dnf5-automatic.timer
 enable linda-update.timer
 enable fauxdacious-update.timer
 enable openevv-update.timer
-enable serrebi-apps-update.timer
 enable zoom-update.timer
 enable bitwarden-install.timer
 enable driver-install.timer

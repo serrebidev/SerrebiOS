@@ -4,8 +4,10 @@
 Each app lives in /opt/<id>. A new release is downloaded, checked (minisign with the
 key pinned here, else the release's SHA-256 file), unpacked beside the old copy and
 swapped in. An app that is running is left alone until the next run, so a running
-app never has files changed under it. Runs at image build time and from
-serrebi-apps-update.timer.
+app never has files changed under it. Every app is also a DNF package: on a system
+with serrebios-desktop installed this exits at once and dnf5-automatic does the
+updating. It only serves systems without the DNF packages, and the DNF build uses
+its release rules to make the packages.
 """
 
 import hashlib
@@ -262,8 +264,10 @@ def main() -> int:
     for app in APPS:
         if wanted and app["id"] not in wanted:
             continue
-        # Respect removals. DNF owns the Serrebi apps on packaged desktops.
-        if managed and not app.get("github") and app["id"] != "teamtalk":
+        # Respect removals. Every app here is a DNF package now, so on a
+        # packaged desktop dnf5-automatic keeps them current; this updater
+        # only serves systems without the DNF packages.
+        if managed:
             continue
         try:
             update(app)

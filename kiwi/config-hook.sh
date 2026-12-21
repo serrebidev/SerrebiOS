@@ -54,10 +54,12 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	ln -sfn /opt/fastroute/FastRoute /usr/local/bin/fastroute
 	ln -sfn /opt/fastroute/frplay /usr/local/bin/frplay
 	/usr/local/bin/fauxdacious-update
+	# The SerrebiOS-only transaction below cannot resolve Java from Fedora.
+	dnf -y install serrebi-united-minecraft
 	# Keep the original app selection. Other catalog entries are opt-in.
 	dnf -y --repo=serrebios install serrebios-desktop serrebi-blindfb serrebi-blindpilot \
-		serrebi-blindradio serrebi-blindrss serrebi-blinddl serrebi-accessible-iptv serrebi-serrebitorrent
-	/usr/local/bin/serrebi-apps-update
+		serrebi-blindradio serrebi-blindrss serrebi-blinddl serrebi-accessible-iptv serrebi-serrebitorrent \
+		serrebi-teamtalk serrebi-reloq-c
 	ln -sfn /opt/reloq-c/sd_reloq /usr/lib64/speech-dispatcher-modules/sd_reloq
 	install -m644 /opt/reloq-c/reloq.conf /etc/speech-dispatcher/modules/reloq.conf
 	# Linda's voice is SerrebiOS's voice: speech that does not choose a module or a
@@ -118,6 +120,10 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	rm -f /boot/*-rescue-* /boot/loader/entries/*-rescue.conf
 	find /usr/lib/firmware/qcom -mindepth 1 -maxdepth 1 ! -name 'sdx*' -exec rm -r {} +
 	rpm -ql qt6-qtmultimedia-devel | grep '\.a$' | xargs rm -f
+	# Keep English and fallback help, locale definitions, man pages and licenses.
+	find /usr/share/locale /usr/share/help -mindepth 1 -maxdepth 1 -type d \
+		! -name C ! -name en ! -name 'en_*' ! -name 'en@*' -exec rm -rf -- {} +
+	rm -rf -- /usr/share/doc/*-devel/{api,doxygen,html,reference}
 	find /opt/blinddl /opt/blindpilot /opt/fauxdacious -type f \( -name '*.so' -o -name '*.so.[0-9]*' \) -exec strip --strip-unneeded {} +
 	dnf -q clean all
 	dconf update
@@ -128,7 +134,7 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	echo 'api-parameters Auth=keyfile:/etc/brlapi.key+user:1000+user:lightdm+polkit' >>/etc/brltty.conf
 	systemctl enable nix-daemon.socket dnf5-automatic.timer linda-update.timer \
 		$(printf 'source-app-update@%s.timer ' $source_apps) serrebios-install-speech.path \
-		fauxdacious-update.timer openevv-update.timer serrebi-apps-update.timer zoom-update.timer bitwarden-install.timer discord-install.timer edge-install.timer signal-install.timer teams-install.timer driver-install.timer serrebios-timezone.service \
+		fauxdacious-update.timer openevv-update.timer zoom-update.timer bitwarden-install.timer discord-install.timer edge-install.timer signal-install.timer teams-install.timer driver-install.timer serrebios-timezone.service \
 		akmods.service brltty.service tailscaled.service snapd.socket
 	set +euo pipefail
 fi
