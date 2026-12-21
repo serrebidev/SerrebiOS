@@ -410,7 +410,7 @@ check("Ctrl+Super+Arrow switches workspaces", all(
     for d in ("Left", "Right", "Up", "Down")), keys)
 apps = run(f"{U} fenrir --check-config && for app in fenrir fastedit fastgh fastsmrw fastplay fastroute frplay; do "
            'exe=$(command -v "$app") && test -x "$exe" && ! ldd "$exe" | grep "not found" || break; '
-           'test "$app" = frplay || test -s /usr/local/share/applications/$app.desktop || break; echo "ready $app"; done')
+           'echo "ready $app"; done')
 check("Fenrir and Fast apps installed with runtime libraries", apps.count("ready ") == 7, apps)
 radio = run("exe=$(readlink -f $(command -v blindradio)) && ! ldd $exe | grep 'not found' && "
             "test -s /usr/local/share/applications/blindradio.desktop && echo radio-ok")
@@ -481,6 +481,30 @@ heard = loud_bytes() - before
 check("speech reaches the sound card", heard > 1000,
       f"{heard} loud samples\n" + run(f"{U} wpctl status; {U} pactl list sinks short; tail -20 {LOG}", 30))
 run("pkill -u liveuser mate-terminal; sleep 3")  # its focus would keep the installer from being read
+
+# Exercise the Fabric jar's actual Prism library without a Minecraft account.
+prism = base64.b64encode(b"""
+import ctypes as c, tempfile, zipfile
+with tempfile.TemporaryDirectory() as tmp:
+    with zipfile.ZipFile('/usr/share/serrebi-united-minecraft/united-minecraft-fabric.jar') as jar:
+        lib = c.CDLL(jar.extract('prism/linux-x86_64/libprism.so', tmp))
+    lib.prism_init.restype = lib.prism_registry_create_best.restype = c.c_void_p
+    lib.prism_backend_name.restype = c.c_char_p
+    ctx = c.c_void_p(lib.prism_init(None))
+    assert ctx.value
+    backend = c.c_void_p(lib.prism_registry_create_best(ctx))
+    assert backend.value and lib.prism_backend_name(backend) == b'Orca'
+    send = lib.prism_backend_output if lib.prism_backend_get_features(backend) & 32 else lib.prism_backend_speak
+    assert send(backend, b'United Minecraft speech test', True) == 0
+    lib.prism_backend_free(backend)
+    lib.prism_shutdown(ctx)
+""").decode()
+probe = run(f"rpm -q serrebi-united-minecraft java-25-openjdk && test -x /usr/local/bin/serrebi-united-minecraft-setup && "
+            "test -s /usr/share/serrebi-united-minecraft/fabric-api.jar && "
+            "test -s /usr/share/serrebi-united-minecraft/united-minecraft-neoforge.jar && "
+            f"echo {prism} | base64 -d | {U} python3 && echo prism-ok")
+spoken = wait_for(f"grep 'Speaking .*United Minecraft' {LOG} | tail -1", "United Minecraft", 10)
+check("United Minecraft speaks through Linda", "prism-ok" in probe and "United Minecraft" in spoken, probe + spoken)
 
 run(f"{U} xdotool key Super_L")
 launcher = wait_for(f"{U} xdotool getactivewindow getwindowname", "Applications", 60)
@@ -750,6 +774,10 @@ check("Bitwarden and Zoom wait for an installed system", later.count("ConditionR
 small = run("ls /boot/*-rescue-* /usr/lib64/libQt6*.a; ls /usr/lib/firmware/qcom; "
             "readelf -SW /opt/blindpilot/_internal/wx/_core*.so | grep -c symtab; echo end")
 check("The image leaves out build remains", small.split()[-4:] == ["sdx35", "sdx61", "0", "end"] and small.count("No such file") == 2, small)
+languages = run("for lang in en zh_CN hi es ar fr bn pt id ur ru de uk ca@valencia sr@latin; do "
+                "test -d /usr/share/locale/$lang || echo missing-$lang; done; "
+                "test -d /usr/share/help/C && test -d /usr/share/help/ru && echo help-ok")
+check("Global and European translations and fallback help present", "missing-" not in languages and "help-ok" in languages, languages)
 store = run("rpm -q dnfdragora dnfdragora-updater; "
             "grep '^Name=' /usr/local/share/applications/serrebios-{store,updates}.desktop")
 check("App Store and Software Updates replace Dragora", store.count("not installed") == 2
@@ -885,9 +913,11 @@ check("Steam and Lutris installed", "games-ok" in games, games)
 rq = run(f"{U} spd-say -o reloq -w 'ReLoq speech test' && "
          f"{U} test -r /home/liveuser/.config/linda/addons/reloqC/synthDrivers/reloqC/libreloq_eci.so && echo reloq-ok")
 check("ReLoq C available to Speech Dispatcher and Linda", "\nreloq" in evv and "reloq-ok" in rq, evv + rq)
-timers = run("for t in linda-update fauxdacious-update openevv-update serrebi-apps-update zoom-update driver-install dnf5-automatic "
-             "source-app-update@fenrir source-app-update@fastroute; do echo $t $(systemctl is-enabled $t.timer); done")
-check("update timers enabled", timers.count(" enabled") == 9, timers)
+timers = run("for t in linda-update fauxdacious-update openevv-update zoom-update driver-install dnf5-automatic "
+             "bitwarden-install discord-install edge-install signal-install teams-install "
+             "source-app-update@fenrir source-app-update@fastroute; do systemctl is-enabled --quiet $t.timer || echo missing-$t; "
+             "done; systemctl is-enabled --quiet serrebi-apps-update.timer || echo legacy-off")
+check("update and install timers enabled", "missing-" not in timers and "legacy-off" in timers, timers)
 # As after waking from sleep: the first try comes before the network, and a later one works.
 retry = run("mkdir -p /run/systemd/system/linda-update.service.d; printf '[Unit]\\nConditionKernelCommandLine=\\n[Service]\\nRestartSec=3\\nExecStart=\\n"
             "ExecStart=/usr/bin/test -e /run/online\\n' >/run/systemd/system/linda-update.service.d/test.conf; systemctl daemon-reload; rm -f /run/online; "
@@ -899,12 +929,17 @@ sock = run("systemctl is-active nix-daemon.socket && test -S /nix/var/nix/daemon
 check("Nix daemon socket available", "nix-ok" in sock, sock)
 
 # Exercise menu entries as liveuser, including Fenrir's terminal-only mode.
-for app in ("teamtalk", "fastedit", "fastgh", "fastsmrw", "fastplay", "fastroute", "fenrir"):
-    run(f"{U} gio launch /usr/local/share/applications/{app}.desktop >/tmp/{app}.log 2>&1; sleep 5")
+for app, desktop in {
+    "teamtalk": "/usr/share/applications/serrebi-teamtalk.desktop",
+    **{app: f"/usr/share/applications/mason-{app}.desktop" for app in ("fastedit", "fastgh", "fastsmrw", "fastplay")},
+    "fastroute": "/usr/local/share/applications/fastroute.desktop",
+    "fenrir": "/usr/local/share/applications/fenrir.desktop",
+}.items():
+    started = run(f"{U} gio launch {desktop} >/tmp/{app}.log 2>&1 && echo launched; sleep 5")
     # The process name can come from either the symlink or the underlying binary.
     launch = run(f'for p in /proc/[0-9]*/exe; do case "$(readlink "$p")" in /opt/{app}/*) '
                  'echo "started $(readlink "$p")"; pid=${p#/proc/}; kill "${pid%/exe}";; esac; done')
-    check(f"{app} launches", f"started /opt/{app}/" in launch, launch + run(f"tail -8 /tmp/{app}.log"))
+    check(f"{app} launches", "launched" in started and f"started /opt/{app}/" in launch, started + launch + run(f"tail -8 /tmp/{app}.log"))
 
 # Telegram draws its own controls, so check that a screen reader can find them by name.
 tree = base64.b64encode(b"""

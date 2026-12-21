@@ -258,7 +258,9 @@ Nothing Tor starts with the computer. There is no Tor service running in the bac
 
 In **App Store**, open **Browse**, select **Serrebi apps** and press Alt+L. Keep **System packages** selected. Choose an app and press Enter to review installation. The [DNF catalog](https://dnf.serrebiradio.com/) lists package names for terminal users.
 
-**FastGH** by masonasons is included. Find it in app search or run `fastgh`. It uses the same updater as FastPlay.
+Find **FastGH** by masonasons in app search or run `fastgh`. On new installations, DNF updates FastGH, FastEdit, FastPlay and FastSMRW with the system.
+
+For accessible Minecraft Java setup, see [United Minecraft and Linda](minecraft.md).
 
 ## Cloud storage
 

@@ -59,9 +59,7 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	# Keep the original app selection. Other catalog entries are opt-in.
 	dnf -y --repo=serrebios install serrebios-desktop serrebi-blindfb serrebi-blindpilot \
 		serrebi-blindradio serrebi-blindrss serrebi-blinddl serrebi-accessible-iptv serrebi-serrebitorrent \
-		serrebi-teamtalk serrebi-reloq-c
-	ln -sfn /opt/reloq-c/sd_reloq /usr/lib64/speech-dispatcher-modules/sd_reloq
-	install -m644 /opt/reloq-c/reloq.conf /etc/speech-dispatcher/modules/reloq.conf
+		serrebi-teamtalk serrebi-reloq-c mason-fastedit mason-fastgh mason-fastsmrw mason-fastplay
 	# Linda's voice is SerrebiOS's voice: speech that does not choose a module or a
 	# speed gets ReLoq C at Linda's rate (22 is her speed on speech-dispatcher's
 	# -100 to 100 scale). This one server also speaks for the Debian, Ubuntu and

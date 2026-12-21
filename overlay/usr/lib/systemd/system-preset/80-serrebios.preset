@@ -2,11 +2,16 @@
 # which disables every unit without a preset: keep the update timers and Nix on.
 enable nix-daemon.socket
 enable dnf5-automatic.timer
+disable serrebi-apps-update.timer
 enable linda-update.timer
 enable fauxdacious-update.timer
 enable openevv-update.timer
 enable zoom-update.timer
 enable bitwarden-install.timer
+enable discord-install.timer
+enable edge-install.timer
+enable signal-install.timer
+enable teams-install.timer
 enable driver-install.timer
 enable serrebios-timezone.service
 enable keyd.service

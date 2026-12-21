@@ -15,13 +15,13 @@ The full key bindings are in the project's own documentation, in `docs/keybindin
 
 ## What SerrebiOS installs
 
-The `serrebi-united-minecraft` package in SerrebiOS's own repository carries the mod for both loaders, Fabric and NeoForge, plus Fabric API, which the Fabric version needs. Find it in the **App Store** under **Serrebi apps**, or install it in MATE Terminal:
+New builds include `serrebi-united-minecraft`, Java 25, both Fabric and NeoForge versions of the mod, and Fabric API. If the setup command is missing, find the package in the **App Store** under **Serrebi apps** or run the following command in MATE Terminal.
 
 ```sh
 sudo dnf5 install serrebi-united-minecraft
 ```
 
-Then run its setup command once:
+Run the setup command once for your account. It downloads the Fabric installer.
 
 ```sh
 serrebi-united-minecraft-setup
@@ -31,7 +31,7 @@ The setup stages a Fabric Loader profile for Minecraft 26.4.1 into `~/.minecraft
 
 The game itself is not included. Minecraft is your own purchase, and SerrebiOS does not provide it.
 
-## The one step left to you
+## Start the game
 
 Install Minecraft Java yourself, with the official launcher or another launcher that uses `~/.minecraft`. In the launcher, choose the staged Fabric profile for Minecraft 26.4.1 and start the game.
 
@@ -39,7 +39,7 @@ The first time the mod runs, it turns Minecraft's narrator on for you. Press **F
 
 ## How speech works
 
-The mod speaks through Prism, the narration library it bundles. On Linux, Prism speaks through Speech Dispatcher. On SerrebiOS that is the system's speech-dispatcher, with the ReLoq module and Linda's speech settings, so the game speaks in the same voice at the same speed as the rest of the system, and follows them when you change them. If no speech backend is available, the mod falls back to Minecraft's built-in narrator.
+Start Linda before opening the game. The mod's Prism library calls Linda through her Orca-compatible D-Bus service. The game log calls this backend `Orca` even when Linda is speaking. If you hear a different voice, check that Linda is running and restart the game. A sandboxed launcher may block access to the desktop session bus or use a separate game directory.
 
 ## The NeoForge option
 
@@ -47,6 +47,6 @@ The package also carries the mod's NeoForge jar. NeoForge is the project's docum
 
 ## Limits
 
-- The game is not included, so the in-game narration is verified only once Minecraft is installed. Everything is staged and ready; the talking itself is untested until the game is there.
+- The bundled Prism library has been tested with Linda. In-game narration requires a separate Minecraft installation.
 - The mod follows Minecraft 26.4.1. A newer Minecraft version needs a matching mod release first. The DNF repository's update watch picks new mod releases up as they appear.
 - A program still has to be accessible itself, and this mod is what makes Minecraft accessible. Other mods are not covered by it.
