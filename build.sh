@@ -22,7 +22,7 @@ DESC=$WORK/kiwi-desc
 
 echo "== Linda (Nix)"
 mkdir -p "$DESC/root/var/tmp"
-docker run --rm -v linda-nix:/nix -v "$DESC/root/var/tmp:/out" nixos/nix:latest sh -c '
+docker run --rm -v linda-nix:/nix -v "$DESC/root/var/tmp:/out:z" nixos/nix:latest sh -c '
 set -eu
 grep -q flakes /etc/nix/nix.conf || printf "experimental-features = nix-command flakes\nsandbox = false\nmax-jobs = auto\n" >>/etc/nix/nix.conf
 p=$(nix build --refresh --no-link --print-out-paths github:getlinda/linda)
@@ -49,7 +49,7 @@ echo "== Evolution development RPMs"
 evolution_rpms=$DESC/root/var/tmp/serrebios-evolution-rpms
 mkdir -p "$evolution_rpms"
 sed 's/\r$//' "$HERE/kiwi/build-evolution-rpms.sh" |
-	docker run --rm -i -v "$evolution_rpms:/rpms" "fedora:$RELEASE" bash -s
+	docker run --rm -i -v "$evolution_rpms:/rpms:z" "fedora:$RELEASE" bash -s
 curl -fsSL -o "$WORK/keys/brave-core.asc" https://brave-browser-rpm-release.s3.brave.com/brave-core.asc
 curl -fsSL -o "$WORK/keys/google-chrome.asc" https://dl.google.com/linux/linux_signing_key.pub
 curl -fsSL -o "$WORK/keys/sound-blaster-ae9.asc" https://download.copr.fedorainfracloud.org/results/3xhelix/SbAe9-Drv/pubkey.gpg
@@ -111,7 +111,7 @@ tail -3 "$DESC/config.sh" | grep -q '^exit 0$'
 
 echo "== kiwi"
 rm -rf "$WORK/out" "$WORK/out-build"
-docker run --rm --privileged -v /dev:/dev -v "$WORK:/work" fedora:$RELEASE bash -c '
+docker run --rm --privileged -v /dev:/dev -v "$WORK:/work:z" fedora:$RELEASE bash -c '
 set -euo pipefail
 dnf -q -y install kiwi-cli kiwi-systemdeps distribution-gpg-keys >/dev/null
 cd /work/kiwi-desc
