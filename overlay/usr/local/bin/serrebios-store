@@ -18,7 +18,8 @@ from gi.repository import Gdk, GLib, Gtk
 CATEGORIES = {
     "Accessibility": (("orca", "brltty", "speech-dispatcher", "espeak-ng", "tesseract"),
                       ("org.gnome.OCRFeeder", "com.github.johnfactotum.Foliate")),
-    "Serrebi apps": (("serrebi-*", "mason-*", "onj-*", "trypsynth-*", "orinks-*", "brynify-*", "getlinda-*"), ()),
+    "Serrebi apps": (("serrebi-*", "mason-*", "onj-*", "trypsynth-*", "orinks-*", "brynify-*", "getlinda-*",
+                      "chase-*", "serrebios-f*", "serrebios-openevv", "serrebios-whisper"), ()),
     "Audio and video": (("audacity", "vlc", "rhythmbox", "soundconverter"),
                         ("org.audacityteam.Audacity", "org.videolan.VLC", "org.gnome.Rhythmbox")),
     "Internet and communication": (("firefox", "evolution", "thunderbird", "pidgin", "transmission-gtk"),

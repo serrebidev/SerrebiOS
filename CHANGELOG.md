@@ -2,6 +2,10 @@
 
 Newest release first. The [user guide](docs/user-guide.md) explains each feature.
 
+## Unreleased
+
+- App Store, Browse, Serrebi apps also lists the Sona programs, Postroom, Fenrir, FastRoute, Whisper, Fauxdacious and OpenEVV. Installed systems get this through DNF.
+
 ## 45.20261221
 
 - Rebuilds reuse KIWI package downloads and verified Evolution RPMs. Successful builds discard the temporary image tree and Linda export.
