@@ -42,7 +42,8 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 		install -s -m755 xcape-1.2/xcape /usr/local/bin/xcape
 		install -Dm644 xcape-1.2/LICENSE /usr/local/share/licenses/xcape/LICENSE
 	)
-	dnf -y remove pkgconf-pkg-config libX11-devel libXtst-devel >/dev/null 2>&1 || true
+	# pkgconf-pkg-config stays: systemd-udev is a protected package that requires it.
+	dnf -y remove libX11-devel libXtst-devel >/dev/null 2>&1 || true
 	# Use Flatpak's filtered AT-SPI bus for both readers, including D-Bus activated apps.
 	flatpak override --system --env=ACCESSIBILITY_ENABLED=1 --env=GNOME_ACCESSIBILITY=1 \
 		--env=QT_ACCESSIBILITY=1 --env=QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1 \
@@ -114,7 +115,9 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	# their Python code after the part that strip keeps.
 	rm -f /boot/*-rescue-* /boot/loader/entries/*-rescue.conf
 	find /usr/lib/firmware/qcom -mindepth 1 -maxdepth 1 ! -name 'sdx*' -exec rm -r {} +
-	rpm -ql qt6-qtmultimedia-devel | grep '\.a$' | xargs rm -f
+	if rpm -q qt6-qtmultimedia-devel >/dev/null 2>&1; then
+		rpm -ql qt6-qtmultimedia-devel | grep '\.a$' | xargs -r rm -f || true
+	fi
 	# Keep the global top 12 and all European languages, including regional ones.
 	# Trim only known others so new translations are kept by default.
 	for dir in /usr/share/{locale,help}/*; do
