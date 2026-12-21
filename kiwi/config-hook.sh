@@ -25,6 +25,9 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	done
 	rm -rf -- "$evolution_rpms"
 	# Map a Super tap on release so Super chords still reach Marco and Linda.
+	# The devel packages are build-only: the image carries no compiler or -devel
+	# packages for the DNF-built apps, so install them here and remove them after.
+	dnf -y install gcc make pkgconf-pkg-config libX11-devel libXtst-devel >/dev/null
 	(
 		work=$(mktemp -d)
 		trap 'rm -rf "$work"' EXIT
@@ -39,6 +42,7 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 		install -s -m755 xcape-1.2/xcape /usr/local/bin/xcape
 		install -Dm644 xcape-1.2/LICENSE /usr/local/share/licenses/xcape/LICENSE
 	)
+	dnf -y remove pkgconf-pkg-config libX11-devel libXtst-devel >/dev/null 2>&1 || true
 	# Use Flatpak's filtered AT-SPI bus for both readers, including D-Bus activated apps.
 	flatpak override --system --env=ACCESSIBILITY_ENABLED=1 --env=GNOME_ACCESSIBILITY=1 \
 		--env=QT_ACCESSIBILITY=1 --env=QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1 \
