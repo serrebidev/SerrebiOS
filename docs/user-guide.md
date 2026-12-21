@@ -135,7 +135,7 @@ sudo dnf5 --refresh upgrade --repo=serrebios
 sudo dnf5 install serrebios-desktop
 ```
 
-This updates the desktop without reinstalling Fedora. Restart to load the new services. Continue using **Software Updates** for routine updates. Linda, Fauxdacious, OpenEVV and source-built apps use their own update services. Existing personal Speech Dispatcher configuration files take precedence over automatic speech sync.
+This updates the desktop without reinstalling Fedora. Restart to load the new services. Continue using **Software Updates** for routine updates. The desktop package also brings in Fenrir, FastRoute, Whisper, Fauxdacious and OpenEVV as packages and turns off their old daily source-build timers, so an upgraded system needs no compiler for them. Linda uses its own update service. Existing personal Speech Dispatcher configuration files take precedence over automatic speech sync.
 
 To also get the [bundled apps added to the image](../overlay/usr/local/share/serrebios/image-apps), run `serrebios-install-image-apps`. Review the package list before confirming. This can bring back apps you removed. It enables first-start downloads for Bitwarden, Discord, Edge, Signal, Teams and Zoom. Restart when finished.
 
@@ -323,7 +323,7 @@ No games are included. **Linux Game Manager** installs games made for Linux, and
 
 ## Steam, Lutris and Battle.net
 
-Steam and Lutris are included. Find them in app search. Games you buy or install are yours to download, and each game still has to work on Linux, on its own or through Steam's or Lutris's compatibility tools.
+Steam and Lutris are in app search, but they are not in the image. The first time you start one, a terminal installs its package, and later starts open it directly. This first start needs an internet connection and only works on an installed system, not in the live session. Blender and Godot work the same way. Games you buy or install are yours to download, and each game still has to work on Linux, on its own or through Steam's or Lutris's compatibility tools.
 
 Steam's desktop program is a Chromium window, and its screen reader support on Linux is only partial. The workable way to use it is to start it from MATE Terminal with its accessibility forced on:
 
@@ -333,7 +333,7 @@ steam -cef-force-accessibility
 
 Then use Big Picture mode, which Valve points screen reader users to. Steam's built-in screen reader is only on SteamOS, not in the Linux desktop program. Buying games and other account tasks are easier on the [Steam website](https://store.steampowered.com/) in a browser.
 
-Lutris is a launcher for games from other places, and for Windows games run with Wine. SerrebiOS already includes Wine, Winetricks and Wine's development files, and Fedora's Wine is built with the staging patches. Installing Steam also brings in the 32-bit Mesa and Vulkan libraries those Windows games need.
+Lutris is a launcher for games from other places, and for Windows games run with Wine. SerrebiOS already includes Wine and Winetricks, and Fedora's Wine is built with the staging patches. Installing Steam also brings in the 32-bit Mesa and Vulkan libraries those Windows games need.
 
 Battle.net is not included. It runs under the same Wine, in the games prefix at `~/.local/wine64`, the prefix Audiogame Manager uses. Do not use `~/.wine` for games: that prefix belongs to Linda.
 

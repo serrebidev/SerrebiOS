@@ -14,7 +14,7 @@ Do not use `~/.wine` for games. That prefix belongs to Linda, the screen reader.
 
 ## What to install
 
-The image includes all three helpers. On an older installation, run this command in MATE Terminal if they are missing.
+The image includes the stage and access helpers. The first time you run the stage helper, it installs **serrebi-hearthstone-deps** itself, so Lutris and the 32-bit libraries are only downloaded by people who set up Battle.net. On an older installation, run this command in MATE Terminal if the helpers are missing.
 
 ```sh
 sudo dnf install serrebi-hearthstone-deps serrebi-hearthstone-stage serrebi-hearthstone-access

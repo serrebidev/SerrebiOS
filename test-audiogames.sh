@@ -1,16 +1,21 @@
 #!/bin/sh
-# OpenEVV and audiogame-manager in a plain Fedora 45 container: build and install OpenEVV, let
-# audiogame-manager make its Wine prefix, then speak with OpenEVV from a 32-bit SAPI program.
+# OpenEVV and audiogame-manager in a plain Fedora 45 container: install the
+# packaged OpenEVV, let audiogame-manager make its Wine prefix, then speak
+# with OpenEVV from a 32-bit SAPI program.
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 docker run --rm -v "$HERE:/proj:ro" fedora:45 bash -c '
 set -euo pipefail
 sed -n "/^# audiogame-manager/,/^speech-dispatcher-utils/p" /proj/packages-runtime.txt | tr -d "\r" | grep -v "^#" |
-	xargs dnf -q -y install wine speech-dispatcher git make gcc python3 file procps-ng iproute xorg-x11-server-Xvfb >/dev/null 2>&1
-cp -r /proj/overlay/usr/local/bin/{openevv-update,openevv-wine-setup,audiogame-manager} /usr/local/bin/
+	xargs dnf -q -y install wine speech-dispatcher git python3 file procps-ng iproute xorg-x11-server-Xvfb >/dev/null 2>&1
+install -m644 /proj/overlay/etc/yum.repos.d/serrebios.repo /etc/yum.repos.d/
+install -m644 /proj/overlay/etc/pki/rpm-gpg/RPM-GPG-KEY-SerrebiOS /etc/pki/rpm-gpg/
+dnf -q -y install serrebios-openevv
+test -x /usr/lib64/speech-dispatcher-modules/sd_openevv
+test -s /usr/local/share/openevv/OpenEVV-SAPI5-Setup.exe
+cp -r /proj/overlay/usr/local/bin/{openevv-wine-setup,audiogame-manager} /usr/local/bin/
 cp /proj/overlay/etc/speech-dispatcher/clients/openevv.conf /etc/speech-dispatcher/clients/
 sed -i "s/\r\$//" /usr/local/bin/*; chmod 755 /usr/local/bin/*
-openevv-update; echo "--- second run"; openevv-update
 git clone -q --depth 1 https://git.stormux.org/storm/audiogame-manager /opt/audiogame-manager
 useradd -m u
 cat >/tmp/t.vbs <<"V"

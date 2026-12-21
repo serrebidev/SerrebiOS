@@ -70,7 +70,6 @@ sox
 w3m
 xclip
 xdotool
-libXtst-devel
 translate-shell
 cabextract
 7zip
@@ -82,15 +81,11 @@ sqlite
 perl-interpreter
 dos2unix
 curl
-# Games: Steam (RPM Fusion nonfree) and Lutris (Fedora). Steam's package requires the
-# 32-bit Mesa/Vulkan stack (mesa-vulkan-drivers(x86-32), vulkan-loader(x86-32)), which
-# Battle.net under Wine needs too, so dnf pulls that in with Steam.
-steam
-lutris
-cmake
-wine-devel
-# OpenEVV's Speech Dispatcher module (openevv-update)
-speech-dispatcher-devel
+# Games: Steam, Lutris, Blender and Godot are not in the image. Their menu entries
+# run serrebios-first-use, which installs the package on first start (Steam also
+# pulls the 32-bit Mesa/Vulkan stack Battle.net needs, as does
+# serrebi-hearthstone-deps when the Hearthstone staging helper installs it).
+# OpenEVV's Speech Dispatcher module is the serrebios-openevv package.
 speech-dispatcher-utils
 # Orca is the login screen's reader only. In the session only Linda speaks: the skel
 # autostart shadow keeps Orca from starting there, and serrebios-session-guard never
@@ -101,15 +96,10 @@ brltty
 brlapi
 python3-brlapi
 python3-louis
-# Fenrir console reader and its X11 terminal mode
-libevdev
-libvterm
+# Fenrir console reader and its X11 terminal mode. Fenrir, FastRoute, Whisper,
+# Fauxdacious and OpenEVV are DNF packages built in SerrebiOS-Repo-DNF, so no
+# compiler or -devel package is in the image for them.
 xterm
-# Daily source builds for Fenrir and FastRoute
-golang
-libevdev-devel
-libvterm-devel
-ninja-build
 policycoreutils-python-utils
 # NTFS: ntfs-3g (udisks tries it first, then the kernel ntfs3 driver) and ntfsfix
 ntfs-3g
@@ -203,11 +193,8 @@ yt-dlp
 python3-discid
 python3-mutagen
 python3-websockets
-# Sona MUD: its scripts, and building its sound engine
+# Sona MUD: its scripts. Its sound engine is built in the chase-sona-mud package.
 python3-lupa
-libsndfile-devel
-pulseaudio-libs-devel
-gcc
 # Postroom
 gtk4
 libsecret

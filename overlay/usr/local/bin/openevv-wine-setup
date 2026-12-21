@@ -4,7 +4,7 @@
 Wine's own SAPI lists only voices under Voices\\Tokens and ignores OpenEVV's TokenEnums
 enumerator, so each voice is written there, in the 64-bit and the 32-bit registry views.
 The enumerator is removed, or Microsoft's SAPI (audiogame-manager installs it) would list
-every voice twice. Runs again only after openevv-update fetched a newer installer.
+every voice twice. Runs again only after a serrebios-openevv package update brings a newer installer.
 """
 
 import configparser

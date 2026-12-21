@@ -913,16 +913,21 @@ hdmi = run(f"{U} wpctl status | grep -i -c hdmi; ls /etc/wireplumber/wireplumber
 check("HDMI-last rule installed", "hdmi-last" in hdmi, hdmi)
 evv = run(f"{U} spd-say -O; ls /usr/local/share/openevv/ /opt/audiogame-manager/audiogame-manager.sh; command -v audiogame-manager yad winetricks")
 check("OpenEVV and audiogame-manager present", all(x in evv for x in ("\nopenevv", "Setup.exe", "manager.sh", "bin/yad", "bin/winetricks")), evv)
-games = run("rpm -q steam lutris >/dev/null && test -x /usr/bin/steam && test -x /usr/bin/lutris && echo games-ok")
-check("Steam and Lutris installed", "games-ok" in games, games)
+games = run("! rpm -q --quiet steam && ! rpm -q --quiet lutris && ! rpm -q --quiet blender && ! rpm -q --quiet godot && "
+            "! rpm -q --quiet serrebi-hearthstone-deps && test -x /usr/local/bin/serrebios-first-use && "
+            "for f in steam lutris blender godot; do test -s /usr/local/share/applications/$f.desktop || echo missing-$f; done; echo games-ok")
+check("Steam, Lutris, Blender and Godot wait for their first start", "games-ok" in games and "missing-" not in games, games)
 rq = run(f"{U} spd-say -o reloq -w 'ReLoq speech test' && "
          f"{U} test -r /home/liveuser/.config/linda/addons/reloqC/synthDrivers/reloqC/libreloq_eci.so && echo reloq-ok")
 check("ReLoq C available to Speech Dispatcher and Linda", "\nreloq" in evv and "reloq-ok" in rq, evv + rq)
-timers = run("for t in linda-update fauxdacious-update openevv-update zoom-update driver-install dnf5-automatic "
+timers = run("for t in linda-update zoom-update driver-install dnf5-automatic "
              "bitwarden-install discord-install edge-install signal-install teams-install "
-             "source-app-update@fenrir source-app-update@fastroute; do systemctl is-enabled --quiet $t.timer || echo missing-$t; "
-             "done; systemctl is-enabled --quiet serrebi-apps-update.timer || echo legacy-off")
-check("update and install timers enabled", "missing-" not in timers and "legacy-off" in timers, timers)
+             "source-app-update@sona-bt-pair; do systemctl is-enabled --quiet $t.timer || echo missing-$t; "
+             "done; systemctl is-enabled --quiet serrebi-apps-update.timer || echo legacy-off; "
+             "for t in fauxdacious-update openevv-update source-app-update@fenrir source-app-update@fastroute source-app-update@whisper; "
+             "do systemctl is-enabled --quiet $t.timer && echo old-$t; done; echo timers-done")
+check("update and install timers enabled, source-build timers gone", "missing-" not in timers and "legacy-off" in timers
+      and "old-" not in timers and "timers-done" in timers, timers)
 # As after waking from sleep: the first try comes before the network, and a later one works.
 retry = run("mkdir -p /run/systemd/system/linda-update.service.d; printf '[Unit]\\nConditionKernelCommandLine=\\n[Service]\\nRestartSec=3\\nExecStart=\\n"
             "ExecStart=/usr/bin/test -e /run/online\\n' >/run/systemd/system/linda-update.service.d/test.conf; systemctl daemon-reload; rm -f /run/online; "
@@ -982,10 +987,15 @@ told = run(f"systemctl is-active serrebios-install-speech.service; echo {failure
 check("A failed installation is spoken", "The installation failed. No space left" in told.split("\n--")[0] and "Traceback" not in told, told)
 
 # Programs from Sona and from their own authors.
-SONA = ("whisper sona-bt-pair")
+SONA = ("sona-bt-pair")
 there = run(f"for app in {SONA}; do test -s /opt/$app/.revision && systemctl is-enabled -q source-app-update@$app.timer && "
             "! find /opt/$app -type f \\( -name '*.so*' -o -perm -111 \\) -exec ldd {} + 2>/dev/null | grep 'not found' && echo ready $app; done", 120)
 check("The added programs are installed, complete and updated daily", there.count("ready ") == len(SONA.split()), there)
+packaged = run("rpm -q serrebios-fenrir serrebios-fastroute serrebios-whisper serrebios-fauxdacious serrebios-openevv >/dev/null && "
+               "test -x /opt/fenrir/fenrir && test -x /opt/fastroute/FastRoute && test -x /opt/whisper/lib/whisper-cli && "
+               "test -x /opt/fauxdacious/bin/fauxdacious && test -x /usr/lib64/speech-dispatcher-modules/sd_openevv && "
+               "! rpm -q --quiet gcc && ! rpm -q --quiet golang && ! rpm -q --quiet cmake && echo packaged-ok")
+check("Fenrir, FastRoute, Whisper, Fauxdacious and OpenEVV are packages, with no build toolchain", "packaged-ok" in packaged, packaged)
 sona = run("rpm -q chase-sona-tools chase-sona-media-center chase-sona-mud chase-postroom >/dev/null && "
            "test -x /usr/local/bin/sona-media-center && test -x /usr/local/bin/sona-mud && test -x /usr/bin/postroom && "
            "test -s /opt/sona-tools/lib/dictate-worker.py && "

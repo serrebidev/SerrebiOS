@@ -1,3 +1,8 @@
+serrebios-fenrir
+serrebios-fastroute
+serrebios-whisper
+serrebios-fauxdacious
+serrebios-openevv
 serrebi-blindfb
 serrebi-blindpilot
 serrebi-blindradio
@@ -13,13 +18,9 @@ mason-fastsmrw
 mason-fastplay
 serrebi-united-minecraft
 google-chrome-stable
-steam
-lutris
 wireguard-tools
 snapd
 torbrowser-launcher
-blender
-godot
 gh
 ripgrep
 socat
@@ -27,7 +28,6 @@ gnome-calculator
 python3-wxpython4
 serrebi-hearthstone-access
 serrebi-hearthstone-stage
-serrebi-hearthstone-deps
 serrebi-whatsnap
 chase-sona-media-center
 chase-sona-mud

@@ -4,8 +4,8 @@ enable nix-daemon.socket
 enable dnf5-automatic.timer
 disable serrebi-apps-update.timer
 enable linda-update.timer
-enable fauxdacious-update.timer
-enable openevv-update.timer
+disable fauxdacious-update.timer
+disable openevv-update.timer
 enable zoom-update.timer
 enable bitwarden-install.timer
 enable discord-install.timer
@@ -15,7 +15,10 @@ enable teams-install.timer
 enable driver-install.timer
 enable serrebios-timezone.service
 enable keyd.service
-enable source-app-update@.timer fenrir fastroute whisper sona-bt-pair
+enable source-app-update@.timer sona-bt-pair
+disable source-app-update@fenrir.timer
+disable source-app-update@fastroute.timer
+disable source-app-update@whisper.timer
 enable serrebios-install-speech.path
 disable live-sound-report.timer
 enable akmods.service

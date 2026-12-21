@@ -47,13 +47,10 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	flatpak --system remote-add --if-not-exists flathub-beta https://dl.flathub.org/beta-repo/flathub-beta.flatpakrepo
 	rm -f /var/tmp/serrebios-branding.sh
 	useradd --system --no-create-home --shell /usr/sbin/nologin reader-build
-	source_apps="fenrir fastroute whisper sona-bt-pair"
+	# sona-bt-pair is a plain Python helper, so it still builds here. Fenrir,
+	# FastRoute, Whisper, Fauxdacious and OpenEVV are DNF packages (image-apps).
+	source_apps="sona-bt-pair"
 	for app in $source_apps; do /usr/local/bin/source-app-update "$app"; done
-	ln -sfn /opt/fenrir/fenrir /usr/local/bin/fenrir
-	fenrir --check-config
-	ln -sfn /opt/fastroute/FastRoute /usr/local/bin/fastroute
-	ln -sfn /opt/fastroute/frplay /usr/local/bin/frplay
-	/usr/local/bin/fauxdacious-update
 	# Use the same app selection as the in-place upgrade, with Fedora enabled for Java.
 	mapfile -t image_apps </usr/local/share/serrebios/image-apps
 	dnf -y install serrebios-desktop "${image_apps[@]}"
@@ -79,9 +76,7 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	# and its screen reader profile wait in the skeleton directory. Nothing
 	# Tor is enabled or started here; its tor runs only while it is open.
 	/usr/local/bin/serrebios-torbrowser-setup /etc/skel
-	/usr/local/bin/openevv-update
 	# The updaters clone missing sources on demand. Keep their installed files and revision stamps.
-	rm -rf /var/cache/fauxdacious-src /var/cache/openevv-src
 	git clone -q --depth 1 https://git.stormux.org/storm/audiogame-manager /opt/audiogame-manager
 	git clone -q --depth 1 https://git.stormux.org/storm/linux-game-manager /opt/linux-game-manager
 	for command in apt apt-get apt-cache apt-mark; do ln -sfn debian /usr/local/bin/$command; done
@@ -95,8 +90,6 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	# Linda and Orca read snap programs like other programs.
 	ln -sfn /var/lib/snapd/snap /snap
 	systemctl --global enable snapd.session-agent.socket
-	ln -sfn /opt/fauxdacious/bin/fauxdacious /usr/local/bin/fauxdacious
-	ln -sfn /opt/fauxdacious/share/applications/fauxdacious.desktop /usr/local/share/applications/fauxdacious.desktop
 
 	# The drivers for the Sound Blaster AE-9 and for the Broadcom Wi-Fi in most older Intel Macs, built
 	# now for the image's kernel (akmods would only build them at boot, into a live image that cannot
@@ -107,6 +100,9 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	for module in snd-hda-codec-creative-ae9 wl; do
 		[ -n "$(find "/usr/lib/modules/$kv" -name "$module.ko*")" ] || { echo "$module not built for $kv" >&2; exit 1; }
 	done
+	# The headers were only for the build above. A later kernel brings its own
+	# through the akmod packages when akmods.service builds for it.
+	dnf -y remove kernel-devel >/dev/null 2>&1 || true
 
 	# Leave out what nobody misses, for a smaller download: this build's rescue system (the installer
 	# makes its own), Qualcomm firmware other than for modems in PCs, static Qt Multimedia libraries,
@@ -139,7 +135,7 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	echo 'api-parameters Auth=keyfile:/etc/brlapi.key+user:1000+user:lightdm+polkit' >>/etc/brltty.conf
 	systemctl enable nix-daemon.socket dnf5-automatic.timer linda-update.timer \
 		$(printf 'source-app-update@%s.timer ' $source_apps) serrebios-install-speech.path \
-		fauxdacious-update.timer openevv-update.timer zoom-update.timer bitwarden-install.timer discord-install.timer edge-install.timer signal-install.timer teams-install.timer driver-install.timer serrebios-timezone.service \
+		zoom-update.timer bitwarden-install.timer discord-install.timer edge-install.timer signal-install.timer teams-install.timer driver-install.timer serrebios-timezone.service \
 		akmods.service brltty.service tailscaled.service snapd.socket
 	set +euo pipefail
 fi

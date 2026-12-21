@@ -1,0 +1,18 @@
+#!/bin/bash
+# First use of a large optional program: serrebios-first-use PACKAGE [ARGS...]
+# The program's package is installed with DNF, then the program starts.
+# Later starts go straight to the program. Installed systems only: a live
+# session would hold the download in memory and lose it at shutdown.
+set -euo pipefail
+package=$1
+shift
+if command -v "$package" >/dev/null 2>&1; then
+	exec "$package" "$@"
+fi
+if grep -qw rd.live.image /proc/cmdline; then
+	echo "$package is not in the live image. Install SerrebiOS first, then start $package again and it will be downloaded." >&2
+	exit 1
+fi
+echo "Installing $package. This first start needs an internet connection."
+sudo dnf5 --refresh install "$package"
+exec "$package" "$@"

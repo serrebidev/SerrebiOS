@@ -1,17 +1,16 @@
 #!/bin/bash
 # Build as an unprivileged user. Exchange complete directories only after validation.
+# Only sona-bt-pair is built here now: Fenrir, FastRoute, Whisper, Fauxdacious
+# and OpenEVV are DNF packages from SerrebiOS-Repo-DNF.
 set -euo pipefail
 app=$1
 ref=HEAD
 case "$app" in
-	fenrir) url=https://git.stormux.org/storm/fenrir.git ;;
-	fastroute) url=https://github.com/masonasons/FastRouteLinux.git ;;
-	whisper) url=https://github.com/ggml-org/whisper.cpp.git ref='refs/tags/v*' ;;
 	sona-bt-pair) url=https://github.com/carol-weeks/sona-bt-pair.git ;;
 	*) exit 2 ;;
 esac
 dest=/opt/$app
-# The newest commit, or the newest release where ref names tags.
+# The newest commit.
 read -r rev ref < <(git ls-remote --exit-code --refs --sort=-version:refname "$url" "$ref" | head -1) ||
 	read -r rev ref < <(git ls-remote --exit-code "$url" HEAD)
 [[ $rev =~ ^[0-9a-f]{40}$ ]]
@@ -34,39 +33,8 @@ git checkout -q FETCH_HEAD
 test "$(git rev-parse FETCH_HEAD)" = "$3"
 new=$HOME/new
 
-# command NAME SHELL-LINE: a start script in the app's bin folder, which is linked into /usr/local/bin.
-command_file() {
-	mkdir -p "$new/bin"
-	printf '#!/bin/sh\n%s "$@"\n' "$2" >"$new/bin/$1"
-	chmod 755 "$new/bin/$1"
-}
 app=$1
 case $app in
-fenrir)
-	./build-fenrir.sh -- -trimpath -mod=readonly
-	install -m755 fenrir "$new/"
-	cp -r config LICENSE "$new/"
-	"$new/fenrir" --config "$new/config/settings/settings.toml" --check-config
-	;;
-fastroute)
-	# Keep the wxWidgets revision with the screen reader fixes selected by FastRoute.
-	cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-	ninja -C build -j4 FastRoute frplay
-	install -s -t "$new" build/FastRoute build/frplay
-	install -m644 res/fastroute.png docs/*.txt LICENSE "$new/"
-	;;
-whisper)
-	# One library per processor generation, chosen when it starts. A single fast one fails on older PCs.
-	cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_BACKEND_DL=ON \
-		-DGGML_CPU_ALL_VARIANTS=ON -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=OFF \
-		-DCMAKE_BUILD_RPATH_USE_ORIGIN=ON -DCMAKE_BUILD_RPATH='$ORIGIN' \
-		-DCMAKE_LIBRARY_OUTPUT_DIRECTORY="$PWD/build/bin"
-	ninja -C build -j4 whisper-cli $(ninja -C build -t targets all | sed -n 's/^\(ggml-cpu-[a-z0-9_]*\): phony$/\1/p')
-	mkdir "$new/lib"
-	cp -a build/bin/whisper-cli build/bin/*.so* "$new/lib/"
-	install -m644 LICENSE "$new/"
-	command_file whisper-cli 'exec /opt/whisper/lib/whisper-cli'
-	;;
 sona-bt-pair)
 	install -Dm755 sona-bt-pair.py "$new/bin/sona-bt-pair"
 	install -Dm644 -t "$new/lib/sona-bt-pair" phone_link.py
@@ -83,7 +51,7 @@ if [[ -d $dest ]]; then
 else
 	mv -T "$work/new" "$dest"
 fi
-# Put the commands, menu entries and icons where the desktop looks. Fenrir and FastRoute have theirs already.
+# Put the commands, menu entries and icons where the desktop looks.
 if [[ -d $dest/bin ]]; then
 	ln -sfn -t /usr/local/bin "$dest"/bin/*
 	if [[ -d $dest/share/applications ]]; then

@@ -61,7 +61,7 @@ pkgs() { sed 's/\r$//' "$@" | grep -v -E '^(#|$)' | sed 's#.*#\t\t<package name=
 {
 	echo '<image>'
 	echo '	<packages type="image" profiles="MATE_Compiz-Live">'
-	pkgs "$HERE/packages-runtime.txt" "$HERE/packages-fauxdacious-build.txt"
+	pkgs "$HERE/packages-runtime.txt"
 	# RPM Fusion's full FFmpeg replaces Fedora's ffmpeg-free family, and its freeworld
 	# Mesa video and Vulkan drivers replace Fedora's.
 	for p in ffmpeg-free libavcodec-free libavdevice-free libavfilter-free libavformat-free \

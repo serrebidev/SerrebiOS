@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Steam
+Comment=Play games from Steam. The first start downloads Steam.
+Exec=/usr/local/bin/serrebios-first-use steam -cef-force-accessibility
+Terminal=true
+Icon=steam
+Categories=Game;

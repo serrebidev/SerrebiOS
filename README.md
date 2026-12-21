@@ -28,7 +28,7 @@ More serrebi projects: [projects.serrebiradio.com](https://projects.serrebiradio
 - [NextDNS](docs/user-guide.md#nextdns) blocks ads, trackers and malicious sites in every program.
 - Firefox, Brave, Chrome, Tor Browser, Evolution and Telegram are included. First-start downloads include Zoom, Bitwarden, Discord, Edge, Signal and Portal for Teams.
 - [Developer tools](docs/user-guide.md#developer-tools) include launchers for Claude Code, OpenAI Codex, Muse Code and muse.ai. Each downloads on first use.
-- Blender, Godot, WhatSnap, Paperback and AGNow are included.
+- WhatSnap, Paperback and AGNow are included. Blender, Godot, Steam and Lutris install themselves the first time you open them.
 - Windows programs run through Wine, and Audiogame Manager installs Windows audio games.
 - [Linux Game Manager and Audiogame Manager](docs/user-guide.md#audio-games) install audio games, and a client for MUDs is included.
 - The [Minecraft](docs/minecraft.md) launcher shortcut, United Minecraft mod and [Hearthstone helpers](docs/hearthstone.md) are included. Download the games separately.
