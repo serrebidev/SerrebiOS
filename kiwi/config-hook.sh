@@ -120,9 +120,19 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	rm -f /boot/*-rescue-* /boot/loader/entries/*-rescue.conf
 	find /usr/lib/firmware/qcom -mindepth 1 -maxdepth 1 ! -name 'sdx*' -exec rm -r {} +
 	rpm -ql qt6-qtmultimedia-devel | grep '\.a$' | xargs rm -f
-	# Keep English and fallback help, locale definitions, man pages and licenses.
-	find /usr/share/locale /usr/share/help -mindepth 1 -maxdepth 1 -type d \
-		! -name C ! -name en ! -name 'en_*' ! -name 'en@*' -exec rm -rf -- {} +
+	# Keep the global top 12 and all European languages, including regional ones.
+	# Trim only known others so new translations are kept by default.
+	for dir in /usr/share/{locale,help}/*; do
+		[[ -d "$dir" && ! -L "$dir" ]] || continue
+		locale_name=${dir##*/}
+		case ${locale_name%%[_@.-]*} in
+			ace|ach|af|ain|ak|am|as|ay|bal|bem|ber|bi|bo|bqi|brx|byn|cgg|ch|chr|ckb|dv|dz|ee|fa|ff|\
+			fil|gez|gn|gu|ha|haw|he|hne|ht|ig|ilo|iu|ja|jam|jv|kab|kg|ki|kl|km|kn|ko|kok|ks|lg|ln|lo|\
+			mai|mg|mi|mjw|ml|mn|mnk|mr|ms|my|na|nah|nan|ne|nqo|nso|nv|om|or|pa|pap|pau|pi|ps|rw|sa|sat|sd|\
+			shn|si|sm|sn|so|son|sw|ta|te|tg|th|ti|tig|tk|tl|ts|tzm|ug|uz|ve|vi|wal|wo|xh|yo|yue|zgh|zu)
+				rm -rf -- "$dir" ;;
+		esac
+	done
 	rm -rf -- /usr/share/doc/*-devel/{api,doxygen,html,reference}
 	find /opt/blinddl /opt/blindpilot /opt/fauxdacious -type f \( -name '*.so' -o -name '*.so.[0-9]*' \) -exec strip --strip-unneeded {} +
 	dnf -q clean all
