@@ -1,0 +1,21 @@
+#!/bin/bash
+# Explicit opt-in. Routine desktop upgrades must respect app removals.
+set -euo pipefail
+if (( EUID != 0 )); then
+    exec sudo /usr/local/bin/serrebios-install-image-apps "$@"
+fi
+if grep -qw rd.live.image /proc/cmdline; then
+    echo "Run this after starting your installed SerrebiOS system." >&2
+    exit 1
+fi
+mapfile -t apps </usr/local/share/serrebios/image-apps
+dnf5 --refresh --setopt=serrebios.skip_if_unavailable=False install "${apps[@]}"
+rpm -q --quiet "${apps[@]}"
+if [[ ! -e /snap && ! -L /snap ]]; then
+    ln -s /var/lib/snapd/snap /snap
+fi
+systemctl enable snapd.socket tailscaled.service driver-install.timer zoom-update.timer \
+    bitwarden-install.timer discord-install.timer edge-install.timer signal-install.timer teams-install.timer
+systemctl --global enable snapd.session-agent.socket
+flatpak --system remote-add --if-not-exists flathub-beta https://dl.flathub.org/beta-repo/flathub-beta.flatpakrepo
+echo "Restart to load the new services. First-start downloads require an internet connection."

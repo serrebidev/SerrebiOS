@@ -203,6 +203,11 @@ def main():
               file=sys.stderr)
         return 0
     config = home / ".config" / "speech-dispatcher"
+    # Existing accounts can have hand-written settings from before speech sync.
+    for path in (config / "speechd.conf", config / "modules" / "reloq.conf"):
+        if path.exists() and not path.read_text(encoding="utf-8").startswith(HEADER):
+            print(f"Keeping existing speech settings in {path}", file=sys.stderr)
+            return 0
     try:
         speechd_template = Path("/etc/speech-dispatcher/speechd.conf").read_text(encoding="utf-8")
     except OSError:
@@ -217,7 +222,7 @@ def main():
     changed = write_if_changed(config / "speechd.conf",
                                HEADER + render(speechd_template, values["speechd"]))
     changed |= write_if_changed(config / "modules" / "reloq.conf",
-                                render(reloq_template, values["reloq"]))
+                                HEADER + render(reloq_template, values["reloq"]))
     if changed:
         print("serrebios-linda-speech-sync: speech defaults now match Linda "
               "(rate %(DefaultRate)s, pitch %(DefaultPitch)s, volume "

@@ -127,6 +127,21 @@ sudo systemctl restart systemd-resolved
 
 To use your own NextDNS profile, turn it off, then follow the systemd-resolved steps on the Setup page at [my.nextdns.io](https://my.nextdns.io/).
 
+## Upgrade an existing installation
+
+On an installed SerrebiOS 45 system, close the bundled apps and open MATE Terminal. If your installation predates the SerrebiOS repository, [set up the signed repository first](https://github.com/serrebidev/SerrebiOS-Repo-DNF#set-up-an-existing-fedora-45-desktop).
+
+```sh
+sudo dnf5 --refresh upgrade --repo=serrebios
+sudo dnf5 install serrebios-desktop
+```
+
+This updates the desktop without reinstalling Fedora. Continue using **Software Updates** for routine updates. Linda, Fauxdacious, OpenEVV and source-built apps use their own update services.
+
+To also get the [bundled apps added to the image](../overlay/usr/local/share/serrebios/image-apps), run `serrebios-install-image-apps`. Review the package list before confirming. This can bring back apps you removed. It enables first-start downloads for Bitwarden, Discord, Edge, Signal, Teams and Zoom. Restart when finished.
+
+For an existing account without Tor Browser, run `serrebios-torbrowser-setup "$HOME"` as your own user to download and verify the browser with the accessible profile. Skip this if you already have a Tor Browser profile. Follow the [Minecraft setup](minecraft.md) separately. Neither the game nor a Minecraft account is included.
+
 ## App Store and Software Updates
 
 Open **App Store** from the MATE menu. Use Ctrl+Page Up and Ctrl+Page Down to move between tabs, or use these shortcuts.
