@@ -2,6 +2,17 @@
 
 Newest release first. The [user guide](docs/user-guide.md) explains each feature.
 
+## 45.20261220
+
+- [Upgrade an existing installation](docs/user-guide.md#upgrade-an-existing-installation) through the signed DNF repository. The desktop update fixes a conflict with Fedora's Orca package. Run `serrebios-install-image-apps` separately if you want the full app selection, including apps you previously removed.
+- Find Claude Code, OpenAI Codex, Muse Code and muse.ai in app search. The launchers download each tool on first use. Sign in with your own account when you choose to run it.
+- The image adds WhatSnap, Paperback, AGNow, Blender, GNOME Calculator, Google Chrome, Tor Browser, Steam and Lutris. Godot is included. Installed systems download Discord, Edge, Signal and Portal for Teams alongside Bitwarden and Zoom.
+- [United Minecraft](docs/minecraft.md), a Minecraft Launcher shortcut and [Hearthstone setup helpers](docs/hearthstone.md) are included. The games and Battle.net require separate downloads.
+- App Store supports Snap, Flathub Beta and Mozilla channels. Remove Applications lists installed software by source. Ubuntu and Arch programs can run alongside Debian programs.
+- Linda handles session speech. Orca handles sign-in. Speech Dispatcher can follow Linda’s ReLoq C settings. The desktop adds FastSMRW keyboard mappings and WireGuard tools.
+- The image keeps translations for European languages, including Russian, and the twelve most spoken languages worldwide. It omits selected developer manuals, Talking Clock, Talking Maps and the previously bundled Sona games.
+- The Sona programs by chasecichorz (Sona Media Center, Sona MUD, Postroom and the sona-tools helpers) are now packages in the signed DNF repository and update with the system, instead of rebuilding from source on each computer. No Sona games are included.
+
 ## 45.20261219.2
 
 - App Store lists the apps of masonasons, trypsynth, orinks, getlinda and AGNow next to the Serrebi apps. Press Alt+B, choose **Serrebi apps**, then press Alt+L.

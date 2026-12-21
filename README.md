@@ -16,7 +16,7 @@ More serrebi projects: [projects.serrebiradio.com](https://projects.serrebiradio
 - The installer runs in Firefox, so your screen reader works there as on any web page.
 - The Windows key opens app search, with your folders and the power options.
 - [Windows shortcuts](docs/user-guide.md#windows-shortcuts) work, such as Windows+E, Windows+R, Windows+L and Windows+1 to Windows+0.
-- Keys restart speech, switch the sound output and say the time. Low battery, Bluetooth codes, volume and brightness are spoken.
+- Keys restart speech and switch the sound output. Low battery, Bluetooth codes, volume and brightness are spoken.
 - [Braille displays](docs/user-guide.md#braille) work when you plug them in, on the desktop, at the login screen and in the console.
 - The Serrebi [Add-on Store](docs/user-guide.md#add-ons-for-linda) for Linda.
 - [Dictation](docs/user-guide.md#dictation) types what you say and works offline.
@@ -26,10 +26,12 @@ More serrebi projects: [projects.serrebiradio.com](https://projects.serrebiradio
 - [Cloud storage](docs/user-guide.md#cloud-storage) for SeaDrive, Dropbox, OneDrive and Rclone Manager from the context menu in Caja.
 - iCloud in the browser, and its mail, calendars and contacts in Evolution.
 - [NextDNS](docs/user-guide.md#nextdns) blocks ads, trackers and malicious sites in every program.
-- Firefox, Brave, Evolution and Telegram are included. An installed system adds Zoom and Bitwarden by itself.
+- Firefox, Brave, Chrome, Tor Browser, Evolution and Telegram are included. First-start downloads include Zoom, Bitwarden, Discord, Edge, Signal and Portal for Teams.
+- [Developer tools](docs/user-guide.md#developer-tools) include launchers for Claude Code, OpenAI Codex, Muse Code and muse.ai. Each downloads on first use.
+- Blender, Godot, WhatSnap, Paperback and AGNow are included.
 - Windows programs run through Wine, and Audiogame Manager installs Windows audio games.
 - [Linux Game Manager and Audiogame Manager](docs/user-guide.md#audio-games) install audio games, and a client for MUDs is included.
-- [Minecraft](docs/minecraft.md) runs accessibly with the United Minecraft mod: narration, a scanner and navigation aids, staged by a package that provides everything except the game itself.
+- The [Minecraft](docs/minecraft.md) launcher shortcut, United Minecraft mod and [Hearthstone helpers](docs/hearthstone.md) are included. Download the games separately.
 - Accessible apps for media and more: BlindRSS, BlindRadio, Accessible IPTV Client, blindDL, SerrebiTorrent, BlindPilot, BlindFB, FastGH, FastPlay, FastSMRW, TeamTalk, Fauxdacious and Sona Media Center.
 - Fenrir reads the text console.
 - Support for the [Sound Blaster AE-9](docs/user-guide.md#sound-blaster-ae-9) and for Broadcom Wi-Fi in older Intel Macs.
@@ -40,6 +42,8 @@ More serrebi projects: [projects.serrebiradio.com](https://projects.serrebiradio
 This README is a summary. The [user guide](docs/user-guide.md) explains every feature, key and setting under its own heading. The [Hearthstone guide](docs/hearthstone.md) walks through installing Battle.net and Hearthstone, and applying the Hearthstone Access patch. The [changelog](CHANGELOG.md) lists what is new in each release.
 
 ## Download and install
+
+Already running SerrebiOS 45? [Upgrade through DNF](docs/user-guide.md#upgrade-an-existing-installation) without reinstalling Fedora. The full app selection is optional.
 
 You need an x86-64 computer and a USB drive of at least 16 GB. Writing the image erases that drive.
 

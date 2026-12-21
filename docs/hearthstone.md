@@ -14,7 +14,7 @@ Do not use `~/.wine` for games. That prefix belongs to Linda, the screen reader.
 
 ## What to install
 
-Install the three packages from MATE Terminal:
+The image includes all three helpers. On an older installation, run this command in MATE Terminal if they are missing.
 
 ```sh
 sudo dnf install serrebi-hearthstone-deps serrebi-hearthstone-stage serrebi-hearthstone-access

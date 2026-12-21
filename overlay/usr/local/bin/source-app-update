@@ -7,8 +7,6 @@ case "$app" in
 	fenrir) url=https://git.stormux.org/storm/fenrir.git ;;
 	fastroute) url=https://github.com/masonasons/FastRouteLinux.git ;;
 	whisper) url=https://github.com/ggml-org/whisper.cpp.git ref='refs/tags/v*' ;;
-	sona-tools) url=https://github.com/chasecichorz/Sona.git ;;
-	postroom | talking-maps | sona-media-center | sona-mud) url=https://github.com/chasecichorz/$app.git ;;
 	sona-bt-pair) url=https://github.com/carol-weeks/sona-bt-pair.git ;;
 	*) exit 2 ;;
 esac
@@ -31,7 +29,6 @@ mkdir src new
 cd src
 git init -q
 git remote add origin "$2"
-if [[ $1 == sona-tools ]]; then git sparse-checkout set sona-tools; fi
 git fetch -q --depth 1 --filter=blob:none origin "$3"
 git checkout -q FETCH_HEAD
 test "$(git rev-parse FETCH_HEAD)" = "$3"
@@ -42,16 +39,6 @@ command_file() {
 	mkdir -p "$new/bin"
 	printf '#!/bin/sh\n%s "$@"\n' "$2" >"$new/bin/$1"
 	chmod 755 "$new/bin/$1"
-}
-# These programs ask for GTK 3 only. With GTK 4 installed too, Python would then load the newer GDK.
-gtk3() {
-	sed -i -E 's/^( *)gi\.require_version\("Gtk", "3\.0"\)$/&\n\1gi.require_version("Gdk", "3.0")/' "$@"
-}
-# menu NAME COMMENT CATEGORIES: a menu entry for apps that bring none.
-menu() {
-	mkdir -p "$new/share/applications"
-	printf '[Desktop Entry]\nType=Application\nName=%s\nComment=%s\nExec=%s\nTerminal=false\nCategories=%s\n' \
-		"$1" "$2" "$app" "$3" >"$new/share/applications/$app.desktop"
 }
 app=$1
 case $app in
@@ -79,56 +66,6 @@ whisper)
 	cp -a build/bin/whisper-cli build/bin/*.so* "$new/lib/"
 	install -m644 LICENSE "$new/"
 	command_file whisper-cli 'exec /opt/whisper/lib/whisper-cli'
-	;;
-sona-tools)
-	cd sona-tools
-	mkdir -p "$new/lib"
-	# Sona is built on NixOS, which keeps shared files elsewhere.
-	# The Talking Clock (sona-clock) is deliberately not installed.
-	sed 's#/run/current-system/sw/share#/usr/share#' sona-sound >"$new/lib/sona-sound"
-	git -C .. show HEAD:dictate-worker.py >"$new/lib/dictate-worker.py"
-	git -C .. show HEAD:LICENSE >"$new/LICENSE"
-	python3 -m py_compile "$new"/lib/*
-	rm -r "$new/lib/__pycache__"
-	command_file sona-sound 'exec /usr/bin/python3 /opt/sona-tools/lib/sona-sound'
-	;;
-postroom)
-	sh packaging/stage.sh "$HOME/stage" /opt/postroom
-	cp -r "$HOME/stage/opt/postroom/." "$new/"
-	;;
-talking-maps)
-	install -Dm755 -t "$new/bin" talking-maps
-	install -Dm644 -t "$new/share/applications" talking-maps.desktop
-	install -m644 LICENSE README.md "$new/"
-	;;
-sona-media-center)
-	gtk3 sona-media-center
-	install -Dm755 -t "$new/lib" sona-media-center sona-media-center-pandora-event
-	install -Dm644 -t "$new/share/applications" sona-media-center.desktop
-	install -m644 LICENSE README.md "$new/"
-	# Spotify goes through go-librespot, which Fedora does not package.
-	base=https://github.com/devgianlu/go-librespot/releases/latest/download
-	curl -fsSL "$base/go-librespot_linux_x86_64.tar.gz" | tar -xzf - -C "$new/lib" go-librespot
-	command_file sona-media-center 'PATH=$PATH:/opt/sona-media-center/lib exec /opt/sona-media-center/lib/sona-media-center'
-	;;
-sona-mud)
-	gtk3 sona-mud
-	mkdir -p "$new/lib" "$new/include"
-	release=$(curl -fsSL https://api.github.com/repos/ValveSoftware/steam-audio/releases/latest | jq -r .tag_name)
-	if [[ $(cat /opt/sona-mud/lib/steam-audio-version 2>/dev/null) == "$release" ]]; then
-		cp /opt/sona-mud/lib/libphonon.so "$new/lib/"
-		cp -r /opt/sona-mud/include/. "$new/include/"
-	else
-		curl -fsSL -o "$HOME/steam.zip" "https://github.com/ValveSoftware/steam-audio/releases/download/$release/steamaudio_${release#v}.zip"
-		unzip -q -j "$HOME/steam.zip" '*/lib/linux-x64/libphonon.so' -d "$new/lib"
-		unzip -q -j "$HOME/steam.zip" '*/include/*.h' -d "$new/include"
-	fi
-	echo "$release" >"$new/lib/steam-audio-version"
-	cc -O2 -shared -fPIC -I"$new/include" -o "$new/lib/libsonamudaudio.so" audio_engine.c -L"$new/lib" \
-		-Wl,-rpath,/opt/sona-mud/lib -lphonon -lsndfile -lpulse-simple -lpulse -lpthread -lm
-	cp -r sonamud sona-mud LICENSE README.md "$new/"
-	install -Dm644 -t "$new/share/applications" sona-mud.desktop
-	command_file sona-mud 'exec /usr/bin/python3 /opt/sona-mud/sona-mud'
 	;;
 sona-bt-pair)
 	install -Dm755 sona-bt-pair.py "$new/bin/sona-bt-pair"

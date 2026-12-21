@@ -69,7 +69,6 @@ Only Linda speaks in your session. Orca speaks only at the login screen, before 
 - Speech from programs that do not choose their own voice or speed, including programs in the Debian, Ubuntu and Arch containers, uses Linda's speech settings. Change Linda's speech settings and this speech changes to match.
 - **Ctrl+Alt+N** starts Linda, or restarts it if it stopped talking.
 - **Ctrl+Alt+S** moves speech and other sound to the next sound output and says its name.
-- **Ctrl+Alt+K** says the time.
 - If the desktop's accessibility service stops, it is started again together with your screen reader.
 - The battery level is spoken at 10 and at 3 percent while the PC is not charging.
 - Bluetooth pairing codes open in a window that your screen reader reads.
@@ -136,11 +135,24 @@ sudo dnf5 --refresh upgrade --repo=serrebios
 sudo dnf5 install serrebios-desktop
 ```
 
-This updates the desktop without reinstalling Fedora. Continue using **Software Updates** for routine updates. Linda, Fauxdacious, OpenEVV and source-built apps use their own update services.
+This updates the desktop without reinstalling Fedora. Restart to load the new services. Continue using **Software Updates** for routine updates. Linda, Fauxdacious, OpenEVV and source-built apps use their own update services. Existing personal Speech Dispatcher configuration files take precedence over automatic speech sync.
 
 To also get the [bundled apps added to the image](../overlay/usr/local/share/serrebios/image-apps), run `serrebios-install-image-apps`. Review the package list before confirming. This can bring back apps you removed. It enables first-start downloads for Bitwarden, Discord, Edge, Signal, Teams and Zoom. Restart when finished.
 
 For an existing account without Tor Browser, run `serrebios-torbrowser-setup "$HOME"` as your own user to download and verify the browser with the accessible profile. Skip this if you already have a Tor Browser profile. Follow the [Minecraft setup](minecraft.md) separately. Neither the game nor a Minecraft account is included.
+
+If Orca and Linda both speak after upgrading, turn off Orca in your session's **Startup Applications**. This leaves the login screen reader enabled. New accounts already have this setting.
+
+## Developer tools
+
+Press the Windows key and type the app name, or use MATE Terminal. The first time you run a command, its launcher downloads the tool for your account. Wait for the terminal prompt and sign in with your own account when asked. No sign-in runs at desktop startup.
+
+- **Claude Code** uses `claude`.
+- **OpenAI Codex** uses `codex`.
+- **Muse Code** from Meta uses `muse`.
+- **muse.ai** uses `muse-cli` or `musecli`. It is a separate service from Muse Code.
+
+GitHub CLI (`gh`), ripgrep (`rg`) and `socat` are installed. Other first-use commands include `claudio`, `rtk`, `freebuff`, `firecrawl-mcp`, `brave-mcp` and `brave-devtools`. Configure API keys in your own account. Run `tty-clock` to install it in the Arch container on first use.
 
 ## App Store and Software Updates
 
@@ -299,7 +311,7 @@ If you choose a custom folder, open it in Caja and press Ctrl+D to bookmark it.
 
 ## Programs from Sona
 
-These come from [Sona Linux](https://sona-linux.sourceforge.io/). SerrebiOS checks for new versions daily. Open them from app search.
+These come from [Sona Linux](https://sona-linux.sourceforge.io/), by chasecichorz on GitHub. They are packages in the SerrebiOS DNF repository, so **Software Updates** keeps them current like the other apps. Open them from app search. No Sona games are included. Linux Game Manager and Audiogame Manager install games on request.
 
 - **Sona Media Center** plays radio, podcasts, music, audiobooks and CDs.
 - **Postroom** is a mail program. Evolution still opens mail links.
@@ -334,7 +346,7 @@ To install Battle.net and Hearthstone:
 
 If the sign-in window comes up blank, add `WINE_SIMULATE_WRITECOPY=1` in front of the command you run it with.
 
-Hearthstone Access is a community mod, version 37.2 for Hearthstone 37.2, that patches Hearthstone to speak. It has no licence and contains Blizzard's own code, so SerrebiOS does not include it. The `serrebi-hearthstone-access` package in SerrebiOS's own repository downloads the current patch from [hearthstoneaccess.com](https://hearthstoneaccess.com/) when you install it and stages it. After Hearthstone is installed, in `drive_c/Program Files (x86)/Hearthstone` in the games prefix, running the helper copies the patch in. Run it again after every Hearthstone update. The mod was made for Windows and speaks through Windows screen readers or SAPI under Wine. The games prefix does have SAPI voices, from Audiogame Manager, but whether the mod's speech works there is untested until the game is installed: it may run without speech. It is included so everything is ready, not as a promise that it talks.
+The included `serrebi-hearthstone-access` helper downloads the community accessibility patch when you run it. Use `serrebi-hearthstone-access apply` after installing Hearthstone and after game updates. The patch itself is a separate download. Speech in the game under Wine has not been verified.
 
 For the full walkthrough, from installing the three packages to applying the patch and fixing a broken Battle.net, see [Hearthstone](hearthstone.md).
 

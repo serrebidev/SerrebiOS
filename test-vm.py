@@ -982,10 +982,17 @@ told = run(f"systemctl is-active serrebios-install-speech.service; echo {failure
 check("A failed installation is spoken", "The installation failed. No space left" in told.split("\n--")[0] and "Traceback" not in told, told)
 
 # Programs from Sona and from their own authors.
-SONA = ("whisper sona-tools postroom sona-media-center sona-mud sona-bt-pair")
+SONA = ("whisper sona-bt-pair")
 there = run(f"for app in {SONA}; do test -s /opt/$app/.revision && systemctl is-enabled -q source-app-update@$app.timer && "
             "! find /opt/$app -type f \\( -name '*.so*' -o -perm -111 \\) -exec ldd {} + 2>/dev/null | grep 'not found' && echo ready $app; done", 120)
 check("The added programs are installed, complete and updated daily", there.count("ready ") == len(SONA.split()), there)
+sona = run("rpm -q chase-sona-tools chase-sona-media-center chase-sona-mud chase-postroom >/dev/null && "
+           "test -x /usr/local/bin/sona-media-center && test -x /usr/local/bin/sona-mud && test -x /usr/bin/postroom && "
+           "test -s /opt/sona-tools/lib/dictate-worker.py && "
+           "for t in sona-tools postroom sona-media-center sona-mud; do systemctl is-enabled -q source-app-update@$t.timer && echo timer-on-$t; done; echo sona-ok")
+check("The Sona programs are DNF packages, with no source update timers", "sona-ok" in sona and "timer-on-" not in sona, sona)
+nogames = run("test ! -e /usr/local/bin/serrebios-game && test ! -d /opt/space-battles && echo no-sona-games")
+check("No Sona games are included", "no-sona-games" in nogames, nogames)
 menu = run("cd /usr/local/share/applications; for f in *.desktop; do command -v $(sed -n 's/^Exec=//p' $f | head -1 | cut -d' ' -f1) >/dev/null "
            "|| echo missing $f; done; " + f"{U} gio mime x-scheme-handler/mailto | head -1")
 check("Every menu entry starts an installed program, and Evolution stays the mail program", "missing" not in menu

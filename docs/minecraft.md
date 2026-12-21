@@ -33,7 +33,7 @@ The game itself is not included. Minecraft is your own purchase, and SerrebiOS d
 
 ## Start the game
 
-Install Minecraft Java yourself, with the official launcher or another launcher that uses `~/.minecraft`. In the launcher, choose the staged Fabric profile for Minecraft 26.4.1 and start the game.
+Open **Minecraft Launcher** from app search or run `minecraft-launcher`. First use downloads the official launcher and starts it with screen reader support enabled. Sign in with your own account. Choose the staged Fabric profile for Minecraft 26.4.1 and start the game. Another launcher that uses `~/.minecraft` can also use this setup.
 
 The first time the mod runs, it turns Minecraft's narrator on for you. Press **F6** for the mod's Settings.
 
