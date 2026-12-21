@@ -4,6 +4,7 @@ Newest release first. The [user guide](docs/user-guide.md) explains each feature
 
 ## 45.20261220
 
+- **Windows+B** moves to the notification area again. It now puts the keyboard focus on the panel first, so the arrow keys work in the notification area and Linda reads each icon.
 - [Upgrade an existing installation](docs/user-guide.md#upgrade-an-existing-installation) through the signed DNF repository. The desktop update fixes a conflict with Fedora's Orca package. Run `serrebios-install-image-apps` separately if you want the full app selection, including apps you previously removed.
 - Find Claude Code, OpenAI Codex, Muse Code and muse.ai in app search. The launchers download each tool on first use. Sign in with your own account when you choose to run it.
 - The image adds WhatSnap, Paperback, AGNow, GNOME Calculator, Google Chrome and Tor Browser. Installed systems download Discord, Edge, Signal and Portal for Teams alongside Bitwarden and Zoom.
