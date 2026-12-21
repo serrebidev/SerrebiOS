@@ -83,11 +83,13 @@ def main():
         return
     write(greeter, LINDA, read(user, LINDA))
     print(run_as(greeter, "/usr/local/bin/serrebios-linda-speech-sync").stderr, end="", file=sys.stderr)
-    for key, value in orca_values(read(greeter, ".config/speech-dispatcher/speechd.conf")).items():
-        run_as(greeter, "dbus-run-session", "dconf", "write", ORCA + key, value).check_returncode()
     routes = audible(read(user, ROUTES))
     if routes:
         write(greeter, ROUTES, routes)
+    values = orca_values(read(greeter, ".config/speech-dispatcher/speechd.conf"))
+    # Helpers the session bus starts can outlive it. Holding our pipe, they would delay the login screen.
+    run_as(greeter, "sh", "-c", 'GIO_USE_VFS=local dbus-run-session dconf load "$1" >/dev/null 2>&1', "sh", ORCA,
+           text="[/]\n" + "".join(f"{k}={v}\n" for k, v in values.items())).check_returncode()
 
 
 if __name__ == "__main__":

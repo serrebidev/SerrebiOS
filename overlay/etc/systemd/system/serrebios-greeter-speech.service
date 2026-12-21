@@ -7,7 +7,8 @@ RequiresMountsFor=/home /var/lib/lightdm
 [Service]
 Type=oneshot
 ExecStart=/usr/local/bin/serrebios-greeter-speech
-TimeoutStartSec=30
+# The login screen waits for this, so never for long.
+TimeoutStartSec=10
 
 [Install]
 WantedBy=graphical.target
