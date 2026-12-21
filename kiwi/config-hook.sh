@@ -105,9 +105,8 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	for module in snd-hda-codec-creative-ae9 wl; do
 		[ -n "$(find "/usr/lib/modules/$kv" -name "$module.ko*")" ] || { echo "$module not built for $kv" >&2; exit 1; }
 	done
-	# The headers were only for the build above. A later kernel brings its own
-	# through the akmod packages when akmods.service builds for it.
-	dnf -y remove kernel-devel >/dev/null 2>&1 || true
+	# Removing kernel-devel also removes akmods and both driver packages on Fedora 45.
+	rpm -q akmods akmod-wl akmod-creative-ae9
 
 	# Leave out what nobody misses, for a smaller download: this build's rescue system (the installer
 	# makes its own), Qualcomm firmware other than for modems in PCs, static Qt Multimedia libraries,

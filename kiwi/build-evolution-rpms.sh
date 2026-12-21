@@ -56,7 +56,7 @@ SPEC
 		curl -fsSL --retry 3 "$fedora/$asset" -o "$top/SOURCES/$asset"
 	done
 	dnf -qy builddep "$spec"
-	SOURCE_DATE_EPOCH=$commit_time rpmbuild -ba --define "_topdir $top" "$spec"
+	SOURCE_DATE_EPOCH=$commit_time rpmbuild -bb --define 'debug_package %{nil}' --define "_topdir $top" "$spec"
 	find "$top/RPMS" -name '*.rpm' ! -name '*debuginfo*' ! -name '*debugsource*' -exec cp -t /rpms -- {} +
 	createrepo_c --update /rpms
 	# The next package must link to this snapshot. Install development headers only in this builder.

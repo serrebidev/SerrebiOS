@@ -2,6 +2,11 @@
 
 Newest release first. The [user guide](docs/user-guide.md) explains each feature.
 
+## 45.20261221
+
+- Rebuilds reuse KIWI package downloads and verified Evolution RPMs. Successful builds discard the temporary image tree and Linda export.
+- Keep the kernel headers required by akmods so the Broadcom Wi-Fi and Sound Blaster AE-9 drivers can rebuild after kernel updates.
+
 ## 45.20261220
 
 - **Windows+B** moves to the notification area again. It now puts the keyboard focus on the panel first, so the arrow keys work in the notification area and Linda reads each icon.

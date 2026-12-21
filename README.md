@@ -76,6 +76,8 @@ Dictation stays on your computer. The programs and cloud services you use have t
 
 Run `sudo sh build.sh` from this directory on a Linux host with Docker and Git. The build uses a privileged container. Set `WORK` to a dedicated build directory if needed. The default is `/root/serrebios`. A rebuild replaces the contents of `out`, `out-build` and the temporary KIWI checkout. Save earlier images elsewhere first.
 
+Successful builds remove the temporary image tree and Linda export. Rebuilds reuse KIWI downloads and one verified Evolution RPM set under `$WORK/cache`. Delete this directory between builds to force fresh downloads and recompilation. The separate Docker volume `linda-nix` holds Linda's build inputs.
+
 The [DNF packaging repository](https://github.com/serrebidev/SerrebiOS-Repo-DNF) supplies the seven bundled Serrebi apps and the desktop integration package. Publish any changes to its desktop-files list and their contents before building a release. The RPM installation replaces those overlay files.
 
 The ISO and checksum appear in `$WORK/out`. The build fetches current packages and application releases. It does not reproduce historical images byte for byte.
