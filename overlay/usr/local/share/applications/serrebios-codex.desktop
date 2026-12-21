@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=OpenAI Codex
+Comment=Open OpenAI Codex in a terminal. First use needs an internet connection.
+Exec=/usr/local/bin/codex
+Terminal=true
+Categories=Development;

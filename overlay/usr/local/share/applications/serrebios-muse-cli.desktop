@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=muse.ai
+Comment=Open muse.ai in a terminal. First use needs an internet connection.
+Exec=/usr/local/bin/muse-cli
+Terminal=true
+Categories=Development;

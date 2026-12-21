@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Muse Code
+Comment=Open Muse Code in a terminal. First use needs an internet connection.
+Exec=/usr/local/bin/muse
+Terminal=true
+Categories=Development;

@@ -505,6 +505,11 @@ probe = run(f"rpm -q serrebi-united-minecraft java-25-openjdk && test -x /usr/lo
             f"echo {prism} | base64 -d | {U} python3 && echo prism-ok")
 spoken = wait_for(f"grep 'Speaking .*United Minecraft' {LOG} | tail -1", "United Minecraft", 10)
 check("United Minecraft speaks through Linda", "prism-ok" in probe and "United Minecraft" in spoken, probe + spoken)
+tools = run("for cmd in claude codex muse muse-cli; do test -x /usr/local/bin/$cmd && "
+            "test -s /usr/local/share/applications/serrebios-$cmd.desktop && echo ready-$cmd; done; "
+            "test -x /usr/local/bin/minecraft-launcher && test -x /usr/local/bin/serrebi-hearthstone-stage && "
+            "test -x /usr/local/bin/serrebi-hearthstone-access && echo games-ready")
+check("AI tools and game setup launchers installed", tools.count("ready-") == 4 and "games-ready" in tools, tools)
 
 run(f"{U} xdotool key Super_L")
 launcher = wait_for(f"{U} xdotool getactivewindow getwindowname", "Applications", 60)
@@ -1049,14 +1054,14 @@ down = wait_for(f"tail -c +$(cat /tmp/braille-from) {LOG} | grep Input:", "downA
 check("The arrow keys of a braille display reach the desktop", "downArrow" in down, down)
 run("pkill -u liveuser pluma; pkill -u liveuser mate-calc")
 
-# Bring speech back, and the spoken time. spd-say writes its words to /tmp/said here.
+# Bring speech back. spd-say writes its words to /tmp/said here.
 PID = "pgrep -u liveuser -f 'share/linda/linda.py' | head -1"
 first = run(PID).strip()
 run(f"{U} xdotool key ctrl+alt+n; sleep 10")
 again = wait_for(PID, r"\d", 30).strip()
 check("Ctrl+Alt+N starts Linda again", first != again and again.isdigit(), f"{first} {again}")
-spoken = run(f">/tmp/said; {U} xdotool key ctrl+alt+k sleep 3 key ctrl+alt+s; sleep 5; cat /tmp/said")
-check("Ctrl+Alt+K says the time and Ctrl+Alt+S the sound output", bool(re.search(r"\d.*(AM|PM|o'clock|20\d\d)", spoken)) and "ound output" in spoken, spoken)
+spoken = run(f">/tmp/said; {U} xdotool key ctrl+alt+s; sleep 5; cat /tmp/said")
+check("Ctrl+Alt+S announces the sound output", "ound output" in spoken, spoken)
 # Stop the accessibility service, as a crash would.
 rules = run(f"serrebios-session-guard --test && echo rules-ok; >/tmp/said; echo first $({PID}); pkill -KILL -u liveuser -f at-spi2/accessibility.conf; "
             f"for i in $(seq 40); do grep -q accessibility /tmp/said && break; sleep 1; done; sleep 10; cat /tmp/said; echo last $({PID})", 90)

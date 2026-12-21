@@ -1,0 +1,63 @@
+#!/bin/bash
+# Installed as command links. First use runs in the caller's account, never during login.
+set -euo pipefail
+tool=${0##*/}
+if (( EUID == 0 )); then
+    echo "Run $tool as your own user." >&2
+    exit 1
+fi
+base=${XDG_DATA_HOME:-$HOME/.local/share}/serrebios/tools
+case "$tool" in
+    claude) package=@anthropic-ai/claude-code@2.1.353 ;;
+    codex) package=@openai/codex@0.179.0 ;;
+    brave-devtools|brave-devtools-mcp|brave-mcp) package=brave-mcp@1.15.0 ;;
+    firecrawl-mcp) package=firecrawl-mcp@3.46.0 ;;
+    freebuff) package=freebuff@0.2.39 ;;
+    muse-cli|musecli) exec uvx --from muse-cli==0.3.34 muse-cli "$@" ;;
+    tty-clock)
+        archlinux test -x /usr/bin/tty-clock || arch-install tty-clock
+        exec archlinux /usr/bin/tty-clock "$@" ;;
+    muse)
+        url=https://api.meta.ai/muse-launcher.sh
+        digest=ffb95b823e2a71f49ce98f9ddcb7cd7c731b77615aae9f5f253819c69453079f ;;
+    minecraft-launcher)
+        url=https://launcher.mojang.com/download/Minecraft.tar.gz
+        digest=695269281547bbbcf47fe74633027a0e4ddc13a61060c686a7217e85d314e45e
+        set -- --force-renderer-accessibility "$@" ;;
+    claudio)
+        url=https://github.com/ctoth/claudio/releases/download/v1.14.0/claudio-linux-amd64
+        digest=7f9a92975f5f9183350acfb57e495260fbb76bab22f326c44f67f81045616132 ;;
+    rtk)
+        url=https://github.com/rtk-ai/rtk/releases/download/v1.4.0/rtk-x86_64-unknown-linux-musl.tar.gz
+        digest=de84bd34266d0bcf78b7a33c94e603611ad29df3eacf8cc24cec411466d141c9 ;;
+    *) echo "Use the installed command link." >&2; exit 2 ;;
+esac
+if [[ -n ${package:-} ]]; then
+    prefix=$base/${package//\//-}
+    if [[ ! -x $prefix/bin/$tool ]]; then
+        mkdir -p "$prefix"
+        (cd "$prefix" && npm install --global --prefix "$prefix" --no-fund --no-audit "$package" >&2)
+    fi
+    exec "$prefix/bin/$tool" "$@"
+fi
+dir=$base/$tool-$digest
+if [[ ! -x $dir/$tool ]]; then
+    mkdir -p "$dir"
+    work=$(mktemp -d "$dir/.download.XXXXXXXX")
+    trap 'rm -rf -- "$work"' EXIT
+    curl --proto '=https' --proto-redir '=https' -fsSL --retry 2 "$url" -o "$work/download"
+    echo "$digest  $work/download" | sha256sum -c --status || {
+        echo "Unexpected $tool download. Check for a SerrebiOS update." >&2
+        exit 1
+    }
+    case "$tool" in
+        minecraft-launcher) tar -xOzf "$work/download" minecraft-launcher/minecraft-launcher >"$work/bin" ;;
+        rtk) tar -xOzf "$work/download" rtk >"$work/bin" ;;
+        *) mv "$work/download" "$work/bin" ;;
+    esac
+    chmod 755 "$work/bin"
+    mv -fT "$work/bin" "$dir/$tool"
+    rm -rf -- "$work"
+    trap - EXIT
+fi
+exec "$dir/$tool" "$@"
