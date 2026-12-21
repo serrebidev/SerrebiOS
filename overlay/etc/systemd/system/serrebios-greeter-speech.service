@@ -1,0 +1,13 @@
+[Unit]
+Description=Give the login screen the desktop's speech settings and volume
+Before=display-manager.service
+After=local-fs.target
+RequiresMountsFor=/home /var/lib/lightdm
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/serrebios-greeter-speech
+TimeoutStartSec=30
+
+[Install]
+WantedBy=graphical.target

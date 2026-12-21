@@ -1,0 +1,94 @@
+#!/usr/bin/python3 -I
+"""Make Orca on the login screen sound like the desktop.
+
+The login screen runs as the user lightdm, with its own speech and sound settings. This copies
+the ReLoq C settings of whoever changed Linda's settings last, sets Orca's speed and pitch to
+match, and copies the output volume. The volume never goes below the 70 percent new outputs
+start with and is never muted, so the login screen cannot fall silent.
+
+serrebios-greeter-speech.service runs it as root before the login screen starts and after a
+user's last session ends. Each file is read as the user it belongs to and written as lightdm.
+"""
+import json
+import pwd
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+LINDA = ".config/linda/nvda.ini"
+ROUTES = ".local/state/wireplumber/default-routes"
+LOWEST = 0.343  # 70 percent, as in 51-serrebios-volume.conf
+ORCA = "/org/gnome/orca/default/voice-sets/primary/default/"
+
+
+def run_as(user, *command, text=None):
+    return subprocess.run(["runuser", "-u", user.pw_name, "--", "env", "-i", f"HOME={user.pw_dir}",
+                           "PATH=/usr/local/bin:/usr/bin", "LANG=C.UTF-8", *command],
+                          input=text, capture_output=True, text=True, timeout=20)
+
+
+def read(user, name):
+    return run_as(user, "head", "-c", "1000000", f"{user.pw_dir}/{name}").stdout
+
+
+def write(user, name, text):
+    path = f"{user.pw_dir}/{name}"
+    run_as(user, "sh", "-c", 'mkdir -p "$(dirname "$1")" && cat >"$1.new" && mv "$1.new" "$1"', "sh", path,
+           text=text).check_returncode()
+
+
+def audible(routes):
+    """The saved volumes with every output unmuted and at 70 percent or more. Inputs are left out."""
+    lines = ["[default-routes]"]
+    for line in routes.splitlines():
+        key, _, value = line.partition("=")
+        if ":output:" not in key or ":profile:" in key:
+            continue
+        try:
+            route = json.loads(value)
+            route["channelVolumes"] = [min(1.0, max(LOWEST, float(v))) for v in route["channelVolumes"]]
+        except (ValueError, TypeError, KeyError):
+            continue
+        route["mute"] = False
+        lines.append(f"{key}={json.dumps(route)}")
+    return "\n".join(lines) + "\n" if len(lines) > 1 else ""
+
+
+def orca_values(speechd):
+    """Orca's own scale for the speech-dispatcher defaults serrebios-linda-speech-sync wrote."""
+    found = {k: int(v) for k, v in re.findall(r"^(Default\w+)\s+(-?\d+)\s*$", speechd, flags=re.M)}
+    return {
+        "established": "true",
+        "rate": str(round((found.get("DefaultRate", 22) + 100) / 2)),
+        "pitch": str(round((found.get("DefaultPitch", 0) + 100) / 20, 2)),
+        "pitch-range": str(round((found.get("DefaultPitchRange", 0) + 100) / 20, 2)),
+        "volume": "10.0",
+    }
+
+
+def newest_user():
+    users = []
+    for user in pwd.getpwall():
+        if 1000 <= user.pw_uid < 60000:
+            stamp = run_as(user, "stat", "-c", "%Y", f"{user.pw_dir}/{LINDA}").stdout.strip()
+            if stamp:
+                users.append((int(stamp), user.pw_uid, user))
+    return max(users)[2] if users else None
+
+
+def main():
+    user, greeter = newest_user(), pwd.getpwnam("lightdm")
+    if user is None:
+        return
+    write(greeter, LINDA, read(user, LINDA))
+    print(run_as(greeter, "/usr/local/bin/serrebios-linda-speech-sync").stderr, end="", file=sys.stderr)
+    for key, value in orca_values(read(greeter, ".config/speech-dispatcher/speechd.conf")).items():
+        run_as(greeter, "dbus-run-session", "dconf", "write", ORCA + key, value).check_returncode()
+    routes = audible(read(user, ROUTES))
+    if routes:
+        write(greeter, ROUTES, routes)
+
+
+if __name__ == "__main__":
+    main()

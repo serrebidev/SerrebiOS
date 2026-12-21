@@ -14,6 +14,7 @@ enable signal-install.timer
 enable teams-install.timer
 enable driver-install.timer
 enable serrebios-timezone.service
+enable serrebios-greeter-speech.service
 enable keyd.service
 enable source-app-update@.timer sona-bt-pair
 disable source-app-update@fenrir.timer

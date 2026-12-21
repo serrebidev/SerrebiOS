@@ -5,6 +5,7 @@ Newest release first. The [user guide](docs/user-guide.md) explains each feature
 ## Unreleased
 
 - App Store, Browse, Serrebi apps also lists the Sona programs, Postroom, Fenrir, FastRoute, Whisper, Fauxdacious and OpenEVV. Installed systems get this through DNF.
+- Orca on the login screen uses your ReLoq C settings, speed and volume from the desktop. It never drops below 70 percent and is never muted.
 - Installed systems check for updates every hour instead of once a day.
 
 ## 45.20261221
