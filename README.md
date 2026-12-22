@@ -4,7 +4,7 @@ A vibe-coded Linux system for blind people, built on Fedora 45 with the MATE des
 
 [![Join SerrebiProjects on Telegram](https://img.shields.io/badge/Telegram-SerrebiProjects-2CA5E0?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/SerrebiProjects)
 
-**[Download the latest release, SerrebiOS 45.20261219 (ISO, 7.7 GB)](https://archive.org/download/serrebios-45-20261219/SerrebiOS-45.20261219.x86_64.iso)**
+**[Download the latest release, SerrebiOS 45.20261222 (ISO, 7.07 GB)](https://sourceforge.net/projects/serrebios/files/45.20261222/SerrebiOS-45.20261222.x86_64.iso/download)**
 
 **Questions, bugs, or release news?** Join the [SerrebiProjects Telegram group](https://t.me/SerrebiProjects), the fastest place to get help.
 
@@ -52,7 +52,7 @@ Already running SerrebiOS 45? [Upgrade through DNF](docs/user-guide.md#upgrade-a
 
 You need an x86-64 computer and a USB drive of at least 16 GB. Writing the image erases that drive.
 
-1. Download the [live ISO (7.7 GB)](https://archive.org/download/serrebios-45-20261219/SerrebiOS-45.20261219.x86_64.iso) and its [SHA-256 checksum](https://archive.org/download/serrebios-45-20261219/SerrebiOS-45.20261219.x86_64.iso.sha256).
+1. Download the [live ISO (7.07 GB)](https://sourceforge.net/projects/serrebios/files/45.20261222/SerrebiOS-45.20261222.x86_64.iso/download) and its [SHA-256 checksum](https://sourceforge.net/projects/serrebios/files/45.20261222/SerrebiOS-45.20261222.x86_64.iso.sha256/download).
 2. Check the ISO against the checksum.
 3. Write the ISO to the USB drive in raw or DD mode.
 4. Start the computer from the drive. SerrebiOS starts by itself after ten seconds and speaks. It doesn't change your internal disks, so try it first.
@@ -60,11 +60,11 @@ You need an x86-64 computer and a USB drive of at least 16 GB. Writing the image
 
 Planning to keep Windows? Read [Boot and install](docs/user-guide.md#boot-and-install) before you install next to it.
 
-The [Internet Archive page](https://archive.org/details/serrebios-45-20261219) has the release notes and files. The [SourceForge files page](https://sourceforge.net/projects/serrebios/files/) lists mirrors.
+The [SourceForge files page](https://sourceforge.net/projects/serrebios/files/) has the newest releases with their notes. Older ones are on the [Internet Archive](https://archive.org/search?query=serrebios).
 
 **Previous release**
 
-SerrebiOS 45.20261218.1: [live ISO (9.57 GB)](https://archive.org/download/serrebios-45-20261218-1/SerrebiOS-45.20261218.1.x86_64.iso), [SHA-256 checksum](https://archive.org/download/serrebios-45-20261218-1/SerrebiOS-45.20261218.1.x86_64.iso.sha256) and [release page](https://archive.org/details/serrebios-45-20261218-1).
+SerrebiOS 45.20261221: [live ISO (6.97 GB)](https://sourceforge.net/projects/serrebios/files/45.20261221/SerrebiOS-45.20261221.x86_64.iso/download), [SHA-256 checksum](https://sourceforge.net/projects/serrebios/files/45.20261221/SerrebiOS-45.20261221.x86_64.iso.sha256/download) and [release page](https://sourceforge.net/projects/serrebios/files/45.20261221/).
 
 ## Privacy policy
 
