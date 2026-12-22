@@ -705,11 +705,17 @@ check("NextDNS is the DNS, encrypted and with the SerrebiOS profile", '"DOT"' in
 NET = ("nmcli connection up \"$(nmcli -g NAME connection show --active | grep -v lo | head -1)\" >/dev/null; "
        "for i in $(seq 30); do [ %s -L /run/systemd/resolved.conf.d/50-nextdns.conf ] && break; sleep 1; done; ")
 run("nft add table inet t; nft 'add chain inet t o { type filter hook output priority 0; }'; nft add rule inet t o tcp dport 853 drop")
-blocked = run(NET % "" + DNS, 120)
-check("Where NextDNS is out of reach, the network's own DNS answers", blocked.count("STREAM") == 2 and PROFILE not in blocked,
+# The network's own DNS is that of the computer running this test, which can be NextDNS too: ask how the answer came, not who gave it.
+blocked = run(NET % "" + "sleep 1; getent ahostsv4 fedoraproject.org | head -1; resolvectl query --cache=no fedoraproject.org", 120)
+check("Where NextDNS is out of reach, the network's own DNS answers", "STREAM" in blocked and "encrypted transport: no" in blocked,
       blocked + run("resolvectl status --no-pager; ls -l /run/systemd/resolved.conf.d; ausearch -m avc -ts recent | tail -5"))
 back = run("nft delete table inet t; " + NET % "!" + DNS, 120)
 check("NextDNS returns with the next connection", '"DOT"' in back and PROFILE in back and "0.0.0.0" in back, back)
+
+denied = run("ausearch -m avc -ts boot 2>/dev/null | grep denied | grep hostname")
+check("SELinux blocks nothing about the computer's name", "denied" not in denied, denied)
+hardware = run("rpm -q bolt intel-opencl serrebios-vantage fwupd thermald && ls /etc/OpenCL/vendors && vantage --version")
+check("Laptop drivers and settings are in the image", "not installed" not in hardware and "intel" in hardware.split("fwupd")[-1] and "vantage 1" in hardware, hardware)
 
 # DNS Configuration: the listed services, servers of your own, and the way back.
 run(f"{U} xdotool key Super_L")
@@ -817,26 +823,37 @@ run("mkdir -p /tmp/store-test; printf '%s\\n' '#!/bin/sh' "
     f"({U} PATH=/tmp/store-test:/usr/local/bin:/usr/bin setsid serrebios-store "
     ">/tmp/store.log 2>&1 </dev/null &)")
 wait_for(f"{U} xdotool getactivewindow getwindowname", "App Store", 20)
-run(f"{U} xdotool type fruit")
-for key, button in (("Return", "Install selected"), ("alt+c", "Update all")):
-    spoken = run(f"start=$(stat -c%s {LOG}); {U} xdotool key {key} sleep 3 key Down sleep 2 key Tab sleep 2; "
-                 f"tail -c +$((start+1)) {LOG} | grep -i speak | tail -15")
-    check(f"Linda reads packages and {button}", "Fruit editor" in spoken and button in spoken,
-          spoken + run("cat /tmp/store.log"))
-spoken = run(f"start=$(stat -c%s {LOG}); {U} xdotool key alt+y sleep 1 key alt+c sleep 3; "
-             f"tail -c +$((start+1)) {LOG} | grep -i speak | tail -12")
-check("Linda reads Flatpak updates", "Fruit reader" in spoken, spoken + run("cat /tmp/store.log"))
-spoken = run(f"start=$(stat -c%s {LOG}); {U} xdotool key alt+b sleep 1 key alt+y sleep 1 key alt+l sleep 3; "
-             f"tail -c +$((start+1)) {LOG} | grep -i speak | tail -15")
-check("Linda reads the Accessibility category listing", "Speech service" in spoken, spoken + run("cat /tmp/store.log"))
-spoken = run(f"start=$(stat -c%s {LOG}); {U} xdotool key alt+g sleep 1 key Down sleep 1 key alt+l sleep 3 key Down sleep 1 key Down sleep 2; "
-             f"tail -c +$((start+1)) {LOG} | grep -i speak | tail -15")
-check("Serrebi apps are discoverable", "Folder backup" in spoken, spoken + run("cat /tmp/store.log"))
-spoken = run(f"start=$(stat -c%s {LOG}); {U} xdotool key alt+d sleep 4; "
-             f"{U} xdotool type --delay 150 pluma; sleep 1; {U} xdotool key Return sleep 2; "
-             f"tail -c +$((start+1)) {LOG} | grep -i speak")
-check("Linda reads installed apps", "pluma" in spoken.lower() and "Installed apps" in spoken,
+# App Store opens on its tabs. Leave on only the two sources that are replaced above, so nothing else can add results.
+hear("alt+e alt+k alt+a alt+u alt+o alt+f", "Find software")
+run(f"{U} xdotool type --delay 80 fruit")
+spoken = hear("Return", "1 of 4", 30) + hear("Down", "2 of 4") + hear("Down", "3 of 4") + hear("Down", "4 of 4") + hear("Tab", "Install selected")
+check("Linda reads packages and Install selected", "Fruit editor" in spoken and "Install selected" in spoken,
       spoken + run("cat /tmp/store.log"))
+hear("alt+f", "Find software")
+spoken = hear("alt+c", "'Updates', 'tab'")
+check("Linda reads the section that a shortcut opens from the search box", "'Updates', 'tab'" in spoken, spoken)
+time.sleep(3)
+spoken = hear("alt+c", "1 of 4", 30) + hear("Down", "2 of") + hear("Down", "3 of") + hear("Tab", "Update all")
+check("Linda reads packages and Update all", "Fruit editor" in spoken and "Update all" in spoken, spoken + run("cat /tmp/store.log"))
+hear("alt+y", "not checked")
+time.sleep(3)
+spoken = hear("alt+c", "1 of", 30)
+check("Linda reads Flatpak updates", "Fruit reader" in spoken, spoken + run("cat /tmp/store.log"))
+hear("alt+b", "Browse")
+hear("alt+y", "checked")
+spoken = hear("alt+l", "Speech service", 30)
+check("Linda reads the Accessibility category listing", "Speech service" in spoken, spoken + run("cat /tmp/store.log"))
+hear("alt+g Down", "Serrebi apps")
+spoken = hear("alt+l", "Results", 30) + hear("Down", "Fruit|service|backup") + hear("Down", "Fruit|service|backup") + hear("Down", "Fruit|service|backup")
+check("Serrebi apps are discoverable", "Folder backup" in spoken, spoken + run("cat /tmp/store.log"))
+hear("alt+d", "'Installed', 'tab'")
+time.sleep(5)  # The list of installed apps fills itself. Its search field takes no keys until then.
+hear("alt+n", "App name")
+run(f"{U} xdotool type --delay 150 pluma")
+spoken = hear("Return", "Pluma, ", 15)
+check("Linda reads installed apps", "1 installed app" in spoken and "Pluma, " in spoken, spoken + run("cat /tmp/store.log"))
+hear("alt+v", "'Drivers', 'tab'")
+time.sleep(15)  # The list fills itself first. Then the shortcut checks again and goes to the list.
 spoken = hear("alt+v", "1 of [0-9]", 90) + hear("End", "Working") + hear("Tab", "Install and update drivers")
 check("Linda reads the Drivers tab", "driver" in spoken and "Working." in spoken and "Install and update drivers" in spoken,
       spoken + run("cat /tmp/store.log"))

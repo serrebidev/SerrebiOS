@@ -11,6 +11,7 @@ SerrebiOS is an independent distribution made from the work of these projects. B
 - [Serrebi applications](https://git.serrebiradio.com/serrebi), [Fast applications](https://github.com/masonasons), [Fauxdacious](https://github.com/wildstar84/fauxdacious), [Audiogame Manager](https://git.stormux.org/storm/audiogame-manager) and [Linux Game Manager](https://git.stormux.org/storm/linux-game-manager)
 - [Sona Linux](https://github.com/chasecichorz/Sona) and its programs and games. `/usr/local/bin/source-app-update` lists the source address of each one
 - [whisper.cpp](https://github.com/ggml-org/whisper.cpp) for dictation
+- [Vantage](https://github.com/kush4gra/Vantage) for the settings of Lenovo laptops
 - [BRLTTY](https://brltty.app/) and [liblouis](https://liblouis.io/) for braille
 - [LinDeck](https://github.com/aaron-gh/LinDeck) for the list of Windows shortcuts
 - [NextDNS](https://nextdns.io/) for DNS, and [Cloudflare](https://one.one.one.one/), [Google](https://developers.google.com/speed/public-dns), [Quad9](https://quad9.net/), [OpenDNS](https://www.opendns.com/), [AdGuard](https://adguard-dns.io/), [CleanBrowsing](https://cleanbrowsing.org/), [CIRA Canadian Shield](https://www.cira.ca/en/canadian-shield/), [DNS4EU](https://www.joindns4.eu/), [DNS.SB](https://dns.sb/) and others as choices in DNS Configuration. `/usr/local/bin/serrebios-dns` lists them all

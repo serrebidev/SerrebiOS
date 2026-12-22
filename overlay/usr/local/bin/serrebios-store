@@ -22,7 +22,7 @@ CATEGORIES = {
     "Accessibility": (("orca", "brltty", "speech-dispatcher", "espeak-ng", "tesseract"),
                       ("org.gnome.OCRFeeder", "com.github.johnfactotum.Foliate")),
     "Serrebi apps": (("serrebi-*", "mason-*", "onj-*", "trypsynth-*", "orinks-*", "brynify-*", "getlinda-*",
-                      "chase-*", "serrebios-f*", "serrebios-openevv", "serrebios-whisper"), ()),
+                      "chase-*", "serrebios-f*", "serrebios-openevv", "serrebios-vantage", "serrebios-whisper"), ()),
     "Audio and video": (("audacity", "vlc", "rhythmbox", "soundconverter"),
                         ("org.audacityteam.Audacity", "org.videolan.VLC", "org.gnome.Rhythmbox3")),
     "Internet and communication": (("firefox", "evolution", "thunderbird", "pidgin", "transmission-gtk"),
@@ -1055,12 +1055,17 @@ def shortcut(window, event):
     if event.state & Gdk.ModifierType.MOD1_MASK:
         page = {"f": home, "b": browse, "d": installed, "c": updates, "v": drivers}.get(Gdk.keyval_name(event.keyval))
         if page:
-            if tabs.get_current_page() != tabs.page_num(page):
+            switched = tabs.get_current_page() != tabs.page_num(page)
+            if switched:
                 tabs.set_current_page(tabs.page_num(page))
             elif page in CHECKED and page.controls.get_sensitive():
-                page.start(None)
+                page.start(None, True)
+                return True
             if page.controls.get_sensitive():
                 page.target.grab_focus()
+            elif switched:
+                # The focus was on the page that is now hidden: without this, nothing is spoken.
+                tabs.grab_focus()
             return True
     return False
 

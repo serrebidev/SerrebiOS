@@ -249,6 +249,8 @@ Secure Boot blocks NVIDIA's driver, the Sound Blaster AE-9 driver and Broadcom's
 
 A Goodix fingerprint reader with ID `27c6:550a`, found in some Lenovo laptops, gets its driver from a [third-party repository](https://copr.fedorainfracloud.org/coprs/antiderivative/libfprint-tod-goodix-0.0.9/). To use it, run `fprintd-enroll`, then `sudo authselect enable-feature with-fingerprint`.
 
+On a Lenovo laptop, open **Lenovo Vantage** from app search. It can stop charging at about 80 percent to spare the battery, power USB devices while the laptop sleeps, and change the fan mode, the power profile and Fn Lock. It shows only the settings your laptop has, and asks for your password when it opens. On an installed system without it, run `sudo dnf5 install serrebios-vantage`.
+
 If Drivers reports a hidden disk, Intel RAID mode keeps an NVMe disk out of reach of Linux and of the SerrebiOS installer. Change the storage mode from RAID or RST to AHCI in the firmware settings. A Windows installation on that disk can stop starting after this change, so prepare Windows for AHCI and back up first.
 
 Tailscale is included and its service runs from the start. Tailscale is a private network that connects your own computers as if they were on the same network at home. Nothing joins a network until you sign in: run `tailscale up`, open the sign-in link it shows, and sign in with your Tailscale account. To leave the network again, run `sudo tailscale down`.

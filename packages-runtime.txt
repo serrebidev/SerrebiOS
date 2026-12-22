@@ -155,6 +155,10 @@ fwupd
 mokutil
 # Heat and power control on Intel PCs.
 thermald
+# Thunderbolt and USB4 docks and disks.
+bolt
+# Programs that calculate on Intel graphics (OpenCL).
+intel-opencl
 tailscale
 wireguard-tools
 # Tor Browser Launcher: downloads and verifies Tor Browser. The tor package

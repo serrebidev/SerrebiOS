@@ -108,6 +108,9 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	# Removing kernel-devel also removes akmods and both driver packages on Fedora 45.
 	rpm -q akmods akmod-wl akmod-creative-ae9
 
+	# Fedora's live session renames the PC at every start. SELinux blocks a part of that, and Linda reads the alert.
+	sed -i '/^hostnamectl set-hostname/d' /usr/libexec/livesys/livesys-main
+
 	# Leave out what nobody misses, for a smaller download: this build's rescue system (the installer
 	# makes its own), Qualcomm firmware other than for modems in PCs, static Qt Multimedia libraries,
 	# debug data and package caches. Strip only libraries: BlindPilot's and blindDL's programs carry
