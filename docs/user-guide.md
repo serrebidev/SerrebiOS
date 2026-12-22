@@ -485,7 +485,7 @@ Press the Windows key, type **Search** and open **Search**. Type what you're loo
 
 Alt+T picks the type of search, such as images, news or music, and Alt+E searches again. Results come from my SearXNG at [search.serrebiradio.com](https://search.serrebiradio.com). Ctrl+Comma opens Settings, where you turn search engines on and off or switch to an instance of your own. The [Search README](https://github.com/serrebidev/serrebi-search#readme) has every key.
 
-You don't have to open it first: tap the Windows key, type what you want to know, and press Enter when it says no app matches.
+You don't have to open it first: tap the Windows key, type what you want to know, and press Enter. App search says nothing when no app matches.
 
 Search arrives with the normal system updates.
 

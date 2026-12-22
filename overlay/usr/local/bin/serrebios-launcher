@@ -29,7 +29,7 @@ WEB_SEARCH = "/usr/bin/web-search"  # from serrebi-web-search
 POWER = (("Sleep", LOGIN, "Suspend", "(b)", (True,)), ("Hibernate", LOGIN, "Hibernate", "(b)", (True,)),
          ("Hybrid sleep", LOGIN, "HybridSleep", "(b)", (True,)), ("Log out", SESSION, "Logout", "(u)", (1,)),
          ("Restart", SESSION, "RequestReboot", "()", ()), ("Shut down", SESSION, "RequestShutdown", "()", ()))
-# The first match of the current search, already said aloud: None for no match, False before a search.
+# The first match of the current search, already said aloud: None for no match (silent), False before a search.
 top_match = False
 # The entry text the results on screen were built from, and the timer that
 # keeps the two together even if a change never reaches the search.
@@ -75,10 +75,10 @@ def search(entry):
     status.set_text("Enter opens the selected app. Tab moves to folders and Power. Escape closes search."
                     if matches else no_match())
     # Say the first match as the search changes, so typing the search is
-    # enough to hear what Enter will open.
+    # enough to hear what Enter will open. No match stays silent.
     current = matches[0][0] if matches else None
-    if term and current != top_match:
-        speak(current if current else no_match())
+    if term and current and current != top_match:
+        speak(current)
     top_match = current if term else False
 
 

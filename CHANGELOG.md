@@ -5,7 +5,7 @@ What's new in each release, newest first. If something here sounds useful, the [
 ## Unreleased
 
 - **Search**, in app search, searches the web and reads the results as a plain list: name, description, URL and the search engines that found it. It arrives with the normal system updates. See [Search the web](docs/user-guide.md#search-the-web).
-- **App search** searches the web when no app matches: press Enter and Search opens with the results.
+- **App search** searches the web when no app matches: press Enter and Search opens with the results. It speaks only when an app matches.
 - Flatpaks, and what you installed with npm, pip, uv, pipx, rustup or Nix, now update once a day by themselves. So do Claude Code, Codex and the other AI tools SerrebiOS downloads for you, which used to stay at a fixed version. See [Automatic updates](docs/user-guide.md#automatic-updates).
 - **Choose when to update**, Alt+W in Software Updates, sets how often each source updates: every hour, 6 hours, day or week, or never.
 
