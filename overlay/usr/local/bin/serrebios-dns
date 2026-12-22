@@ -1,0 +1,193 @@
+#!/usr/bin/python3
+"""Choose which DNS service looks up internet addresses. "serrebios-dns set SERVERS" does it as root."""
+from ipaddress import ip_address
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+NAME = "systemd/resolved.conf.d/50-nextdns.conf"
+# Replaces the file of the same name in /usr/lib. The one in /run, which dispatcher.d/50-nextdns makes, still goes first.
+CHOICE = Path("/usr/local/lib", NAME)
+FALLBACK = Path("/run", NAME)
+MANUAL = Path("/etc", NAME)
+DEFAULT = "default"
+SERVICES = {"NextDNS, the SerrebiOS default, blocks ads and trackers": DEFAULT} | {
+    label: " ".join(f"{address}#{name}" for address in addresses.split()) for label, name, addresses in (
+        ("Cloudflare, 1.1.1.1", "cloudflare-dns.com",
+         "2606:4700:4700::1111 1.1.1.1 2606:4700:4700::1001 1.0.0.1"),
+        ("Cloudflare Security, 1.1.1.2, blocks malicious sites", "security.cloudflare-dns.com",
+         "2606:4700:4700::1112 1.1.1.2 2606:4700:4700::1002 1.0.0.2"),
+        ("Cloudflare Family, 1.1.1.3, blocks malicious and adult sites", "family.cloudflare-dns.com",
+         "2606:4700:4700::1113 1.1.1.3 2606:4700:4700::1003 1.0.0.3"),
+        ("Google, 8.8.8.8", "dns.google",
+         "2001:4860:4860::8888 8.8.8.8 2001:4860:4860::8844 8.8.4.4"),
+        ("Quad9, 9.9.9.9, blocks malicious sites", "dns.quad9.net",
+         "2620:fe::fe 9.9.9.9 2620:fe::9 149.112.112.112"),
+        ("OpenDNS, 208.67.222.222", "dns.opendns.com",
+         "2620:119:35::35 208.67.222.222 2620:119:53::53 208.67.220.220"),
+        ("OpenDNS FamilyShield, 208.67.222.123, blocks adult sites", "familyshield.opendns.com",
+         "2620:119:35::123 208.67.222.123 2620:119:53::123 208.67.220.123"),
+        ("AdGuard, 94.140.14.14, blocks ads and trackers", "dns.adguard-dns.com",
+         "2a10:50c0::ad1:ff 94.140.14.14 2a10:50c0::ad2:ff 94.140.15.15"),
+        ("AdGuard Family, 94.140.14.15, blocks ads, trackers and adult sites", "family.adguard-dns.com",
+         "2a10:50c0::bad1:ff 94.140.14.15 2a10:50c0::bad2:ff 94.140.15.16"),
+        ("CleanBrowsing Family, 185.228.168.168, blocks adult sites", "family-filter-dns.cleanbrowsing.org",
+         "2a0d:2a00:1:: 185.228.168.168 2a0d:2a00:2:: 185.228.169.168"),
+        ("DNS4EU, 86.54.11.1, blocks malicious sites", "protective.joindns4.eu",
+         "2a13:1001::86:54:11:1 86.54.11.1 2a13:1001::86:54:11:201 86.54.11.201"),
+        ("DNS.SB, 185.222.222.222", "dot.sb",
+         "2a09:: 185.222.222.222 2a11:: 45.11.45.11"),
+    )}
+
+
+def parse(text):
+    """Return the servers with single spaces and whether they are encrypted, or raise ValueError."""
+    servers = text.replace(",", " ").split()
+    names = [server.partition("#")[2] for server in servers]
+    for server, name in zip(servers, names):
+        address = ip_address(server.partition("#")[0])
+        if address.is_unspecified or address.is_multicast or "%" in str(address):
+            raise ValueError(server)
+        if "#" in server and not re.fullmatch(r"[A-Za-z0-9-]+([.][A-Za-z0-9-]+)+", name):
+            raise ValueError(server)
+    if not servers or any(names) != all(names):  # Encryption is one setting for all servers.
+        raise ValueError(text)
+    return " ".join(servers), all(names)
+
+
+def current():
+    if MANUAL.exists() or MANUAL.is_symlink():
+        return ""
+    try:
+        return re.search(r"^DNS=(.+)", CHOICE.read_text(), re.M)[1]
+    except FileNotFoundError:
+        return DEFAULT
+
+
+def set_servers(text):
+    if MANUAL.is_symlink() and MANUAL.readlink() == Path("/dev/null"):  # The user guide's way to turn NextDNS off.
+        MANUAL.unlink()
+    elif MANUAL.exists():
+        sys.exit(f"{MANUAL} was written by hand and goes first. Remove it to choose a service here.")
+    if text == DEFAULT:
+        CHOICE.unlink(missing_ok=True)
+    else:
+        servers, encrypted = parse(text)
+        CHOICE.parent.mkdir(parents=True, exist_ok=True)
+        new = CHOICE.with_suffix(".new")
+        # The empty DNS= drops servers from resolved.conf.
+        new.write_text("# Written by DNS Configuration (serrebios-dns).\n[Resolve]\nDNS=\n"
+                       f"DNS={servers}\nDNSOverTLS={'yes' if encrypted else 'no'}\nDomains=~.\n")
+        new.chmod(0o644)
+        new.replace(CHOICE)
+    subprocess.run(["/etc/NetworkManager/dispatcher.d/50-nextdns", "", "up"], check=True)
+    # Not a restart: systemd refuses a sixth one within ten seconds, which leaves the computer without DNS.
+    subprocess.run(["systemctl", "reload-or-restart", "systemd-resolved"], check=True)
+    subprocess.run(["resolvectl", "flush-caches"], check=True)  # Forget the old service's answers.
+
+
+if len(sys.argv) == 3 and sys.argv[1] == "set":
+    try:
+        set_servers(sys.argv[2])
+    except ValueError:
+        sys.exit("Not a DNS server address.")
+    sys.exit()
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gio, Gtk
+
+
+def message(text, detail=""):
+    dialog = Gtk.MessageDialog(transient_for=window, modal=True, text=text, buttons=Gtk.ButtonsType.OK)
+    dialog.format_secondary_text(detail)
+    dialog.run()
+    dialog.destroy()
+
+
+def fill():
+    now = current()
+    custom = now not in SERVICES.values()
+    model.clear()
+    for name, servers in [*SERVICES.items(), ("Custom, the servers you type below", "")]:
+        used = now == servers if servers else custom and now
+        model.append((name + (", in use" if used else ""), servers, name.partition(",")[0]))
+        if used:
+            view.set_cursor(len(model) - 1)
+    if custom and now:
+        entry.set_text(now)
+    if not now:
+        view.set_cursor(0)
+
+
+def change(servers, name):
+    def finished(process, result):
+        _, _, error = process.communicate_utf8_finish(result)
+        box.set_sensitive(True)
+        view.grab_focus()
+        if process.get_exit_status() == 0:
+            fill()
+            if FALLBACK.is_symlink():
+                message(f"{name} is saved, but this network does not reach it.",
+                        "The network's own DNS is used until it does.")
+            else:
+                message(f"{name} is now your DNS.")
+        elif process.get_exit_status() != 126:  # 126: the password prompt was cancelled.
+            message("The DNS was not changed.", (error or "").strip())
+
+    box.set_sensitive(False)
+    process = Gio.Subprocess.new(["pkexec", "/usr/local/bin/serrebios-dns", "set", servers], Gio.SubprocessFlags.STDERR_PIPE)
+    process.communicate_utf8_async(None, None, finished)
+
+
+def use_custom(*_):
+    try:
+        servers, _ = parse(entry.get_text())
+    except ValueError:
+        message("Type the IP address of a DNS server.",
+                "Separate several with spaces. For encrypted DNS over TLS, add # and the server's name to each, "
+                "such as 94.140.14.14#dns.adguard-dns.com.")
+        entry.grab_focus()
+        return
+    change(servers, "Custom DNS")
+
+
+def use(*_):
+    rows, selected = view.get_selection().get_selected()
+    if selected:
+        _, servers, name = rows[selected]
+        if servers:
+            change(servers, name)
+        elif entry.get_text().strip():
+            use_custom()
+        else:
+            entry.grab_focus()
+
+
+window = Gtk.Window(title="DNS Configuration", default_width=520, default_height=480, border_width=12)
+window.connect("destroy", Gtk.main_quit)
+window.connect("key-press-event", lambda _, event: event.keyval == 0xFF1B and window.destroy())
+box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+window.add(box)
+model = Gtk.ListStore(str, str, str)
+view = Gtk.TreeView(model=model, enable_search=False, headers_visible=False)
+view.append_column(Gtk.TreeViewColumn("DNS services", Gtk.CellRendererText(), text=0))
+view.get_accessible().set_name("DNS services")
+view.connect("row-activated", use)
+scroll = Gtk.ScrolledWindow()
+scroll.add(view)
+box.pack_start(scroll, True, True, 0)
+entry = Gtk.Entry()
+entry.connect("activate", use_custom)
+box.add(Gtk.Label(label="Custom DNS _servers:", use_underline=True, mnemonic_widget=entry, xalign=0))
+box.add(entry)
+for label, action in (("_Use selected service", use), ("_Close", lambda _: window.destroy())):
+    button = Gtk.Button(label=label, use_underline=True)
+    button.connect("clicked", action)
+    box.add(button)
+fill()
+window.show_all()
+view.grab_focus()
+Gtk.main()

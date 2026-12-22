@@ -25,7 +25,7 @@ More serrebi projects: [projects.serrebiradio.com](https://projects.serrebiradio
 - `apt-get` and [Debian programs](docs/user-guide.md#debian-programs) work next to Fedora packages and Flatpak apps, and so do [Ubuntu programs](docs/user-guide.md#ubuntu-programs) and [Arch programs](docs/user-guide.md#arch-programs) from Arch and the AUR. [Snap programs](docs/user-guide.md#snap-programs) from the Snap Store work too.
 - [Cloud storage](docs/user-guide.md#cloud-storage) for SeaDrive, Dropbox, OneDrive and Rclone Manager from the context menu in Caja.
 - iCloud in the browser, and its mail, calendars and contacts in Evolution.
-- [NextDNS](docs/user-guide.md#nextdns) blocks ads, trackers and malicious sites in every program.
+- [NextDNS](docs/user-guide.md#nextdns) blocks ads, trackers and malicious sites in every program. [DNS Configuration](docs/user-guide.md#dns-configuration) switches to Cloudflare, Google, Quad9, OpenDNS, AdGuard and others, or your own servers.
 - Firefox, Brave, Chrome, Tor Browser, Evolution and Telegram are included. First-start downloads include Zoom, Bitwarden, Discord, Edge, Signal and Portal for Teams.
 - [Developer tools](docs/user-guide.md#developer-tools) include launchers for Claude Code, OpenAI Codex, Muse Code and muse.ai. Each downloads on first use.
 - WhatSnap, Paperback and AGNow are included. Blender, Godot, Steam and Lutris install themselves the first time you open them.
@@ -65,7 +65,7 @@ SerrebiOS 45.20261218.1: [live ISO (9.57 GB)](https://archive.org/download/serre
 
 SerrebiOS has no telemetry, analytics or accounts of its own. It makes these connections by itself:
 
-- Address lookups go to NextDNS, through a profile that the SerrebiOS project runs with logs turned off. NextDNS handles them under its [privacy policy](https://nextdns.io/privacy). You can [turn it off](docs/user-guide.md#nextdns).
+- Address lookups go to NextDNS, through a profile that the SerrebiOS project runs with logs turned off. NextDNS handles them under its [privacy policy](https://nextdns.io/privacy). You can [choose another service](docs/user-guide.md#dns-configuration) or [turn it off](docs/user-guide.md#nextdns).
 - The network connection is checked against a Fedora server, which also detects sign-in pages.
 - The time zone is looked up from your internet address during installation, or the first time an offline installation goes online.
 - Updates come from the [signed SerrebiOS repository](https://dnf.serrebiradio.com/), Fedora, RPM Fusion, Flathub, GitHub and the other [sources](CREDITS.md) of the included programs. Zoom and Bitwarden are downloaded after installation.

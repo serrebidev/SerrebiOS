@@ -1,11 +1,15 @@
 #!/bin/bash
-# Use the network's own DNS while NextDNS is out of reach: before a hotel's sign-in page, or where port 853 is blocked.
+# Use the network's own DNS while NextDNS, or the service chosen in serrebios-dns, is out of reach: before a hotel's sign-in page,
+# or where port 853 is blocked.
 case $2 in up | connectivity-change) ;; *) exit 0 ;; esac
 off=/run/systemd/resolved.conf.d/50-nextdns.conf
+conf=/usr/local/lib/systemd/resolved.conf.d/50-nextdns.conf
+[ -f $conf ] || conf=/usr/lib/systemd/resolved.conf.d/50-nextdns.conf
 reached=
 if [ "${CONNECTIVITY_STATE:-}" != PORTAL ]; then
-	for address in 45.90.28.0 2a07:a8c0::8d:5368; do
-		timeout 5 bash -c "</dev/tcp/$address/853" 2>/dev/null && reached=1 && break
+	for server in $(sed -n 's/^DNS=\(.\)/\1/p' $conf | tr ' ' '\n' | head -n 2); do
+		case $server in *#*) port=853 ;; *) port=53 ;; esac
+		timeout 5 bash -c "</dev/tcp/${server%%#*}/$port" 2>/dev/null && reached=1 && break
 	done
 fi
 if [ -n "$reached" ]; then

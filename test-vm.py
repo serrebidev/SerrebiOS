@@ -711,6 +711,25 @@ check("Where NextDNS is out of reach, the network's own DNS answers", blocked.co
 back = run("nft delete table inet t; " + NET % "!" + DNS, 120)
 check("NextDNS returns with the next connection", '"DOT"' in back and PROFILE in back and "0.0.0.0" in back, back)
 
+# DNS Configuration: the listed services, servers of your own, and the way back.
+run(f"{U} xdotool key Super_L")
+wait_for(active, "Applications", 12)
+run(f"{U} xdotool type --delay 80 'dns conf'")
+spoken = hear("Return", "in use", 15)
+check("App search opens DNS Configuration and Linda reads the service in use", "NextDNS" in spoken and "in use" in spoken, spoken)
+spoken = hear("Down", "Cloudflare") + hear("Return", "is now your DNS", 40)
+used = run("resolvectl dns | head -1; resolvectl query --cache=no fedoraproject.org")
+check("DNS Configuration switches to Cloudflare, encrypted", "Cloudflare is now your DNS" in spoken and "1.1.1.1#cloudflare-dns.com" in used
+      and "45.90" not in used and "encrypted transport: yes" in used, spoken + used)
+run(f"{U} xdotool key Return; sleep 1; {U} xdotool key Escape; sleep 1")
+for servers, encrypted in (("9.9.9.9#dns.quad9.net", "yes"), ("8.8.8.8#dns.google", "yes"), ("208.67.222.222#dns.opendns.com", "yes"), ("1.0.0.1", "no")):
+    used = run(f"serrebios-dns set '{servers}'; resolvectl dns | head -1; resolvectl query --cache=no fedoraproject.org", 90)
+    check(f"DNS server {servers} answers", servers in used and f"encrypted transport: {encrypted}" in used, used)
+refused = run("serrebios-dns set '1.1.1.1 8.8.8.8#dns.google'; serrebios-dns set $'1.1.1.1#a.b\\nDNSSEC=no'; serrebios-dns set example.com; resolvectl dns | head -1")
+check("DNS Configuration refuses what is not a server address", refused.count("Not a DNS server address") == 3 and "1.0.0.1" in refused, refused)
+back = run("serrebios-dns set default; " + DNS, 90)
+check("NextDNS returns when chosen again", '"DOT"' in back and PROFILE in back and "0.0.0.0" in back, back)
+
 told = "".join(hear(key, word) for key, word in (("XF86AudioLowerVolume", "Volume 65%'"), ("XF86AudioMute", "muted"), ("XF86AudioMute", "65%'"),
                                                  ("XF86AudioRaiseVolume", "Volume 70%")))
 check("Linda says the volume after its keys", all(word in told for word in ("'Volume 65%'", "'Volume 65%, muted'", "'Volume 70%'")), told)

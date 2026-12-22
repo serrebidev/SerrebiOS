@@ -13,4 +13,4 @@ SerrebiOS is an independent distribution made from the work of these projects. B
 - [whisper.cpp](https://github.com/ggml-org/whisper.cpp) for dictation
 - [BRLTTY](https://brltty.app/) and [liblouis](https://liblouis.io/) for braille
 - [LinDeck](https://github.com/aaron-gh/LinDeck) for the list of Windows shortcuts
-- [NextDNS](https://nextdns.io/) for DNS
+- [NextDNS](https://nextdns.io/) for DNS, and [Cloudflare](https://one.one.one.one/), [Google](https://developers.google.com/speed/public-dns), [Quad9](https://quad9.net/), [OpenDNS](https://www.opendns.com/), [AdGuard](https://adguard-dns.io/), [CleanBrowsing](https://cleanbrowsing.org/), [DNS4EU](https://www.joindns4.eu/) and [DNS.SB](https://dns.sb/) as choices in DNS Configuration

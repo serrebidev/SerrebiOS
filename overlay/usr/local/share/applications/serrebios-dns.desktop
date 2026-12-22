@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=DNS Configuration
+Comment=Switch between NextDNS, Cloudflare 1.1.1.1, Google, Quad9, OpenDNS, AdGuard and your own DNS servers
+Exec=/usr/local/bin/serrebios-dns
+Icon=preferences-system-network
+Categories=Settings;System;Network;
+Keywords=DNS;NextDNS;Cloudflare;1.1.1.1;Google;Quad9;OpenDNS;AdGuard;Family;Custom;

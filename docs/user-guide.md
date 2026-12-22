@@ -124,7 +124,15 @@ sudo rm /etc/systemd/resolved.conf.d/50-nextdns.conf
 sudo systemctl restart systemd-resolved
 ```
 
-To use your own NextDNS profile, turn it off, then follow the systemd-resolved steps on the Setup page at [my.nextdns.io](https://my.nextdns.io/).
+To use your own NextDNS profile, copy the servers after `DNS=` in the systemd-resolved steps on the Setup page at [my.nextdns.io](https://my.nextdns.io/). Paste them as custom servers in [DNS Configuration](#dns-configuration), with spaces between them.
+
+## DNS Configuration
+
+Press the Windows key, type **DNS** and open **DNS Configuration**. The list says which service is in use and what each one blocks. It has NextDNS with the SerrebiOS profile, Cloudflare (1.1.1.1), Google, Quad9, OpenDNS, AdGuard, CleanBrowsing, DNS4EU, DNS.SB and Custom. Cloudflare, OpenDNS and AdGuard also have family versions that block adult sites. Select a service and press **Enter**. All listed services are encrypted with DNS over TLS.
+
+For your own servers, press **Alt+S**, type their IP addresses with spaces between them and press **Enter**. Servers typed this way are not encrypted. For DNS over TLS, add `#` and the server's name to each address, such as `94.140.14.14#dns.adguard-dns.com`.
+
+Where a network does not reach the chosen service, that network's own DNS is used instead.
 
 ## Upgrade an existing installation
 
