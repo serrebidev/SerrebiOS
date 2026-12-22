@@ -6,7 +6,6 @@ everything and stay so. This starts the bus and the running screen reader again.
 
 serrebios-session-guard --test   check the battery rules
 """
-import os
 import signal
 import subprocess
 import sys

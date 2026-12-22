@@ -8,6 +8,8 @@ What's new in each release, newest first. If something here sounds useful, the [
 - **App search** searches the web when no app matches: press Enter and Search opens with the results. It speaks only when an app matches.
 - Flatpaks, and what you installed with npm, pip, uv, pipx, rustup or Nix, now update once a day by themselves. So do Claude Code, Codex and the other AI tools SerrebiOS downloads for you, which used to stay at a fixed version. See [Automatic updates](docs/user-guide.md#automatic-updates).
 - **Choose when to update**, Alt+W in Software Updates, sets how often each source updates: every hour, 6 hours, day or week, or never.
+- **Remove Applications** no longer risks waiting forever when Arch is set up, or when you close its terminal early. When it removes a Debian, Ubuntu or Arch program, that program's menu entry and command go too.
+- The daily Debian, Ubuntu and Arch update no longer gets stuck when App Store or a terminal starts the same one at that moment.
 
 ## 45.20261222
 

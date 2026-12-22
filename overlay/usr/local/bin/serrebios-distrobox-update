@@ -14,9 +14,16 @@ enter() {
 	distrobox enter "$box" -- "$@" </dev/null
 }
 
+# Entering a stopped container while App Store or a terminal also starts it can wait forever.
+# Give up on that one: the container runs by then, and entering a running one is safe.
+wake() {
+	timeout -k 5 120 distrobox enter "$1" -- true </dev/null >/dev/null 2>&1
+}
+
 for box in debian ubuntu; do
 	[[ -e $state/$box-ready ]] && podman container exists $box || continue
 	echo "${box^}: updating."
+	wake $box
 	# An outside repository that does not answer must not stop the other updates.
 	enter $box sudo apt-get -qq update || failed=1
 	# Ubuntu offers some updates to a part of its users first: take those too. "upgrade" never
@@ -28,6 +35,7 @@ done
 
 if [[ ! -e $state/arch-disabled && -e $state/arch-ready ]] && podman container exists arch; then
 	echo "Arch: updating."
+	wake arch
 	enter arch sudo pacman -Syu --noconfirm || failed=1
 	enter arch yay -Sua --noconfirm || failed=1
 fi

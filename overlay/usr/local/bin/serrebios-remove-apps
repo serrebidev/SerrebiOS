@@ -11,9 +11,11 @@ in MATE Terminal (the App Store's privilege pattern) while this window
 collects the result of each one and reports what was removed and what
 failed, out loud and in the status line. Nothing here confirms item by item.
 """
+import os
 import re
 import shlex
 import shutil
+import signal
 import subprocess
 import tempfile
 import threading
@@ -43,11 +45,18 @@ SNAP_NAME = re.compile(r"[a-z0-9][a-z0-9-]*\Z")
 
 
 def output(command, timeout=300):
-    result = subprocess.run(command, capture_output=True, text=True, errors="replace",
-                            timeout=timeout)
-    if result.returncode:
-        raise RuntimeError(result.stderr.strip() or f"{command[0]} could not answer.")
-    return result.stdout.splitlines()
+    process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                               text=True, errors="replace", start_new_session=True)
+    try:
+        stdout, stderr = process.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        # Stop its helpers too. distrobox leaves some behind that keep the output open, and reading it never ends.
+        os.killpg(process.pid, signal.SIGKILL)
+        process.wait()
+        raise
+    if process.returncode:
+        raise RuntimeError(stderr.strip() or f"{command[0]} could not answer.")
+    return stdout.splitlines()
 
 
 class NotReady(Exception):
@@ -66,8 +75,13 @@ def require_box(source):
     return box
 
 
+# Arch and the AUR share a container. Two "distrobox enter" that start it at once can leave one waiting forever.
+BOX_LOCKS = {box: threading.Lock() for box, _, _ in CONTAINERS.values()}
+
+
 def box_output(box, *command):
-    return output(["distrobox", "enter", box, "--", *command])
+    with BOX_LOCKS[box]:
+        return output(["distrobox", "enter", box, "--", *command])
 
 
 def speak(text):
@@ -455,6 +469,8 @@ def start_removal(*args):
              f"results={shlex.quote(str(results))}",
              f"itemlog={shlex.quote(str(itemlog))}",
              ": > \"$results\"",
+             # Also when the terminal is closed early, or this window would wait forever.
+             f"trap {shlex.quote('touch ' + shlex.quote(str(done)))} EXIT",
              "run_item() {",
              "  local index=$1 label=$2",
              "  shift 2",
@@ -471,7 +487,10 @@ def start_removal(*args):
         label = shlex.quote(detail)
         words = " ".join(shlex.quote(word) for word in command)
         lines.append(f"run_item {index} {label} {words}")
-    lines.append(f"touch {shlex.quote(str(done))}")
+    # Take the menu entries and commands of removed container programs away, as apt-get and arch-install do.
+    for box in sorted({CONTAINERS[source][0] for _, source, _ in chosen if source in CONTAINERS}):
+        lines.append(f"distrobox enter {box} -- sh /run/host/usr/local/share/serrebios/{box}-export")
+    lines.append("exit 0")
     script.write_text("\n".join(lines) + "\n")
     script.chmod(0o700)
     try:
