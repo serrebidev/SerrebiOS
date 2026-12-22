@@ -1,0 +1,20 @@
+#!/bin/bash
+# Run by udev at startup and when the charger is connected or removed.
+# Laptops use the full processor speed on the charger and save power on battery.
+laptop=
+for supply in /sys/class/power_supply/*; do
+    # Mice and headsets have batteries too. Theirs have the scope "Device".
+    [[ $(cat "$supply/type" 2>/dev/null) == Battery && $(cat "$supply/scope" 2>/dev/null) != Device ]] && laptop=1
+done
+[[ $laptop ]] || exit 0
+systemd-ac-power && ac=1 || ac=
+for policy in ${CPUFREQ:-/sys/devices/system/cpu/cpufreq}/policy*; do
+    # With other drivers, "powersave" means the lowest speed all the time.
+    case $(cat "$policy/scaling_driver" 2>/dev/null) in intel_pstate|amd-pstate-epp) ;; *) continue ;; esac
+    if [[ $ac ]]; then
+        echo performance >"$policy/scaling_governor"
+    else
+        echo powersave >"$policy/scaling_governor"
+        [[ ! -e $policy/energy_performance_preference ]] || echo balance_performance >"$policy/energy_performance_preference"
+    fi
+done

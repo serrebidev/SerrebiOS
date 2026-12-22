@@ -71,6 +71,7 @@ Only Linda speaks in your session. Orca speaks only at the login screen, before 
 - **Ctrl+Alt+S** moves speech and other sound to the next sound output and says its name.
 - If the desktop's accessibility service stops, it is started again together with your screen reader.
 - The battery level is spoken at 10 and at 3 percent while the PC is not charging.
+- A laptop runs at full processor speed on the charger and saves power on battery. The file search index waits for the charger.
 - Bluetooth pairing codes open in a window that your screen reader reads.
 - In the live session, a failed installation is spoken with its reason.
 - Linda says the volume or screen brightness percentage after you press their keys.

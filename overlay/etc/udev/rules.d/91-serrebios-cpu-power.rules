@@ -1,0 +1,1 @@
+SUBSYSTEM=="power_supply", ACTION!="remove", RUN+="/usr/local/bin/serrebios-cpu-power"

@@ -8,6 +8,8 @@ Newest release first. The [user guide](docs/user-guide.md) explains each feature
 - App Store no longer gets stuck on "Searching repositories…" when it lists a category, searches or checks for updates. Browse lists AUR apps, and one slow source no longer holds back the others.
 - In App Store, Alt+C, Alt+D and Alt+V always say which section opened. Pressed again, they check again and go to the results. Before, they could be silent.
 - Lenovo Vantage, in app search, has the battery, USB charging, fan and Fn key settings of Lenovo laptops. The image also has the drivers for Thunderbolt devices and for calculations on Intel graphics (OpenCL).
+- Laptops run at full processor speed on the charger and save power on battery. The file search index waits for the charger.
+- On battery, PCIe devices use less power. When the processor is busy, Linda and the accessibility service come before other programs.
 - Debian, Ubuntu and Arch update completely, once a day and from Software Updates. Before, Debian was left out, and Ubuntu and Arch held back every package you had not installed yourself, security updates included.
 - App Store, Browse, Serrebi apps also lists the Sona programs, Postroom, Fenrir, FastRoute, Whisper, Fauxdacious and OpenEVV. Installed systems get this through DNF.
 - Orca on the login screen uses your ReLoq C settings, speed and volume from the desktop. It never drops below 70 percent and is never muted.
