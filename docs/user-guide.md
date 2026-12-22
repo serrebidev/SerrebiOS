@@ -20,7 +20,7 @@ This is the quickest way to open anything. Tap and release either **Windows key*
 
 Press **Tab** to move past the results to **Folders**, then **Power**. Folders lists Home, Downloads, Documents, Music, Videos, Pictures and Desktop. Use the arrows and press Enter to open one in Caja. Alt+O jumps straight to Folders.
 
-Press Enter on **Power**, or Alt+P from anywhere in app search, to choose Sleep, Hibernate, Hybrid sleep, Log out, Restart or Shut down. Apps with unsaved work can ask you to save before logging out, restarting or shutting down. Hibernate and Hybrid sleep need a swap partition and Secure Boot turned off. Without those, they're marked unavailable.
+Press Enter on **Power**, or Alt+P from anywhere in app search, to choose Sleep, Hibernate, Hybrid sleep, Log out, Restart, Shut down or [Change boot option](#change-boot-option). Apps with unsaved work can ask you to save before logging out, restarting or shutting down. Hibernate and Hybrid sleep need a swap partition and Secure Boot turned off. Without those, they're marked unavailable.
 
 ## Windows shortcuts
 
@@ -72,12 +72,30 @@ Only Linda speaks in your session. Orca speaks only at the login screen, and not
 - Lost speech? **Ctrl+Alt+N** starts Linda, or restarts it if it stopped talking.
 - Sound coming out of the wrong place? **Ctrl+Alt+S** moves speech and other sound to the next sound output and says its name.
 - If the desktop's accessibility service stops, it's started again together with your screen reader.
-- The battery level is spoken at 10 and at 3 percent while the PC isn't charging.
-- A laptop runs at full processor speed on the charger and saves power on battery. The file search index waits for the charger.
-- Bluetooth pairing codes open in a window that your screen reader reads.
+- The battery level is spoken at 10 and at 3 percent while the PC isn't charging. See [Laptops and battery](#laptops-and-battery).
+- Bluetooth pairing codes are spoken and open in a window that your screen reader reads. See [Bluetooth](#bluetooth).
 - In the live session, a failed installation is spoken with its reason.
 - Linda says the volume or screen brightness percentage after you press their keys.
 - On laptops whose camera reports its shutter, Linda says "Camera shutter open" or "Camera shutter closed" when you slide it while a program uses the camera. At other times, open **Check camera shutter** from app search. It turns the camera on for a few seconds and saves no picture.
+
+## Login screen
+
+Orca reads the login screen, and it should sound like home. SerrebiOS copies the ReLoq C settings of whoever changed Linda's settings last, matches Orca's speed and pitch to them, and copies your sound volume. This happens at startup and after you log out.
+
+The volume there never goes below 70 percent and is never muted, so you can't lock yourself out by turning the sound down. Braille works there too.
+
+## Bluetooth
+
+When a device wants to pair, SerrebiOS says its name and code and opens a normal window with Yes and No buttons. MATE's own version is a notification whose buttons a screen reader can't reach, so I replaced it. Nothing is paired unless you choose Yes. After that, the device can reconnect by itself.
+
+To pair something yourself, open **Bluetooth Pairing** from app search. It's a program from Sona Linux.
+
+- **Pair a new device** makes this computer visible for 3 minutes, so you can pair from the other device. The button is **Get ready to pair**.
+- **Pair headphones, keyboards, mice and braille displays** is for when you start from this side. Choose the kind of device, put it in pairing mode and choose **Search for devices**. Pick it in the list and press Enter. **Forget this device** removes one.
+- **Play sound on this computer again** brings all sound, your screen reader included, back from the headphones to the computer's own speakers.
+- **Your phone on this computer** shows an iPhone's or Android phone's screen here and lets you control the phone from this keyboard. While the phone keyboard is on, press F1 for help and F12 to leave.
+
+**How to use this** and **How to pair devices**, in the same window, explain each step.
 
 ## Braille
 
@@ -141,6 +159,42 @@ For your own servers, press **Alt+S**, type their IP addresses with spaces betwe
 
 Where a network doesn't reach the service you chose, that network's own DNS is used instead.
 
+## Change boot option
+
+Got Windows on the same computer? Open **Change boot option** from app search, or from the Power menu there. It lists the systems this computer can start, and says which one is running and which one starts by default. No need to catch a boot menu that doesn't talk.
+
+- **Restart into it once**, or Enter in the list, restarts into that system this time only. SerrebiOS asks first.
+- **Always start it** makes that system the default. If you pick Windows, the SerrebiOS start menu no longer appears. To come back, open Settings, System, Recovery in Windows, press Restart now next to Advanced startup, then choose Use a device and the system you want.
+
+Changing either one asks for your administrator password. It only works on computers that start in UEFI mode, and the window tells you if yours didn't.
+
+## Automatic updates
+
+An installed system keeps itself up to date, and it never restarts on its own. A new kernel or driver takes effect the next time you restart. The live USB doesn't update itself.
+
+- **System packages**: every hour. That covers Fedora, RPM Fusion, Brave, Chrome and the SerrebiOS repository, so most of the bundled apps too.
+- **Linda**: once a day, built from her newest source. You get the new version the next time you log in. If a build fails, the Linda you have keeps working.
+- **Debian, Ubuntu and Arch**: once a day, everything in them.
+- **Zoom**: every hour, while it's closed.
+- **Snaps**: several times a day, by snapd itself.
+- **Drivers**: missing ones are looked for once a day. See [Drivers](#drivers).
+- **Flatpaks**: these are yours to check, with Alt+C in the App Store.
+
+If the PC is offline at that moment, such as just after waking up, it tries again.
+
+## Laptops and battery
+
+You don't have to set anything here. SerrebiOS notices whether the charger is in and changes these by itself:
+
+- On the charger, the processor runs at full speed. On battery, it saves power. This is for Intel and AMD processors whose driver supports it (`intel_pstate` or `amd-pstate-epp`).
+- On battery, PCIe devices use less power too.
+- The file search index is only rebuilt on the charger.
+- At 10 and at 3 percent, you hear the battery level and are told to connect the charger. At 3 percent, take it seriously: the computer is about to turn off.
+
+When the processor is busy, Linda and the accessibility service go first, on laptops and desktops alike. Your screen reader shouldn't be the thing that waits.
+
+I have a Lenovo IdeaPad Slim 3 15IRU8, so that one gets extra keys. See [Windows shortcuts](#windows-shortcuts) for volume, brightness and the Applications key. In FastSMRW's invisible interface, Ctrl+Alt+Windows+Fn with an arrow does the same as Ctrl+Alt+Windows with that arrow. For fan, charging and Fn Lock settings on Lenovo laptops, see [Lenovo Vantage](#drivers).
+
 ## Upgrade an existing installation
 
 Already running SerrebiOS 45? You don't need to reinstall. Close the bundled apps and open MATE Terminal. If your installation is older than the SerrebiOS repository, [set up the signed repository first](https://github.com/serrebidev/SerrebiOS-Repo-DNF#set-up-an-existing-fedora-45-desktop).
@@ -200,7 +254,7 @@ Search results put the application itself first. Its language packs, dictionarie
 
 MATE Terminal asks for your administrator password if it's needed. Read the proposed changes and disk space before you confirm. Press Enter when it's finished to close the terminal, and check again to refresh the list.
 
-On the live USB you can browse, but not change packages. Install SerrebiOS and restart for that. Installed systems get system package updates automatically, and Linda and the other separately managed apps keep their own update timers. Flatpak updates are the ones to check yourself.
+On the live USB you can browse, but not change packages. Install SerrebiOS and restart for that. What updates by itself, and when, is under [Automatic updates](#automatic-updates).
 
 ## Remove Applications
 
@@ -333,6 +387,24 @@ Find **FastGH** by masonasons in app search or run `fastgh`. On new installation
 
 For accessible Minecraft Java setup, see [United Minecraft and Linda](minecraft.md).
 
+## Mail and calendars
+
+Evolution handles mail, contacts and calendars, and opens mail links. SerrebiOS doesn't use Fedora's build of it. I build Evolution 3.63 or newer from GNOME's development branches, together with matching data server and Exchange (EWS) support. It comes with the image, so an installed system keeps that build until Fedora has a newer version.
+
+Your login password also opens the keyring where Evolution keeps its sign-in tokens, so you aren't asked for it separately. For iCloud mail, see [iCloud](#icloud). Prefer something else? Postroom is included too, and Thunderbird is in the App Store.
+
+## Drives and Windows disks
+
+Your Windows drives open in Caja like any other folder, and you can read and write them. If your account is an administrator, SerrebiOS doesn't ask for a password to open, unlock or switch off an internal drive while you're at the computer. USB drives never needed one.
+
+That's convenient, but it also means anyone sitting at your unlocked session can open those drives. Lock the computer with Windows+L when you walk away.
+
+## Fenrir Terminal
+
+**Fenrir Terminal**, in app search, is a terminal with a screen reader of its own, made for text programs. It uses ReLoq C at the speed Linda starts with. Insert or keypad 0 is the Fenrir key: Fenrir+H is help, Fenrir+F is the menu and Fenrir+Q quits. With NumLock off, the keypad reads by line with 7, 8 and 9, by word with 4, 5 and 6, and by character with 1, 2 and 3.
+
+Settings you save from its menu go into your home folder, and win over mine from then on.
+
 ## Cloud storage
 
 In Caja, press Shift+F10 and choose **Cloud storage**. SeaDrive, Dropbox and OneDrive open a local folder, or offer setup if you haven't done that yet. Setup needs an installed system. **iCloud in browser** opens Apple's website. You can also find these entries in app search.
@@ -401,3 +473,36 @@ The [Hearthstone guide](hearthstone.md) has the full walkthrough, from installin
 ## Windows programs
 
 SerrebiOS runs Windows programs through Wine. When you first open Windows Notepad, wait for **Starting Notepad** to close. Wine is preparing its new profile in the background, and you don't need to press Enter. On an installed system, this can also happen at login.
+
+Linda connects to Windows programs through a bridge that SerrebiOS sets up in Wine at login, and sets up again when Linda changes. The OpenEVV voices are installed there too, so Windows programs that speak through SAPI have a voice to use. None of this happens in the live session, because a Wine profile takes about 1 GB.
+
+## What I changed under the hood
+
+SerrebiOS is Fedora's MATE edition underneath, with the same packages, SELinux turned on and Fedora's signed startup files. These are the smaller things I changed, in case you wonder why something isn't like plain Fedora.
+
+**Accessibility**
+
+- Accessibility is on from the start for every kind of program, including Flatpaks. On plain Fedora you turn it on yourself.
+- SELinux blocks braille from reaching Linda and the login screen on Fedora. A small extra rule allows just that.
+- The first account can read the keyboard directly, through the `input` group, because FastSMRW's invisible interface needs it. The catch is that any program you run could do the same. If you don't use FastSMRW, run `sudo gpasswd -d "$USER" input` and log in again.
+
+**Sound**
+
+- Speakers and headphones come before a monitor's HDMI or DisplayPort sound, because a silent monitor is a bad place for your screen reader to end up.
+- The ASUS ROG Strix GL10CS can think its speakers are unplugged. On that PC, SerrebiOS turns the jack detection off.
+
+**Network and time**
+
+- The computer keeps the name you gave it. Fedora could take a new one from your internet provider with every connection.
+- If you install offline, the time zone is looked up the first time you're online. That only happens if the installer couldn't find it.
+
+**Size**
+
+- Translations are kept for all European languages and the twelve most spoken languages in the world. The other known ones are left out of the image.
+- Also left out: the rescue system from the build, Qualcomm firmware that isn't for PC modems, debug data and most developer manuals. The installer makes a rescue system of its own.
+
+**Windows games**
+
+- The kernel's `ntsync` is loaded, so Wine can use it.
+
+Want to see or change the details? All of it is in the [overlay folder](../overlay) and the [setup script](../kiwi/config-hook.sh) on GitHub.

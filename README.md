@@ -33,13 +33,16 @@ More serrebi projects: [projects.serrebiradio.com](https://projects.serrebiradio
 - [Linux Game Manager and Audiogame Manager](docs/user-guide.md#audio-games) install audio games, and a client for MUDs is included.
 - The [Minecraft](docs/minecraft.md) launcher shortcut, United Minecraft mod and [Hearthstone helpers](docs/hearthstone.md) are included. Download the games separately.
 - Accessible apps for media and more: BlindRSS, BlindRadio, Accessible IPTV Client, blindDL, SerrebiTorrent, BlindPilot, BlindFB, FastGH, FastPlay, FastSMRW, TeamTalk, Fauxdacious and Sona Media Center.
-- Fenrir reads the text console.
+- [Fenrir Terminal](docs/user-guide.md#fenrir-terminal) is a terminal with a screen reader of its own.
+- [Bluetooth pairing](docs/user-guide.md#bluetooth) in a window you can actually read, with the code spoken.
+- [Change boot option](docs/user-guide.md#change-boot-option) restarts into Windows without a boot menu that doesn't talk.
+- Laptops run at full speed on the charger and [save power on battery](docs/user-guide.md#laptops-and-battery).
 - Support for the [Sound Blaster AE-9](docs/user-guide.md#sound-blaster-ae-9) and for Broadcom Wi-Fi in older Intel Macs.
-- The system, Linda and the other apps update themselves.
+- The system, Linda and most other apps [update themselves](docs/user-guide.md#automatic-updates).
 
 ## Help
 
-This README is a mix of user and contributor material, and only a summary. The [user guide](docs/user-guide.md) is the real manual: every feature, key and setting, each under its own heading.
+This README is a mix of user and contributor material, and only a summary. The [user guide](docs/user-guide.md) is the real manual: every feature, key and setting, each under its own heading. It also says [what I changed under the hood](docs/user-guide.md#what-i-changed-under-the-hood).
 
 Two games have guides of their own. The [Minecraft guide](docs/minecraft.md) sets up United Minecraft, and the [Hearthstone guide](docs/hearthstone.md) walks through Battle.net, the game and the Hearthstone Access patch. For a version-by-version history, see the [changelog](CHANGELOG.md).
 
