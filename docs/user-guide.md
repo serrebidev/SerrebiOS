@@ -381,7 +381,7 @@ Nothing Tor starts with the computer. There's no Tor service in the background, 
 
 ## Serrebi apps
 
-My own apps, and accessible ones by other developers, are in the **App Store**. Open **Browse**, select **Serrebi apps** and press Alt+L. Keep **System packages** selected. Choose an app and press Enter to review installation. If you'd rather use the terminal, the [DNF catalog](https://dnf.serrebiradio.com/) lists the package names.
+My own apps are in the **App Store**. Open **Browse**, select **Serrebi apps** and press Alt+L. For the ones I package from other developers, such as whatSnap, FastSM and TeamTalk, select **Accessible apps by other developers** instead. Keep **System packages** selected. Choose an app and press Enter to review installation. If you'd rather use the terminal, the [DNF catalog](https://dnf.serrebiradio.com/) lists the package names.
 
 Find **FastGH** by masonasons in app search or run `fastgh`. On new installations, DNF updates FastGH, FastEdit, FastPlay and FastSMRW with the system.
 

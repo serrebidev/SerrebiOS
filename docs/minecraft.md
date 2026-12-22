@@ -15,7 +15,7 @@ That's a lot of keys. The full list is in `docs/keybindings.md` in the project, 
 
 ## What SerrebiOS installs
 
-New builds include `serrebi-united-minecraft`, Java 25, both Fabric and NeoForge versions of the mod, and Fabric API. If the setup command is missing, find the package in the **App Store** under **Serrebi apps**, or run this in MATE Terminal:
+New builds include `serrebi-united-minecraft`, Java 25, both Fabric and NeoForge versions of the mod, and Fabric API. If the setup command is missing, find the package in the **App Store** under **Accessible apps by other developers**, or run this in MATE Terminal:
 
 ```sh
 sudo dnf5 install serrebi-united-minecraft
