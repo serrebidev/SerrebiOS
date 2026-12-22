@@ -21,14 +21,17 @@ from gi.repository import Gdk, GLib, Gtk
 CATEGORIES = {
     "Accessibility": (("orca", "brltty", "speech-dispatcher", "espeak-ng", "tesseract"),
                       ("org.gnome.OCRFeeder", "com.github.johnfactotum.Foliate")),
-    # Every serrebi-* package belongs in one of the next two: some are other developers' work.
+    # Every serrebi-* package belongs in one of the next four: some are other developers' work.
     "Serrebi apps": (("serrebi-accessible-iptv", "serrebi-blind*", "serrebi-caster", "serrebi-installthecli",
                       "serrebi-iptv-classic", "serrebi-orca-remote", "serrebi-plexible", "serrebi-serrebitorrent",
                       "serrebi-tone-generator"), ()),
+    "Orinks apps": (("orinks-*",), ()),
+    "masonasons apps": (("mason-*", "serrebi-fastsm", "serrebios-fastroute"), ()),
     "Accessible apps by other developers": (
-        ("mason-*", "onj-*", "trypsynth-*", "orinks-*", "brynify-*", "getlinda-*", "chase-*", "serrebi-facebook-cli",
-         "serrebi-fastsm", "serrebi-hearthstone-*", "serrebi-reloq-c", "serrebi-teamtalk", "serrebi-united-minecraft",
-         "serrebi-whatsnap", "serrebios-f*", "serrebios-openevv", "serrebios-vantage", "serrebios-whisper"), ()),
+        ("onj-*", "trypsynth-*", "brynify-*", "getlinda-*", "chase-*", "serrebi-facebook-cli", "serrebi-hearthstone-*",
+         "serrebi-reloq-c", "serrebi-teamtalk", "serrebi-united-minecraft", "serrebi-whatsnap",
+         "serrebios-fauxdacious", "serrebios-fenrir", "serrebios-openevv", "serrebios-vantage",
+         "serrebios-whisper"), ()),
     "Audio and video": (("audacity", "vlc", "rhythmbox", "soundconverter"),
                         ("org.audacityteam.Audacity", "org.videolan.VLC", "org.gnome.Rhythmbox3")),
     "Internet and communication": (("firefox", "evolution", "thunderbird", "pidgin", "transmission-gtk"),
