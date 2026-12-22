@@ -1,6 +1,6 @@
 # Credits
 
-SerrebiOS is an independent distribution made from the work of these projects. Bundled programs, firmware and drivers retain their respective licenses.
+SerrebiOS is an independent distribution, and I didn't write most of what's in it. These are the projects it's made from. Bundled programs, firmware and drivers keep their own licenses.
 
 - [Fedora package sources](https://src.fedoraproject.org/) and [KIWI descriptions](https://forge.fedoraproject.org/releng/fedora-kiwi-descriptions)
 - [Evolution](https://gitlab.gnome.org/GNOME/evolution), [Evolution Data Server](https://gitlab.gnome.org/GNOME/evolution-data-server) and [Evolution EWS](https://gitlab.gnome.org/GNOME/evolution-ews)

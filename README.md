@@ -1,6 +1,6 @@
 # SerrebiOS
 
-A vibe-coded Linux system for blind people, built on Fedora 45 with the MATE desktop. It talks from the first start, runs live from a USB drive and installs with a screen reader.
+A vibe-coded Linux system for blind people, built on Fedora 45 with the MATE desktop. It talks from the first start, runs live from a USB drive, and you can install it yourself with a screen reader.
 
 [![Join SerrebiProjects on Telegram](https://img.shields.io/badge/Telegram-SerrebiProjects-2CA5E0?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/SerrebiProjects)
 
@@ -39,21 +39,23 @@ More serrebi projects: [projects.serrebiradio.com](https://projects.serrebiradio
 
 ## Help
 
-This README is a summary. The [user guide](docs/user-guide.md) explains every feature, key and setting under its own heading. The [Hearthstone guide](docs/hearthstone.md) walks through installing Battle.net and Hearthstone, and applying the Hearthstone Access patch. The [changelog](CHANGELOG.md) lists what is new in each release.
+This README is a mix of user and contributor material, and only a summary. The [user guide](docs/user-guide.md) is the real manual: every feature, key and setting, each under its own heading.
+
+Two games have guides of their own. The [Minecraft guide](docs/minecraft.md) sets up United Minecraft, and the [Hearthstone guide](docs/hearthstone.md) walks through Battle.net, the game and the Hearthstone Access patch. For a version-by-version history, see the [changelog](CHANGELOG.md).
 
 ## Download and install
 
-Already running SerrebiOS 45? [Upgrade through DNF](docs/user-guide.md#upgrade-an-existing-installation) without reinstalling Fedora. The full app selection is optional.
+Already running SerrebiOS 45? [Upgrade through DNF](docs/user-guide.md#upgrade-an-existing-installation) — no reinstall required. The full app selection is optional.
 
 You need an x86-64 computer and a USB drive of at least 16 GB. Writing the image erases that drive.
 
 1. Download the [live ISO (7.7 GB)](https://archive.org/download/serrebios-45-20261219/SerrebiOS-45.20261219.x86_64.iso) and its [SHA-256 checksum](https://archive.org/download/serrebios-45-20261219/SerrebiOS-45.20261219.x86_64.iso.sha256).
 2. Check the ISO against the checksum.
 3. Write the ISO to the USB drive in raw or DD mode.
-4. Start the computer from the drive. SerrebiOS starts by itself after ten seconds and speaks. Your internal disks are not changed.
+4. Start the computer from the drive. SerrebiOS starts by itself after ten seconds and speaks. It doesn't change your internal disks, so try it first.
 5. To install, open **Install SerrebiOS** on the desktop. Nothing is written until you confirm. Choosing the whole disk erases Windows and everything else on it, so back up first.
 
-Read [Boot and install](docs/user-guide.md#boot-and-install) before you install next to Windows.
+Planning to keep Windows? Read [Boot and install](docs/user-guide.md#boot-and-install) before you install next to it.
 
 The [Internet Archive page](https://archive.org/details/serrebios-45-20261219) has the release notes and files. The [SourceForge files page](https://sourceforge.net/projects/serrebios/files/) lists mirrors.
 
@@ -63,38 +65,38 @@ SerrebiOS 45.20261218.1: [live ISO (9.57 GB)](https://archive.org/download/serre
 
 ## Privacy policy
 
-SerrebiOS has no telemetry, analytics or accounts of its own. It makes these connections by itself:
+SerrebiOS has no telemetry, analytics or accounts of its own. It does make some connections by itself:
 
-- Address lookups go to NextDNS, through a profile that the SerrebiOS project runs with logs turned off. NextDNS handles them under its [privacy policy](https://nextdns.io/privacy). You can [choose another service](docs/user-guide.md#dns-configuration) or [turn it off](docs/user-guide.md#nextdns).
+- Address lookups go to NextDNS, through a profile that I run for the project with logs turned off. NextDNS handles them under its [privacy policy](https://nextdns.io/privacy). You can [choose another service](docs/user-guide.md#dns-configuration) or [turn it off](docs/user-guide.md#nextdns).
 - The network connection is checked against a Fedora server, which also detects sign-in pages.
 - The time zone is looked up from your internet address during installation, or the first time an offline installation goes online.
-- Updates come from the [signed SerrebiOS repository](https://dnf.serrebiradio.com/), Fedora, RPM Fusion, Flathub, GitHub and the other [sources](CREDITS.md) of the included programs. Zoom and Bitwarden are downloaded after installation.
+- Updates come from the [signed SerrebiOS repository](https://dnf.serrebiradio.com/), Fedora, RPM Fusion, Flathub, GitHub and the other [sources](CREDITS.md) of the included programs. Zoom, Bitwarden, Discord, Edge, Signal and Portal for Teams are downloaded after installation, and you can [prevent that](docs/user-guide.md#telegram-zoom-and-bitwarden).
 
-Dictation stays on your computer. The programs and cloud services you use have their own privacy policies.
+What you dictate stays on your computer. The programs and cloud services you choose to use each have their own privacy policy.
 
 ## Building
 
-Run `sudo sh build.sh` from this directory on a Linux host with Docker and Git. The build uses a privileged container. Set `WORK` to a dedicated build directory if needed. The default is `/root/serrebios`. A rebuild replaces the contents of `out`, `out-build` and the temporary KIWI checkout. Save earlier images elsewhere first.
+Run `sudo sh build.sh` from this directory on a Linux host with Docker and Git. The build uses a privileged container. Set `WORK` to a dedicated build directory if needed. The default is `/root/serrebios`. A rebuild replaces the contents of `out`, `out-build` and the temporary KIWI checkout, so move any image you want to keep somewhere else first.
 
-Successful builds remove the temporary image tree and Linda export. Rebuilds reuse KIWI downloads and one verified Evolution RPM set under `$WORK/cache`. Delete this directory between builds to force fresh downloads and recompilation. The separate Docker volume `linda-nix` holds Linda's build inputs.
+Successful builds remove the temporary image tree and Linda export. Rebuilds reuse KIWI downloads and one verified Evolution RPM set under `$WORK/cache`. If you want everything fresh, delete this directory between builds. The separate Docker volume `linda-nix` holds Linda's build inputs.
 
-The [DNF packaging repository](https://github.com/serrebidev/SerrebiOS-Repo-DNF) supplies the seven bundled Serrebi apps and the desktop integration package. Publish any changes to its desktop-files list and their contents before building a release. The RPM installation replaces those overlay files.
+The [DNF packaging repository](https://github.com/serrebidev/SerrebiOS-Repo-DNF) supplies the seven bundled Serrebi apps and the desktop integration package. Publish any changes to its desktop-files list and their contents before building a release, because the RPM installation replaces those overlay files.
 
-The ISO and checksum appear in `$WORK/out`. The build fetches current packages and application releases. It does not reproduce historical images byte for byte.
+The ISO and checksum appear in `$WORK/out`. The build always fetches current packages and application releases, so it won't reproduce an old image byte for byte.
 
-Run `sudo python3 test-vm.py /absolute/path/to/image.iso` on an Ubuntu host with KVM, QEMU, OVMF, ntfs-3g and Python 3. The test uses a temporary disk overlay and checks the live system, speech, installer startup and login. It also checks that a virtual disk holding Windows stays unchanged. Add `--install` to test a full installation instead: it erases that virtual disk through the installer, then starts the installed system and logs in.
+Run `sudo python3 test-vm.py /absolute/path/to/image.iso` on an Ubuntu host with KVM, QEMU, OVMF, ntfs-3g and Python 3. The test uses a temporary disk overlay and checks the live system, speech, installer startup and login. It also makes sure that a virtual disk holding Windows stays unchanged. Add `--install` to test a full installation instead: it erases that virtual disk through the installer, then starts the installed system and logs in.
 
 ## Contributing
 
-Pull requests are welcome on [GitHub](https://github.com/serrebidev/SerrebiOS). [SourceForge](https://sourceforge.net/p/serrebios/code/) has the same source. Releases are on the Internet Archive and SourceForge.
+Pull requests are welcome on [GitHub](https://github.com/serrebidev/SerrebiOS). If SerrebiOS has been useful to you, open a PR with a fix or feature and I'll review it. [SourceForge](https://sourceforge.net/p/serrebios/code/) has the same source. Releases are on the Internet Archive and SourceForge.
 
 The source contains the image configuration, application updaters and tests. The system keeps Fedora package identifiers and signed EFI paths for compatibility.
 
 ## License
 
-SerrebiOS's own files in this repository are under the [MIT License](LICENSE). One file is not: `overlay/usr/local/bin/serrebios-dictate` is adapted from Sona Linux and is under the [GNU GPL, version 3 or later](LICENSES/GPL-3.0-or-later.txt).
+SerrebiOS's own files in this repository are under the [MIT License](LICENSE) — use them, change them, redistribute them, no permission needed. One file is different: `overlay/usr/local/bin/serrebios-dictate` is adapted from Sona Linux and is under the [GNU GPL, version 3 or later](LICENSES/GPL-3.0-or-later.txt).
 
-Bundled programs, firmware and drivers retain their respective licenses. The image includes nonfree components such as device firmware.
+Bundled programs, firmware and drivers keep their own licenses, and the image includes nonfree parts such as device firmware.
 
 ## Community and support
 
@@ -102,4 +104,4 @@ Report bugs and request features in [Issues](https://github.com/serrebidev/Serre
 
 ## Credits
 
-See [CREDITS.md](CREDITS.md) for the projects SerrebiOS is built from.
+SerrebiOS stands on a lot of other people's work. See [CREDITS.md](CREDITS.md) for the projects it's built from.

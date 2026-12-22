@@ -1,10 +1,10 @@
 # SerrebiOS desktop app review
 
-The Fedora 45 test image exposed 115 visible desktop entries and 56 hidden entries through GIO under MATE. This inventory groups launchers by task. It does not certify each app for screen reader use.
+The Fedora 45 test image exposed 115 visible desktop entries and 56 hidden entries through GIO under MATE. I went through all of them and grouped them by task, to decide what stays in the image. Being on this list doesn't mean an app works well with a screen reader.
 
 ## Available on demand
 
-LibreOffice and Thunderbird can be installed from Browse. Pluma handles plain text and Evolution handles mail. Users who need spreadsheets, presentations or rich text documents should install the relevant LibreOffice components before going offline.
+LibreOffice and Thunderbird can be installed from Browse. Pluma handles plain text and Evolution handles mail. If you need spreadsheets, presentations or rich text documents, install the LibreOffice parts you want before you go offline.
 
 ## Accessibility and personal apps
 
@@ -72,4 +72,4 @@ Keep the 56 hidden entries with their packages. These include desktop services, 
 
 ## Where the space went
 
-See the [image size audit](README.md#image-size-audit) for package sizes and the tradeoffs behind the removals.
+The [image size audit](CHANGELOG.md#image-size-audit) has the package sizes and why I removed what I did.

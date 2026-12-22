@@ -1,6 +1,6 @@
 # Changelog
 
-Newest release first. The [user guide](docs/user-guide.md) explains each feature.
+What's new in each release, newest first. If something here sounds useful, the [user guide](docs/user-guide.md) explains how to use it.
 
 ## 45.20261222
 
