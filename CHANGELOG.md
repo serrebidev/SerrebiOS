@@ -11,6 +11,10 @@ What's new in each release, newest first. If something here sounds useful, the [
 - App Store, Browse has separate sections for Serrebi apps, Orinks apps, masonasons apps and accessible apps by other developers.
 - **Remove Applications** no longer risks waiting forever when Arch is set up, or when you close its terminal early. When it removes a Debian, Ubuntu or Arch program, that program's menu entry and command go too.
 - The daily Debian, Ubuntu and Arch update no longer gets stuck when App Store or a terminal starts the same one at that moment.
+- Programs you open from Debian, Ubuntu or Arch during the daily update stay open when the update ends.
+- Flatpak apps can open links in your browser and show the windows for opening and saving files. The service for that never started on MATE.
+- Enter on a book, a Word file or a presentation in Caja opens it in Paperback, or in LibreOffice if you installed it. EPUB and Word files used to open in the archive manager. Enter on an MSI file starts the Windows installer in Wine.
+- App Store lists Debian and Ubuntu updates, and all details of their packages, when the system language is not English.
 
 ## 45.20261222
 

@@ -81,7 +81,8 @@ BOX_LOCKS = {box: threading.Lock() for box, _, _ in CONTAINERS.values()}
 
 def box_output(box, *command):
     with BOX_LOCKS[box]:
-        return output(["distrobox", "enter", box, "--", *command])
+        # The answers are read here, and pacman translates them.
+        return output(["distrobox", "enter", box, "--", "env", "LC_ALL=C.UTF-8", *command])
 
 
 def speak(text):

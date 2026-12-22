@@ -1,0 +1,12 @@
+# Fedora's unit without Requisite=graphical-session.target. MATE never starts that target, so the
+# portal never ran, and Flatpak apps could not open links or file windows.
+[Unit]
+Description=Portal service
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=dbus
+BusName=org.freedesktop.portal.Desktop
+ExecStart=/usr/libexec/xdg-desktop-portal
+Slice=session.slice

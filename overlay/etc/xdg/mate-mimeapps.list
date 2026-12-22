@@ -1,2 +1,16 @@
 [Default Applications]
 application/vnd.debian.binary-package=debian-install-package.desktop
+# Paperback reads books and documents. LibreOffice opens its files when it is installed.
+application/epub+zip=trypsynth-paperback.desktop
+application/x-fictionbook+xml=trypsynth-paperback.desktop
+application/x-mobipocket-ebook=trypsynth-paperback.desktop
+application/vnd.amazon.mobi8-ebook=trypsynth-paperback.desktop
+application/vnd.ms-htmlhelp=trypsynth-paperback.desktop
+application/msword=libreoffice-writer.desktop;org.libreoffice.LibreOffice.writer.desktop;trypsynth-paperback.desktop
+application/rtf=libreoffice-writer.desktop;org.libreoffice.LibreOffice.writer.desktop;trypsynth-paperback.desktop
+application/vnd.oasis.opendocument.text=libreoffice-writer.desktop;org.libreoffice.LibreOffice.writer.desktop;trypsynth-paperback.desktop
+application/vnd.openxmlformats-officedocument.wordprocessingml.document=libreoffice-writer.desktop;org.libreoffice.LibreOffice.writer.desktop;trypsynth-paperback.desktop
+application/vnd.ms-powerpoint=libreoffice-impress.desktop;org.libreoffice.LibreOffice.impress.desktop;trypsynth-paperback.desktop
+application/vnd.oasis.opendocument.presentation=libreoffice-impress.desktop;org.libreoffice.LibreOffice.impress.desktop;trypsynth-paperback.desktop
+application/vnd.openxmlformats-officedocument.presentationml.presentation=libreoffice-impress.desktop;org.libreoffice.LibreOffice.impress.desktop;trypsynth-paperback.desktop
+application/x-msi=wine.desktop

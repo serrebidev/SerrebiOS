@@ -792,6 +792,11 @@ check("Beta sources are set up: Flathub Beta and the Mozilla channel repository"
       "flathub-beta" in beta and "packages.mozilla.org/rpm/firefox" in beta
       and "includepkgs=firefox-beta" in beta and "RPM-GPG-KEY-mozilla-release" in beta, beta)
 
+# MATE does not start graphical-session.target, which Fedora's own portal unit needs.
+portal = run(f"{U} busctl --user get-property org.freedesktop.portal.Desktop /org/freedesktop/portal/desktop org.freedesktop.portal.FileChooser version; "
+             f"{U} gio mime application/epub+zip | head -1; {U} gio mime application/x-msi | head -1")
+check("Flatpak apps can open links and files, and books and MSI files have an app", bool(re.search(r"^u \d", portal, re.M))
+      and "trypsynth-paperback.desktop" in portal and "wine.desktop" in portal, portal)
 # Keep the speech test independent of mirrors and today's available updates.
 settings = run(f"{U} flatpak override --system --show; rpm -q xdg-desktop-portal-gtk at-spi2-core")
 check("Flatpak accessibility for Linda and Orca", all(value in settings for value in (

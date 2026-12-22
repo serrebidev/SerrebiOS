@@ -297,14 +297,18 @@ def require_box(source):
 BOX_LOCKS = {box: threading.Lock() for box, _, _ in CONTAINERS.values()}
 
 
+# The answers are read here, and apt and pacman translate them.
+ENGLISH = ("env", "LC_ALL=C.UTF-8")
+
+
 def box_run(box, *command):
     with BOX_LOCKS[box]:
-        return run(["distrobox", "enter", box, "--", *command])
+        return run(["distrobox", "enter", box, "--", *ENGLISH, *command])
 
 
 def box_output(box, *command):
     with BOX_LOCKS[box]:
-        return output(["distrobox", "enter", box, "--", *command])
+        return output(["distrobox", "enter", box, "--", *ENGLISH, *command])
 
 
 def box_search(box, *command):

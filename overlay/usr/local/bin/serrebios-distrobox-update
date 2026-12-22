@@ -16,8 +16,9 @@ enter() {
 
 # Entering a stopped container while App Store or a terminal also starts it can wait forever.
 # Give up on that one: the container runs by then, and entering a running one is safe.
+# The scope keeps the container, and programs opened in it meanwhile, running after this service ends.
 wake() {
-	timeout -k 5 120 distrobox enter "$1" -- true </dev/null >/dev/null 2>&1
+	timeout -k 5 120 systemd-run --user --scope --quiet distrobox enter "$1" -- true </dev/null >/dev/null 2>&1
 }
 
 for box in debian ubuntu; do
