@@ -1,0 +1,16 @@
+[Unit]
+Description=Update Flatpaks and programs from npm, pip, uv and others
+Wants=network-online.target
+After=network-online.target
+ConditionKernelCommandLine=!rd.live.image
+
+[Service]
+Type=oneshot
+# The check can run before Wi-Fi is back, as after sleep. Try again, waiting longer each time.
+Restart=on-failure
+RestartSec=2min
+RestartSteps=5
+RestartMaxDelaySec=4h
+ExecStart=/usr/local/bin/serrebios-programs-update
+Nice=19
+IOSchedulingClass=idle

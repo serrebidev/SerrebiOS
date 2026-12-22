@@ -87,7 +87,7 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	for command in apt apt-get apt-cache apt-mark; do ln -sfn debian /usr/local/bin/$command; done
 	ln -sfn ubuntu /usr/local/bin/ubuntu-install
 	for command in arch-install aur-install; do ln -sfn archlinux /usr/local/bin/$command; done
-	systemctl --global enable serrebios-distrobox-update.timer
+	systemctl --global enable serrebios-distrobox-update.timer serrebios-programs-update.timer
 	systemctl --global enable serrebios-linda-speech-sync.service serrebios-linda-speech-sync.path
 	# Snap programs: the socket starts snapd on demand, and classic snaps expect
 	# /snap to point at snapd's directory. A desktop snap's own interface
@@ -142,7 +142,7 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	semodule -n -i /usr/share/selinux/packages/serrebios-brltty.cil
 	# The first account and the login screen need no polkit check to use braille. BRLTTY leaks memory on each.
 	echo 'api-parameters Auth=keyfile:/etc/brlapi.key+user:1000+user:lightdm+polkit' >>/etc/brltty.conf
-	systemctl enable nix-daemon.socket dnf5-automatic.timer linda-update.timer \
+	systemctl enable nix-daemon.socket dnf5-automatic.timer linda-update.timer serrebios-programs-update.timer \
 		$(printf 'source-app-update@%s.timer ' $source_apps) serrebios-install-speech.path \
 		zoom-update.timer bitwarden-install.timer discord-install.timer edge-install.timer signal-install.timer teams-install.timer driver-install.timer serrebios-timezone.service serrebios-greeter-speech.service \
 		akmods.service brltty.service tailscaled.service snapd.socket

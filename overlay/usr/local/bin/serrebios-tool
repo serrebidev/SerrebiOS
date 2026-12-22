@@ -8,12 +8,16 @@ if (( EUID == 0 )); then
 fi
 base=${XDG_DATA_HOME:-$HOME/.local/share}/serrebios/tools
 case "$tool" in
-    claude) package=@anthropic-ai/claude-code@2.1.353 ;;
-    codex) package=@openai/codex@0.179.0 ;;
-    brave-devtools|brave-devtools-mcp|brave-mcp) package=brave-mcp@1.15.0 ;;
-    firecrawl-mcp) package=firecrawl-mcp@3.46.0 ;;
-    freebuff) package=freebuff@0.2.39 ;;
-    muse-cli|musecli) exec uvx --from muse-cli==0.3.34 muse-cli "$@" ;;
+    claude) package=@anthropic-ai/claude-code ;;
+    codex) package=@openai/codex ;;
+    brave-devtools|brave-devtools-mcp|brave-mcp) package=brave-mcp ;;
+    firecrawl-mcp) package=firecrawl-mcp ;;
+    freebuff) package=freebuff ;;
+    muse-cli|musecli)
+        # An installed tool, unlike uvx, is one that serrebios-programs-update keeps current.
+        bin=$(uv tool dir)/muse-cli/bin/muse-cli
+        [[ -x $bin ]] || uv tool install --quiet muse-cli >&2
+        exec "$bin" "$@" ;;
     tty-clock)
         archlinux test -x /usr/bin/tty-clock || arch-install tty-clock
         exec archlinux /usr/bin/tty-clock "$@" ;;
@@ -25,23 +29,40 @@ case "$tool" in
         digest=695269281547bbbcf47fe74633027a0e4ddc13a61060c686a7217e85d314e45e
         set -- --force-renderer-accessibility "$@" ;;
     claudio)
-        url=https://github.com/ctoth/claudio/releases/download/v1.14.0/claudio-linux-amd64
-        digest=7f9a92975f5f9183350acfb57e495260fbb76bab22f326c44f67f81045616132 ;;
+        repo=ctoth/claudio asset=claudio-linux-amd64 ;;
     rtk)
-        url=https://github.com/rtk-ai/rtk/releases/download/v1.4.0/rtk-x86_64-unknown-linux-musl.tar.gz
-        digest=de84bd34266d0bcf78b7a33c94e603611ad29df3eacf8cc24cec411466d141c9 ;;
+        repo=rtk-ai/rtk asset=rtk-x86_64-unknown-linux-musl.tar.gz ;;
     *) echo "Use the installed command link." >&2; exit 2 ;;
 esac
+# serrebios-programs-update keeps these at the newest version, in place.
 if [[ -n ${package:-} ]]; then
     prefix=$base/${package//\//-}
+    # Earlier SerrebiOS versions had the version in the folder's name.
+    for old in "$prefix"@*; do
+        [[ -x $prefix/bin/$tool || ! -x $old/bin/$tool ]] || prefix=$old
+    done
     if [[ ! -x $prefix/bin/$tool ]]; then
         mkdir -p "$prefix"
-        (cd "$prefix" && npm install --global --prefix "$prefix" --no-fund --no-audit "$package" >&2)
+        (cd "$prefix" && npm install --global --prefix "$prefix" --no-fund --no-audit "$package@latest" >&2)
     fi
     exec "$prefix/bin/$tool" "$@"
 fi
-dir=$base/$tool-$digest
-if [[ ! -x $dir/$tool ]]; then
+if [[ -n ${repo:-} ]]; then
+    dir=$base/$tool
+    if [[ -x $dir/$tool && ${1:-} != --serrebios-update ]]; then exec "$dir/$tool" "$@"; fi
+    found=$(curl --proto '=https' -fsSL --retry 2 "https://api.github.com/repos/$repo/releases/latest" | python3 -c '
+import json, sys
+print(*next((a["digest"].removeprefix("sha256:"), a["browser_download_url"])
+            for a in json.load(sys.stdin)["assets"] if a["name"] == sys.argv[1]))' "$asset")
+    read -r digest url <<<"$found"
+    if [[ ${1:-} == --serrebios-update ]]; then
+        [[ $digest != "$(cat "$dir/digest" 2>/dev/null)" ]] || exit 0
+        rm -f -- "$dir/digest"
+    fi
+else
+    dir=$base/$tool-$digest
+fi
+if [[ ! -x $dir/$tool || ${1:-} == --serrebios-update ]]; then
     mkdir -p "$dir"
     work=$(mktemp -d "$dir/.download.XXXXXXXX")
     trap 'rm -rf -- "$work"' EXIT
@@ -57,7 +78,9 @@ if [[ ! -x $dir/$tool ]]; then
     esac
     chmod 755 "$work/bin"
     mv -fT "$work/bin" "$dir/$tool"
+    echo "$digest" >"$dir/digest"
     rm -rf -- "$work"
     trap - EXIT
+    [[ ${1:-} != --serrebios-update ]] || exit 0
 fi
 exec "$dir/$tool" "$@"

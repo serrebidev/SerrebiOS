@@ -1,5 +1,6 @@
 #!/usr/bin/python3
 """Keyboard-first package search and updates for MATE."""
+import json
 import os
 import re
 import shutil
@@ -14,7 +15,7 @@ from pathlib import Path
 import gi
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
-from gi.repository import Gdk, GLib, Gtk
+from gi.repository import Gdk, Gio, GLib, Gtk
 
 
 # Match repository IDs exactly so a category never installs a keyword match.
@@ -1036,6 +1037,55 @@ updates = Page("Updates", "Check for available updates.")
 check = updates.target = Gtk.Button.new_with_mnemonic("_Check again")
 check.connect("clicked", lambda _: updates.start(None, True))
 updates.controls.add(check)
+
+
+def schedule_updates(*args):
+    tool = "/usr/local/bin/serrebios-update-schedule"
+    try:
+        state = json.loads(run([tool]).stdout)
+    except (OSError, ValueError) as error:
+        return message("Could not read the update settings.", str(error))
+    dialog = Gtk.Dialog(title="Automatic updates", transient_for=window, modal=True)
+    dialog.add_buttons("_Cancel", Gtk.ResponseType.CANCEL, "_Save", Gtk.ResponseType.OK)
+    dialog.set_default_response(Gtk.ResponseType.OK)
+    grid = Gtk.Grid(row_spacing=8, column_spacing=12, border_width=12)
+    dialog.get_content_area().add(grid)
+    choices = {}
+    for row, (key, text, often) in enumerate(state["sources"]):
+        choices[key] = choice = Gtk.ComboBoxText()
+        for name, words in state["often"].items():
+            choice.append(name, words)
+        choice.set_active_id(often)
+        label = Gtk.Label(label=text, xalign=0)
+        label.set_mnemonic_widget(choice)
+        grid.attach(label, 0, row, 1, 1)
+        grid.attach(choice, 1, row, 1, 1)
+    dialog.show_all()
+    accepted = dialog.run() == Gtk.ResponseType.OK
+    changes = [f"{key}={choices[key].get_active_id()}" for key, _, often in state["sources"]
+               if choices[key].get_active_id() != often]
+    dialog.destroy()
+    if not accepted or not changes:
+        return
+
+    def finished(process, result):
+        _, _, error = process.communicate_utf8_finish(result)
+        schedule.set_sensitive(True)
+        # Some of the changes may have worked, so the account's own timers are read again either way.
+        applied = run([tool, "apply"])
+        if process.get_successful() and applied.returncode == 0:
+            message("Automatic updates changed.")
+        elif process.get_exit_status() not in (126, 127):  # not a closed password window
+            message("Not every change was saved.", "\n".join(filter(None, [error.strip(), applied.stderr.strip()])))
+
+    schedule.set_sensitive(False)
+    process = Gio.Subprocess.new(["pkexec", tool, "set", *changes], Gio.SubprocessFlags.STDERR_PIPE)
+    process.communicate_utf8_async(None, None, finished)
+
+
+schedule = Gtk.Button.new_with_mnemonic("Choose _when to update")
+schedule.connect("clicked", schedule_updates)
+updates.add(schedule)  # not in the controls, which are off during a check
 
 drivers = Page("Drivers", "Check this PC's hardware and its drivers.")
 drivers.action.set_label("_Install and update drivers")

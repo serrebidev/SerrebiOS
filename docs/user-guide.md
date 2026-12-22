@@ -16,7 +16,7 @@ Ctrl+Super+Arrow switches workspaces, which leaves Ctrl+Alt+Arrow to Linda for n
 
 ## App search and power
 
-This is the quickest way to open anything. Tap and release either **Windows key**, or press **Alt+F3**. Type an app name such as `pluma` and press Enter to launch the first match. Not sure it's the right one? Press Down to hear the first result, then use the arrows to choose another. Escape closes search. Holding the Windows key with another key still works for shortcuts.
+This is the quickest way to open anything. Tap and release either **Windows key**, or press **Alt+F3**. Type an app name such as `pluma` and press Enter to launch the first match. Not sure it's the right one? Press Down to hear the first result, then use the arrows to choose another. When no app matches, Enter [searches the web](#search-the-web) for what you typed. Escape closes search. Holding the Windows key with another key still works for shortcuts.
 
 Press **Tab** to move past the results to **Folders**, then **Power**. Folders lists Home, Downloads, Documents, Music, Videos, Pictures and Desktop. Use the arrows and press Enter to open one in Caja. Alt+O jumps straight to Folders.
 
@@ -178,9 +178,12 @@ An installed system keeps itself up to date, and it never restarts on its own. A
 - **Zoom**: every hour, while it's closed.
 - **Snaps**: several times a day, by snapd itself.
 - **Drivers**: missing ones are looked for once a day. See [Drivers](#drivers).
-- **Flatpaks**: these are yours to check, with Alt+C in the App Store.
+- **Flatpaks**: once a day.
+- **npm, pip, uv, pipx, Rust (rustup) and Nix**: once a day, every program you installed with them, in your account and for the whole PC. That goes for the AI tools SerrebiOS downloads on first use too. A Python package you installed from your own folder or from Git is left alone, and so is a uv tool you installed at one exact version. Programs you compiled with `cargo install` or `go install` are yours to update.
 
 If the PC is offline at that moment, such as just after waking up, it tries again.
+
+Want it more often, less often or not at all? Open **Software Updates** and press **Alt+W**, **Choose when to update**. Each line above has its own choice: every hour, every 6 hours, every day, every week or never. Pick with the arrows, press Tab for the next one, then Alt+S to save. It asks for your password, and the choices count for everyone who uses the PC. If you choose never, check for updates yourself now and then: they fix security holes.
 
 ## Laptops and battery
 
@@ -232,12 +235,12 @@ Open **App Store** from the MATE menu. Ctrl+Page Up and Ctrl+Page Down move betw
 - **Home, Alt+F**. Type a package name or keyword and press Enter. You get up to 100 matches per source.
 - **Browse, Alt+B**. Choose one of 19 categories with the arrow keys, then press Alt+L to list featured apps from the sources you have on. There's far more than these lists show, so use Home to search for the rest.
 - **Installed, Alt+D**. Type part of an app name, or leave the field blank for all apps. Press Enter to hear the first match, and use the arrows to choose an app. Press Enter again to review removal. Cancel is selected by default. Check the full list of affected packages in the terminal before confirming. Alt+N returns to the name field and Alt+R refreshes the list.
-- **Updates, Alt+C**. Opening this tab checks for updates, and Alt+C checks again. The **Software Updates** launcher opens this tab directly.
+- **Updates, Alt+C**. Opening this tab checks for updates, and Alt+C checks again. Alt+W sets [how often each source updates by itself](#automatic-updates). The **Software Updates** launcher opens this tab directly.
 - **Drivers, Alt+V**. Lists this PC's hardware and its drivers. See [Drivers](#drivers).
 
 Installed lists desktop apps and Flatpaks. Several shortcuts may share one system package, and removing that package removes all of them. System Flatpaks and apps that SerrebiOS manages separately are listed for reference.
 
-Up and Down read each result and its source. On Home and Browse, Enter reviews the selected app for installation. On Updates, Enter or Alt+U reviews **all updates from the sources with results**, not only the one you're on. If both have updates, the system upgrade runs first, and Flatpak follows only if that worked. Each package manager asks for confirmation separately.
+Up and Down read each result and its source. On Home and Browse, Enter reviews the selected app for installation. On Updates, Enter or Alt+T reviews **all updates from the sources with results**, not only the one you're on. If both have updates, the system upgrade runs first, and Flatpak follows only if that worked. Each package manager asks for confirmation separately.
 
 All sources start turned on. Alt+Y toggles system packages, Alt+P toggles **Flatpak (Flathub)** and Alt+O toggles **Snap (Snap Store)**. Keep at least one selected. The first Flatpak search or category listing adds Flathub to your account. Flatpak updates cover apps and runtimes installed for you or for the whole system.
 
@@ -475,6 +478,16 @@ The [Hearthstone guide](hearthstone.md) has the full walkthrough, from installin
 SerrebiOS runs Windows programs through Wine. When you first open Windows Notepad, wait for **Starting Notepad** to close. Wine is preparing its new profile in the background, and you don't need to press Enter. On an installed system, this can also happen at login.
 
 Linda connects to Windows programs through a bridge that SerrebiOS sets up in Wine at login, and sets up again when Linda changes. The OpenEVV voices are installed there too, so Windows programs that speak through SAPI have a voice to use. None of this happens in the live session, because a Wine profile takes about 1 GB.
+
+## Search the web
+
+Press the Windows key, type **Search** and open **Search**. Type what you're looking for and press Enter, and you land in a list where each result reads its name, then its description, then its URL, then the search engines that found it. Enter opens one in your default browser. The context menu copies the URL or opens it in any browser you have.
+
+Alt+T picks the type of search, such as images, news or music, and Alt+E searches again. Results come from my SearXNG at [search.serrebiradio.com](https://search.serrebiradio.com). Ctrl+Comma opens Settings, where you turn search engines on and off or switch to an instance of your own. The [Search README](https://github.com/serrebidev/serrebi-search#readme) has every key.
+
+You don't have to open it first: tap the Windows key, type what you want to know, and press Enter when it says no app matches.
+
+Search arrives with the normal system updates.
 
 ## What I changed under the hood
 

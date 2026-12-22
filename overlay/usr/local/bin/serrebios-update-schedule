@@ -1,0 +1,110 @@
+#!/usr/bin/python3
+"""How often SerrebiOS updates each kind of software. Alone it prints the choices, "set KEY=OFTEN ..." changes them as root."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+OFTEN = {"hourly": "Every hour", "6hours": "Every 6 hours", "daily": "Every day", "weekly": "Every week",
+         "never": "Never automatically"}
+CALENDAR = {"hourly": "hourly", "6hours": "00/6:00", "daily": "daily", "weekly": "weekly"}
+# Key: label, what SerrebiOS does by itself, and the timers. A user timer runs in every account.
+SOURCES = {
+    "system": ("System packages and SerrebiOS apps", "hourly", [("system", "dnf5-automatic")]),
+    "linda": ("Linda", "daily", [("system", "linda-update")]),
+    "programs": ("Flatpaks, npm, Python and other downloaded programs", "daily",
+                 [("user", "serrebios-programs-update"), ("system", "serrebios-programs-update"),
+                  ("system", "source-app-update@sona-bt-pair")]),
+    "containers": ("Debian, Ubuntu and Arch", "daily", [("user", "serrebios-distrobox-update")]),
+    "snaps": ("Snaps", "6hours", []),
+    "zoom": ("Zoom", "hourly", [("system", "zoom-update")]),
+    "drivers": ("Missing drivers", "daily", [("system", "driver-install")]),
+}
+SNAP_TIMER = {"hourly": "00:00~24:00/24", "daily": "00:00-24:00", "weekly": "sun,00:00-24:00"}
+SNAP_CHOICE = Path("/etc/serrebios-snap-updates")  # only root may ask snapd
+
+
+def systemctl(scope, *command, check=True):
+    return subprocess.run(["systemctl", *(["--global"] if scope == "user" else []), *command], check=check,
+                          stdout=subprocess.PIPE, text=True).stdout.strip()
+
+
+def drop_in(scope, timer):
+    return Path(f"/etc/systemd/{scope}/{timer}.timer.d/zz-schedule.conf")
+
+
+def current(key):
+    _, default, timers = SOURCES[key]
+    if key == "snaps":
+        return SNAP_CHOICE.read_text().strip() if SNAP_CHOICE.exists() else default
+    scope, timer = timers[0]
+    if systemctl(scope, "is-enabled", f"{timer}.timer", check=False) != "enabled":
+        return "never"
+    if not drop_in(scope, timer).exists():
+        return default
+    lines = drop_in(scope, timer).read_text().splitlines()
+    return next((often for often, when in CALENDAR.items() if f"OnCalendar={when}" in lines), default)
+
+
+def set_snaps(often):
+    if often == "never":
+        subprocess.run(["snap", "refresh", "--hold"], check=True)
+    else:
+        subprocess.run(["snap", "refresh", "--unhold"], check=True)
+        # An empty value brings back snapd's own four times a day.
+        subprocess.run(["snap", "set", "system", f"refresh.timer={SNAP_TIMER.get(often, '')}"], check=True)
+    SNAP_CHOICE.write_text(often + "\n")
+
+
+def set_timer(scope, timer, often, default):
+    unit = f"{timer}.timer"
+    if often == "never":
+        systemctl(scope, "disable", *(["--now"] if scope == "system" else []), unit)
+        return
+    path = drop_in(scope, timer)
+    if often == default:
+        path.unlink(missing_ok=True)
+    else:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        # The empty line drops the unit's own times. Persistent catches up on a time missed while the PC was off.
+        path.write_text(f"[Timer]\nOnCalendar=\nOnCalendar={CALENDAR[often]}\nPersistent=true\n")
+    systemctl(scope, "enable", unit)
+    if scope == "system":
+        systemctl(scope, "daemon-reload")
+        systemctl(scope, "restart", unit)
+
+
+def main(arguments):
+    if not arguments:
+        print(json.dumps({"often": OFTEN, "sources": [[key, row[0], current(key)] for key, row in SOURCES.items()]}))
+        return
+    if arguments[0] == "apply":  # in the account itself: user timers read the new times at once
+        subprocess.run(["systemctl", "--user", "daemon-reload"], check=True)
+        for key, (_, _, timers) in SOURCES.items():
+            for scope, timer in timers:
+                if scope == "user":
+                    subprocess.run(["systemctl", "--user", "stop" if current(key) == "never" else "restart",
+                                    f"{timer}.timer"], check=True)
+        return
+    changes = dict(argument.partition("=")[::2] for argument in arguments[1:])
+    if arguments[0] != "set" or not changes or not all(k in SOURCES and v in OFTEN for k, v in changes.items()):
+        sys.exit("Usage: serrebios-update-schedule [apply | set KEY=OFTEN ...]\n"
+                 f"KEY: {', '.join(SOURCES)}\nOFTEN: {', '.join(OFTEN)}")
+    if os.geteuid() != 0:
+        sys.exit("Run this as root.")
+    failed = []
+    for key, often in changes.items():
+        label, default, timers = SOURCES[key]
+        try:
+            if key == "snaps":
+                set_snaps(often)
+            for scope, timer in timers:
+                set_timer(scope, timer, often, default)
+        except (OSError, subprocess.CalledProcessError) as error:
+            failed.append(f"{label}: {error}")
+    if failed:
+        sys.exit("\n".join(failed))
+
+
+main(sys.argv[1:])

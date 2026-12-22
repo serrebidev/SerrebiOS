@@ -4,6 +4,7 @@ enable nix-daemon.socket
 enable dnf5-automatic.timer
 disable serrebi-apps-update.timer
 enable linda-update.timer
+enable serrebios-programs-update.timer
 disable fauxdacious-update.timer
 disable openevv-update.timer
 enable zoom-update.timer

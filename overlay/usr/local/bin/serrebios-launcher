@@ -25,11 +25,12 @@ FOLDERS = (("Downloads", GLib.UserDirectory.DIRECTORY_DOWNLOAD), ("Documents", G
 # The session manager lets apps ask about unsaved work before logging out, restarting or shutting down.
 SESSION = (Gio.BusType.SESSION, "org.gnome.SessionManager", "/org/gnome/SessionManager", "org.gnome.SessionManager")
 LOGIN = (Gio.BusType.SYSTEM, "org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager")
+WEB_SEARCH = "/usr/bin/web-search"  # from serrebi-web-search
 POWER = (("Sleep", LOGIN, "Suspend", "(b)", (True,)), ("Hibernate", LOGIN, "Hibernate", "(b)", (True,)),
          ("Hybrid sleep", LOGIN, "HybridSleep", "(b)", (True,)), ("Log out", SESSION, "Logout", "(u)", (1,)),
          ("Restart", SESSION, "RequestReboot", "()", ()), ("Shut down", SESSION, "RequestShutdown", "()", ()))
-# The first match of the current search, already said aloud.
-top_match = None
+# The first match of the current search, already said aloud: None for no match, False before a search.
+top_match = False
 # The entry text the results on screen were built from, and the timer that
 # keeps the two together even if a change never reaches the search.
 shown_text = None
@@ -56,6 +57,10 @@ def speak(text):
         pass
 
 
+def no_match():
+    return "No matching apps. Enter searches the web." if os.access(WEB_SEARCH, os.X_OK) else "No matching apps."
+
+
 def search(entry):
     global top_match, shown_text
     shown_text = entry.get_text()
@@ -68,13 +73,13 @@ def search(entry):
     if matches:
         view.set_cursor(0)
     status.set_text("Enter opens the selected app. Tab moves to folders and Power. Escape closes search."
-                    if matches else "No matching apps.")
+                    if matches else no_match())
     # Say the first match as the search changes, so typing the search is
     # enough to hear what Enter will open.
     current = matches[0][0] if matches else None
     if term and current != top_match:
-        speak(current if current else "No matching apps.")
-    top_match = current if term else None
+        speak(current if current else no_match())
+    top_match = current if term else False
 
 
 def poll_filter():
@@ -120,8 +125,14 @@ def launch(*args):
         # lost on the way, Enter still opens it rather than only beeping.
         selected = results.get_iter_first()
     if selected is None:
-        if entry.get_text().strip():
-            speak("No matching apps.")
+        words = entry.get_text().strip()
+        if words and os.access(WEB_SEARCH, os.X_OK):
+            # Quoted, so the words stay one argument and none of them is read as a command or a %u.
+            command = f"{WEB_SEARCH} {GLib.shell_quote(words)}".replace("%", "%%")
+            app = Gio.AppInfo.create_from_commandline(command, "Search", Gio.AppInfoCreateFlags.NONE)
+            attempt("Could not open Search.", app.launch, [], entry.get_display().get_app_launch_context())
+        elif words:
+            speak(no_match())
         else:
             entry.get_display().beep()
         return

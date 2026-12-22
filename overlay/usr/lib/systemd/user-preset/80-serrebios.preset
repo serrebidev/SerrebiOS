@@ -1,4 +1,5 @@
 # User units this image turns on. The system preset of the same name covers system units.
 enable serrebios-distrobox-update.timer
+enable serrebios-programs-update.timer
 enable serrebios-linda-speech-sync.service
 enable serrebios-linda-speech-sync.path
