@@ -128,7 +128,7 @@ To use your own NextDNS profile, copy the servers after `DNS=` in the systemd-re
 
 ## DNS Configuration
 
-Press the Windows key, type **DNS** and open **DNS Configuration**. The list says which service is in use and what each one blocks. It has NextDNS with the SerrebiOS profile, Cloudflare (1.1.1.1), Google, Quad9, OpenDNS, AdGuard, CleanBrowsing, DNS4EU, DNS.SB and Custom. Cloudflare, OpenDNS and AdGuard also have family versions that block adult sites. Select a service and press **Enter**. All listed services are encrypted with DNS over TLS.
+Press the Windows key, type **DNS** and open **DNS Configuration**. The list says which service is in use and what each one blocks. It has 36 free services, starting with NextDNS and the SerrebiOS profile, then Cloudflare (1.1.1.1), Google, Quad9, OpenDNS, AdGuard, CleanBrowsing, CIRA Canadian Shield, DNS4EU and more. Custom is last. Several have family versions that block adult sites. Each service handles your lookups under its own privacy policy, and one far from you can be slower. Select a service and press **Enter**. All listed services are encrypted with DNS over TLS.
 
 For your own servers, press **Alt+S**, type their IP addresses with spaces between them and press **Enter**. Servers typed this way are not encrypted. For DNS over TLS, add `#` and the server's name to each address, such as `94.140.14.14#dns.adguard-dns.com`.
 
