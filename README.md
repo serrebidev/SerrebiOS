@@ -35,7 +35,8 @@ More serrebi projects: [projects.serrebiradio.com](https://projects.serrebiradio
 - The [Minecraft](docs/minecraft.md) launcher shortcut, United Minecraft mod and [Hearthstone helpers](docs/hearthstone.md) are included. Download the games separately.
 - Accessible apps for media and more: BlindRSS, BlindRadio, Accessible IPTV Client, blindDL, SerrebiTorrent, BlindPilot, BlindFB, FastGH, FastPlay, FastSMRW, TeamTalk, Fauxdacious and Sona Media Center.
 - [Fenrir Terminal](docs/user-guide.md#fenrir-terminal) is a terminal with a screen reader of its own.
-- [Bluetooth pairing](docs/user-guide.md#bluetooth) in a window you can actually read, with the code spoken.
+- [Casting](docs/user-guide.md#casting): Ctrl+Shift+C sends the whole computer to a Chromecast, DLNA, UPnP or AirPlay device, and Ctrl+Shift+W sends one window. AirPlay carries sound only.
+- [Bluetooth pairing](docs/user-guide.md#bluetooth) in a window you can actually read, with the code spoken. It also shows an iPhone's or Android phone's screen here.
 - [Change boot option](docs/user-guide.md#change-boot-option) restarts into Windows without a boot menu that doesn't talk.
 - Laptops run at full speed on the charger and [save power on battery](docs/user-guide.md#laptops-and-battery).
 - Support for the [Sound Blaster AE-9](docs/user-guide.md#sound-blaster-ae-9) and for Broadcom Wi-Fi in older Intel Macs.

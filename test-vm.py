@@ -1042,6 +1042,11 @@ sona = run("rpm -q chase-sona-tools chase-sona-media-center chase-sona-mud chase
            "test -s /opt/sona-tools/lib/dictate-worker.py && "
            "for t in sona-tools postroom sona-media-center sona-mud; do systemctl is-enabled -q source-app-update@$t.timer && echo timer-on-$t; done; echo sona-ok")
 check("The Sona programs are DNF packages, with no source update timers", "sona-ok" in sona and "timer-on-" not in sona, sona)
+cast = run("rpm -q serrebi-caster serrebi-scrcpy uxplay android-tools && firewall-cmd --list-services; "
+           f"{U} gsettings get org.mate.control-center.keybinding:/org/mate/desktop/keybindings/serrebios-cast-window/ action; "
+           "pgrep -u liveuser -af 'sona-bt-pair$' && echo agent-runs")
+check("Casting and phone screens have their programs, keys and firewall opening, and the Bluetooth agent runs",
+      "not installed" not in cast and "serrebios-cast" in cast and "caster --cast-window" in cast and "agent-runs" in cast, cast)
 nogames = run("test ! -e /usr/local/bin/serrebios-game && test ! -d /opt/space-battles && echo no-sona-games")
 check("No Sona games are included", "no-sona-games" in nogames, nogames)
 menu = run("cd /usr/local/share/applications; for f in *.desktop; do command -v $(sed -n 's/^Exec=//p' $f | head -1 | cut -d' ' -f1) >/dev/null "

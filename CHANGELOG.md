@@ -4,6 +4,9 @@ What's new in each release, newest first. If something here sounds useful, the [
 
 ## 45.20261223
 
+- **Ctrl+Shift+C** casts the whole computer to a TV or speaker, and **Ctrl+Shift+W** casts one window. The list shows every Chromecast, AirPlay, DLNA and UPnP device it finds. AirPlay carries sound only. In terminals, Ctrl+Shift+C no longer copies: use the Edit menu. See [Casting](docs/user-guide.md#casting).
+- **Your phone on this computer**, in Bluetooth Pairing, works: the programs that show an iPhone's or Android phone's screen were missing.
+- Bluetooth pairing codes are spoken again. The program for that has stopped at login since its last update.
 - **Search**, in app search, searches the web and reads the results as a plain list: name, description, URL and the search engines that found it. It arrives with the normal system updates. See [Search the web](docs/user-guide.md#search-the-web).
 - **App search** searches the web when no app matches: press Enter and Search opens with the results. It speaks only when an app matches.
 - Flatpaks, and what you installed with npm, pip, uv, pipx, rustup or Nix, now update once a day by themselves. So do Claude Code, Codex and the other AI tools SerrebiOS downloads for you, which used to stay at a fixed version. See [Automatic updates](docs/user-guide.md#automatic-updates).

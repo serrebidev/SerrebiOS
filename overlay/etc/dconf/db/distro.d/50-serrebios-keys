@@ -162,6 +162,16 @@ name='Next sound output'
 binding='<Control><Alt>s'
 action='sona-sound next'
 
+[org/mate/desktop/keybindings/serrebios-cast-screen]
+name='Cast the whole computer'
+binding='<Control><Shift>c'
+action='caster --cast-screen'
+
+[org/mate/desktop/keybindings/serrebios-cast-window]
+name='Cast one window'
+binding='<Control><Shift>w'
+action='caster --cast-window'
+
 [org/mate/desktop/keybindings/serrebios-dictate]
 name='Dictate'
 binding='<Shift><Alt>d'

@@ -54,6 +54,7 @@ Programs and tools:
 - **Windows+I** opens the Control Center. **Windows+U** opens Assistive Technologies.
 - **Windows+Pause** shows system information. **Ctrl+Shift+Escape** opens System Monitor.
 - **Ctrl+Alt+T** opens MATE Terminal.
+- **Ctrl+Shift+C** casts the whole computer to a TV or speaker. **Ctrl+Shift+W** casts one window. See [Casting](#casting).
 - **Windows+L** locks the computer.
 - **Ctrl+Alt+Delete** offers Lock Computer, Log Off, Shut Down, Change Password and Task Manager.
 - **Print Screen** copies the screen to the clipboard as a picture. **Alt+Print Screen** copies the active window.
@@ -93,7 +94,7 @@ To pair something yourself, open **Bluetooth Pairing** from app search. It's a p
 - **Pair a new device** makes this computer visible for 3 minutes, so you can pair from the other device. The button is **Get ready to pair**.
 - **Pair headphones, keyboards, mice and braille displays** is for when you start from this side. Choose the kind of device, put it in pairing mode and choose **Search for devices**. Pick it in the list and press Enter. **Forget this device** removes one.
 - **Play sound on this computer again** brings all sound, your screen reader included, back from the headphones to the computer's own speakers.
-- **Your phone on this computer** shows an iPhone's or Android phone's screen here and lets you control the phone from this keyboard. While the phone keyboard is on, press F1 for help and F12 to leave.
+- **Your phone on this computer** shows an iPhone's or Android phone's screen here and lets you control the phone from this keyboard. While the phone keyboard is on, press F1 for help and F12 to leave. An iPhone comes in over AirPlay: open Control Center on it, choose Screen Mirroring and pick this computer. An Android phone needs USB debugging or wireless debugging turned on, and the window explains how.
 
 **How to use this** and **How to pair devices**, in the same window, explain each step.
 
@@ -115,6 +116,28 @@ Linda includes the [Serrebi Add-on Store](https://git.serrebiradio.com/serrebi/n
 Press **Alt+Shift+D**, talk, then press it again. Your words are typed into the current window, copied to the clipboard and read back to you.
 
 The first use downloads a speech model of 190 MB. After that, dictation works offline, and what you say stays on your computer. It understands English only, and recording stops after ten minutes.
+
+## Casting
+
+Press **Ctrl+Shift+C** to cast the whole computer, picture and sound, or **Ctrl+Shift+W** to cast just one window with its own sound. My app Caster does the work.
+
+A window opens with everything on your network that can play: Chromecast, AirPlay and AirPlay 2, DLNA and UPnP, Sonos, Roku and Kodi. The search takes about six seconds, and the list fills in when it's done. For a window, choose it first. The one you were in is already selected.
+
+- Press Enter to cast to the selected device. To use several at once, tick them with Space first.
+- **Search again**, Alt+S, looks for devices once more.
+- **Stop casting**, Alt+T, ends it. Press either key again to get back here. While something plays, Caster also has an icon in the notification area.
+
+A few things to know:
+
+- AirPlay carries sound only, on AirPlay 2 devices too. No free program can send a picture to an Apple TV. Those devices say "sound only" in the list. Most TVs with AirPlay also take DLNA or Chromecast, and then you get the picture.
+- An Apple TV shows a four-digit code the first time, and Caster asks for it. After that it knows the device.
+- The picture arrives a few seconds late. That's fine for a film, but not for a game.
+- A minimized window opens before it's cast, because a hidden one has no picture.
+- These two keys used to belong to other programs. In a terminal, copy with the Edit menu, Alt+E, instead of Ctrl+Shift+C. In a browser, close a tab with Ctrl+W, and the whole window with Alt+F4 instead of Ctrl+Shift+W. To choose other keys, open Keyboard Shortcuts in the Control Center.
+
+TVs and speakers fetch the stream from your computer, so the firewall lets them reach Caster. The address of a screen or window cast has a secret part, so nobody else on the network can watch along.
+
+To get your phone's screen onto this computer instead, see [Bluetooth](#bluetooth).
 
 ## WiFi Settings
 

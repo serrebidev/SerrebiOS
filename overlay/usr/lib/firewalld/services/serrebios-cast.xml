@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<service>
+  <short>Casting</short>
+  <description>Lets TVs and speakers fetch what Caster sends them, and lets iPhones show their screen on this computer (UxPlay). Nothing answers on these ports unless one of the two is running.</description>
+  <port protocol="tcp" port="45100-45131"/>
+  <port protocol="udp" port="45100-45131"/>
+  <port protocol="tcp" port="7000-7001"/>
+  <port protocol="tcp" port="7100"/>
+  <port protocol="udp" port="6000-6001"/>
+  <port protocol="udp" port="7011"/>
+</service>
