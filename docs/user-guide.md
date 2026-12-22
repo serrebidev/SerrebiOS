@@ -172,7 +172,7 @@ Changing either one asks for your administrator password. It only works on compu
 
 An installed system keeps itself up to date, and it never restarts on its own. A new kernel or driver takes effect the next time you restart. The live USB doesn't update itself.
 
-- **System packages**: every hour. That covers Fedora, RPM Fusion, Brave, Chrome and the SerrebiOS repository, so most of the bundled apps too.
+- **System packages**: every hour. That covers Fedora, RPM Fusion, Brave, Chrome and the SerrebiOS repository, so most of the bundled apps too, and the daily Evolution build.
 - **Linda**: once a day, built from her newest source. You get the new version the next time you log in. If a build fails, the Linda you have keeps working.
 - **Debian, Ubuntu and Arch**: once a day, everything in them.
 - **Zoom**: every hour, while it's closed.
@@ -389,7 +389,7 @@ For accessible Minecraft Java setup, see [United Minecraft and Linda](minecraft.
 
 ## Mail and calendars
 
-Evolution handles mail, contacts and calendars, and opens mail links. SerrebiOS doesn't use Fedora's build of it. I build Evolution 3.63 or newer from GNOME's development branches, together with matching data server and Exchange (EWS) support. It comes with the image, so an installed system keeps that build until Fedora has a newer version.
+Evolution handles mail, contacts and calendars, and opens mail links. SerrebiOS doesn't use Fedora's build of it. I build Evolution 3.63 or newer from GNOME's development branches, together with matching data server and Exchange (EWS) support. A new build comes out every day that GNOME changes something, and an installed system gets it with its other updates.
 
 Your login password also opens the keyring where Evolution keeps its sign-in tokens, so you aren't asked for it separately. For iCloud mail, see [iCloud](#icloud). Prefer something else? Postroom is included too, and Thunderbird is in the App Store.
 
