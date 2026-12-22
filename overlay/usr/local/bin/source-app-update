@@ -14,14 +14,16 @@ dest=/opt/$app
 read -r rev ref < <(git ls-remote --exit-code --refs --sort=-version:refname "$url" "$ref" | head -1) ||
 	read -r rev ref < <(git ls-remote --exit-code "$url" HEAD)
 [[ $rev =~ ^[0-9a-f]{40}$ ]]
-if [[ $(cat "$dest/.revision" 2>/dev/null) == "$rev" ]]; then
+# Raise the number when the steps below change, so that installed systems build again.
+stamp="$rev 2"
+if [[ $(cat "$dest/.revision" 2>/dev/null) == "$stamp" ]]; then
 	echo "$app is current at $rev"
 	exit 0
 fi
 work=$(mktemp -d "/opt/.$app.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 chown reader-build "$work"
-runuser -u reader-build -- env HOME="$work" bash -s -- "$app" "$url" "$rev" "${ref#refs/tags/}" <<'BUILD'
+runuser -u reader-build -- env HOME="$work" bash -s -- "$app" "$url" "$rev" "$stamp" <<'BUILD'
 set -euo pipefail
 cd "$HOME"
 mkdir src new
@@ -37,13 +39,16 @@ app=$1
 case $app in
 sona-bt-pair)
 	install -Dm755 sona-bt-pair.py "$new/bin/sona-bt-pair"
-	install -Dm644 -t "$new/lib/sona-bt-pair" phone_link.py
+	rm sona-bt-pair.py
+	install -Dm644 -t "$new/lib/sona-bt-pair" ./*.py
+	# This loads all its modules but starts nothing. A version that cannot start must not replace one that can.
+	python3 -PB -c 'import runpy, sys; runpy.run_path(sys.argv[1], run_name="check")' "$new/bin/sona-bt-pair"
 	sed 's#@helper@#/opt/sona-bt-pair/bin/sona-bt-pair#' pair-now.sh >"$new/bin/sona-bt-pair-now"
 	chmod 755 "$new/bin/sona-bt-pair-now"
 	install -m644 LICENSE README.md "$new/"
 	;;
 esac
-echo "$3" >"$new/.revision"
+echo "$4" >"$new/.revision"
 BUILD
 chown -hR root:root "$work/new"
 if [[ -d $dest ]]; then
