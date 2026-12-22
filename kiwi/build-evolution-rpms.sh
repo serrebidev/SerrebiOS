@@ -1,5 +1,6 @@
 #!/bin/bash
 # Rebuild the three matching GNOME development packages with Fedora's packaging.
+# SerrebiOS-Repo-DNF sets RELEASE to its release number, for the packages that keep installed systems current.
 set -euo pipefail
 
 dnf -qy install curl git rpm-build 'dnf5-command(builddep)' createrepo_c xz
@@ -21,8 +22,10 @@ for package in evolution-data-server evolution evolution-ews; do
 	printf '3.63\n%s\n' "$version" | sort -VC
 
 	curl -fsSL --retry 3 "$fedora/$package.spec" -o "$spec"
-	sed -i -E "s/^Version:.*/Version: $version/; s/^Release:.*/Release: 0.1.$revision%{?dist}/; s#^Source:.*#Source: %{name}-%{version}.tar.xz#" "$spec"
+	sed -i -E "s/^Version:.*/Version: $version/; s/^Release:.*/Release: ${RELEASE:-0.1.$revision}%{?dist}/; s#^Source:.*#Source: %{name}-%{version}.tar.xz#" "$spec"
 	sed -i '/^%changelog$/,$d' "$spec"
+	# The DNF repository serves x86_64 file names only.
+	[[ -z ${RELEASE:-} ]] || sed -i '/^BuildArch:[[:space:]]*noarch/d' "$spec"
 	if [[ $package == evolution-data-server ]]; then
 		# The development branch bumps these SONAMEs and removes the old certificate prompter.
 		sed -i -E \
