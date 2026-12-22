@@ -1,5 +1,5 @@
 [Unit]
-Description=Check Ubuntu and Arch container programs for updates daily
+Description=Update the Debian, Ubuntu and Arch containers daily
 
 [Timer]
 OnCalendar=daily

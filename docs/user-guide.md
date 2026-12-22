@@ -201,7 +201,7 @@ On an installed system, type `apt-get install NAME` in MATE Terminal, or open **
 - `debian` opens a Debian command line. `debian COMMAND` runs one Debian command.
 - Debian stable is set up with main, contrib, non-free, non-free-firmware, updates, security and backports, all with source code. Popular outside repositories are added through Debian's `extrepo`, such as Google Chrome, Microsoft Edge, Visual Studio Code, Signal, Slack, Spotify, Steam, Docker, WineHQ, Mozilla and Deb Multimedia. Mozilla's repository carries the Firefox Beta, Developer Edition, Nightly and ESR packages. When Debian also has a package, Debian's version is used. `apt-get install -t trixie-backports NAME` installs the newer one from backports.
 - Debian runs in a Distrobox container, so it cannot replace Fedora's packages. It shares your home folder, so its programs can read and change your files. Drivers and system services still come from Fedora.
-- Software Updates does not update Debian programs. Run `apt-get update`, then `apt-get upgrade`.
+- Once a day, SerrebiOS updates everything in Debian: your programs and the system parts below them. **Software Updates** does it right away.
 - To remove Debian and every program in it, run `distrobox rm debian`.
 
 ## Ubuntu programs
@@ -212,7 +212,7 @@ On an installed system, type `ubuntu-install NAME` in MATE Terminal, or open **U
 - Ubuntu 24.04 LTS is set up with main, restricted, universe and multiverse, including updates, security and backports, all with source code. Mozilla's own repository is added as well, for the Firefox Beta, Developer Edition, Nightly and ESR packages Ubuntu does not carry; its signing key is checked against Mozilla's published fingerprint during setup, and the repository is skipped if the key does not match.
 - Ubuntu runs in a Distrobox container, so it cannot replace Fedora's packages. It shares your home folder, so its programs can read and change your files. Drivers and system services still come from Fedora.
 - Ubuntu programs use SerrebiOS's accessibility and speech. A program's windows register with the same accessibility service as SerrebiOS's own programs, so Linda reads them, and speech from inside Ubuntu goes through SerrebiOS's speech-dispatcher with Linda's voice and Linda's speech settings, not a voice or speed of its own, and follows them when you change them. A program still has to be accessible itself: one with no labels or no keyboard support stays silent, as it would on SerrebiOS itself.
-- Once a day, SerrebiOS updates only the Ubuntu programs you installed, with the libraries they need. It does not upgrade the rest of Ubuntu, and Software Updates does not show Ubuntu programs. Run `ubuntu sudo apt-get upgrade` yourself if you want everything in Ubuntu upgraded.
+- Once a day, SerrebiOS updates everything in Ubuntu: your programs and the system parts below them. It also takes the updates that Ubuntu offers to a part of its users first. **Software Updates** does it right away.
 - To remove Ubuntu and every program in it, run `distrobox rm ubuntu`.
 
 ## Arch programs
@@ -222,7 +222,7 @@ Arch is on, like Ubuntu and Debian. Nothing of Arch is downloaded until you firs
 - `arch-install NAME` installs from Arch's official repositories: core, extra and multilib. `aur-install NAME` installs from the AUR, the Arch community repository, using a helper called yay. `archlinux` opens an Arch command line. `archlinux COMMAND` runs one Arch command.
 - AUR packages are recipes the community publishes, built on your own PC when you install them. yay shows what a recipe will do before it builds. Read those prompts as you would any install prompt.
 - Arch programs use SerrebiOS's accessibility and speech, the same way Ubuntu programs do: windows register with SerrebiOS's accessibility service, and speech from inside Arch speaks through SerrebiOS's speech-dispatcher with Linda's voice and Linda's speech settings, and follows them when you change them.
-- Once a day, SerrebiOS updates only the Arch and AUR programs you installed, with the libraries they need. The rest of the container is not upgraded. Arch expects the whole system to move together, so leaving the rest behind is a trade-off: run `archlinux sudo pacman -Syu` yourself if you want the whole container upgraded.
+- Once a day, SerrebiOS updates everything in Arch: your Arch and AUR programs and the system parts below them. **Software Updates** does it right away.
 - To turn Arch off, run `serrebios-disable-arch`. Its install commands stop working and its programs stop updating. To turn it back on, run `serrebios-enable-arch` or open **Turn on Arch programs** from app search; it does not need setting up again. To remove Arch and every program in it, run `distrobox rm arch`.
 
 ## Snap programs
@@ -231,7 +231,7 @@ Snap is on, like the other sources. Type `sudo snap install NAME` in MATE Termin
 
 - `snap find NAME` searches the Snap Store. `snap list` shows your snaps. `sudo snap remove NAME` removes one.
 - Snap programs use SerrebiOS's accessibility and speech, the same way Ubuntu programs do. A desktop snap connects its desktop interface by itself when it is installed, and that connection is what lets its windows register with SerrebiOS's accessibility service and its speech reach SerrebiOS's speech-dispatcher, with Linda's voice and Linda's speech settings. A program still has to be accessible itself: one with no labels or no keyboard support stays silent, as it would on SerrebiOS itself.
-- Snaps update themselves. snapd checks the Snap Store several times a day and refreshes every snap on its own, whether you installed it or it came with another snap. That is snapd's own design and it differs from the Ubuntu and Arch rule, which updates only the programs you installed. Software Updates also lists snap updates that are waiting, and choosing them refreshes those snaps right away.
+- Snaps update themselves. snapd checks the Snap Store several times a day and refreshes every snap on its own, whether you installed it or it came with another snap. That is snapd's own design. Software Updates also lists snap updates that are waiting, and choosing them refreshes those snaps right away.
 - A few snaps ask for classic confinement, which means they run without the snap sandbox. App Store results mark them "classic confinement", and the App Store leaves those to you: read snap's own explanation in the terminal, then run `sudo snap install --classic NAME` yourself if you want that snap anyway.
 
 ## Drivers

@@ -1,10 +1,8 @@
 #!/bin/bash
-# Update the programs the user installed in the Ubuntu and Arch containers: only those
-# programs and the libraries they need, never a whole container upgrade. What the setup
-# installed is recorded in the container's /var/lib/serrebios-base-packages and is left
-# out. A container that was never set up is left alone. Arch counts as on by default:
-# it is left alone only when the user turned it off with serrebios-disable-arch.
-# Debian programs keep their manual updates.
+# Update everything in the Debian, Ubuntu and Arch containers: the programs the user
+# installed and the system parts below them, so no security update waits. A container
+# that was never set up is left alone. Arch counts as on by default: it is left alone
+# only when the user turned it off with serrebios-disable-arch.
 set -uo pipefail
 grep -Eq '(^| )rd\.live\.image(=| |$)' /proc/cmdline && exit 0
 state=$HOME/.local/share/serrebios
@@ -16,38 +14,22 @@ enter() {
 	distrobox enter "$box" -- "$@" </dev/null
 }
 
-if podman container exists ubuntu && [[ -e $state/ubuntu-ready ]]; then
-	echo "Ubuntu: checking for updates to the programs you installed."
-	packages=$(enter ubuntu sh -c 'apt-mark showmanual | LC_ALL=C sort | LC_ALL=C comm -13 /var/lib/serrebios-base-packages -') || failed=1
-	if [[ -n ${packages:-} ]]; then
-		echo "Ubuntu: updating ${packages//$'\n'/ }."
-		enter ubuntu sudo apt-get -qq update || failed=1
-		# The list is package names only, one per line; word splitting is the point.
-		# shellcheck disable=SC2086
-		enter ubuntu sudo env DEBIAN_FRONTEND=noninteractive apt-get -y install --only-upgrade $packages || failed=1
-	else
-		echo "Ubuntu: no programs installed there yet."
-	fi
-fi
+for box in debian ubuntu; do
+	[[ -e $state/$box-ready ]] && podman container exists $box || continue
+	echo "${box^}: updating."
+	# An outside repository that does not answer must not stop the other updates.
+	enter $box sudo apt-get -qq update || failed=1
+	# Ubuntu offers some updates to a part of its users first: take those too. "upgrade" never
+	# removes a program. Settings files changed by hand are kept, because nobody is asked.
+	enter $box sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --with-new-pkgs \
+		-o APT::Get::Always-Include-Phased-Updates=true \
+		-o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade || failed=1
+done
 
 if [[ ! -e $state/arch-disabled && -e $state/arch-ready ]] && podman container exists arch; then
-	echo "Arch: checking for updates to the programs you installed."
-	native=$(enter arch sh -c 'pacman -Qqen | LC_ALL=C sort | LC_ALL=C comm -13 /var/lib/serrebios-base-packages -') || failed=1
-	foreign=$(enter arch sh -c 'pacman -Qqem | LC_ALL=C sort | LC_ALL=C comm -13 /var/lib/serrebios-base-packages -') || failed=1
-	enter arch sudo pacman -Sy --noconfirm || failed=1
-	if [[ -n ${native:-} ]]; then
-		echo "Arch: updating ${native//$'\n'/ }."
-		# shellcheck disable=SC2086
-		enter arch sudo pacman -S --needed --noconfirm $native || failed=1
-	fi
-	if [[ -n ${foreign:-} ]]; then
-		echo "Arch: updating the AUR programs ${foreign//$'\n'/ }."
-		# shellcheck disable=SC2086
-		enter arch yay -S --needed --noconfirm $foreign || failed=1
-	fi
-	if [[ -z ${native:-} && -z ${foreign:-} ]]; then
-		echo "Arch: no programs installed there yet."
-	fi
+	echo "Arch: updating."
+	enter arch sudo pacman -Syu --noconfirm || failed=1
+	enter arch yay -Sua --noconfirm || failed=1
 fi
 
 exit "$failed"

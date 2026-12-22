@@ -1,5 +1,5 @@
 [Unit]
-Description=Update the programs you installed in the Ubuntu and Arch containers
+Description=Update the Debian, Ubuntu and Arch containers
 Wants=network-online.target
 After=network-online.target
 ConditionKernelCommandLine=!rd.live.image
