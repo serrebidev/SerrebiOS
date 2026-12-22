@@ -5,6 +5,7 @@ Newest release first. The [user guide](docs/user-guide.md) explains each feature
 ## 45.20261222
 
 - **DNS Configuration**, in app search, switches between NextDNS, Cloudflare (1.1.1.1), Google, Quad9, OpenDNS, AdGuard, CleanBrowsing, CIRA Canadian Shield, DNS4EU, about 30 other free choices and your own DNS servers. See [DNS Configuration](docs/user-guide.md#dns-configuration).
+- App Store no longer gets stuck on "Searching repositories…" when it lists a category, searches or checks for updates. Browse lists AUR apps, and one slow source no longer holds back the others.
 - App Store, Browse, Serrebi apps also lists the Sona programs, Postroom, Fenrir, FastRoute, Whisper, Fauxdacious and OpenEVV. Installed systems get this through DNF.
 - Orca on the login screen uses your ReLoq C settings, speed and volume from the desktop. It never drops below 70 percent and is never muted.
 - Installed systems check for updates every hour instead of once a day.

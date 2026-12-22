@@ -1,10 +1,13 @@
 #!/usr/bin/python3
 """Keyboard-first package search and updates for MATE."""
+import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeout
 from pathlib import Path
 
@@ -21,9 +24,9 @@ CATEGORIES = {
     "Serrebi apps": (("serrebi-*", "mason-*", "onj-*", "trypsynth-*", "orinks-*", "brynify-*", "getlinda-*",
                       "chase-*", "serrebios-f*", "serrebios-openevv", "serrebios-whisper"), ()),
     "Audio and video": (("audacity", "vlc", "rhythmbox", "soundconverter"),
-                        ("org.audacityteam.Audacity", "org.videolan.VLC", "org.gnome.Rhythmbox")),
+                        ("org.audacityteam.Audacity", "org.videolan.VLC", "org.gnome.Rhythmbox3")),
     "Internet and communication": (("firefox", "evolution", "thunderbird", "pidgin", "transmission-gtk"),
-                                   ("org.mozilla.firefox", "org.mozilla.Thunderbird", "org.gnome.Fractal")),
+                                   ("org.mozilla.firefox", "org.mozilla.thunderbird", "org.gnome.Fractal")),
     "Office and reading": (("pluma", "libreoffice-writer", "libreoffice-calc", "libreoffice-impress",
                             "atril", "calibre", "foliate"),
                            ("org.libreoffice.LibreOffice", "com.calibre_ebook.calibre",
@@ -33,13 +36,13 @@ CATEGORIES = {
                              ("com.calibre_ebook.calibre", "com.github.johnfactotum.Foliate",
                               "com.github.geigi.cozy")),
     "Email and calendars": (("evolution", "thunderbird", "geary", "gnome-calendar"),
-                            ("org.gnome.Evolution", "org.mozilla.Thunderbird", "org.gnome.Calendar")),
+                            ("org.gnome.Evolution", "org.mozilla.thunderbird", "org.gnome.Calendar")),
     "Music and podcasts": (("rhythmbox", "gpodder", "lollypop", "strawberry"),
                            ("org.gpodder.gpodder", "org.gnome.Podcasts", "org.strawberrymusicplayer.strawberry")),
-    "Recording and editing": (("audacity", "ardour", "obs-studio", "kdenlive"),
+    "Recording and editing": (("audacity", "ardour", "ardour9", "obs-studio", "kdenlive"),
                               ("org.audacityteam.Audacity", "com.obsproject.Studio", "org.kde.kdenlive")),
     "Chat and calls": (("pidgin", "mumble", "telegram-desktop", "hexchat"),
-                       ("org.mumble_voip.Mumble", "org.telegram.desktop", "org.signal.Signal", "us.zoom.Zoom")),
+                       ("info.mumble.Mumble", "org.telegram.desktop", "org.signal.Signal", "us.zoom.Zoom")),
     "Downloads and file transfer": (("filezilla", "transmission-gtk", "qbittorrent", "yt-dlp"),
                                     ("org.filezillaproject.Filezilla", "org.qbittorrent.qBittorrent",
                                      "de.haeckerfelix.Fragments")),
@@ -60,8 +63,21 @@ CATEGORIES = {
 }
 
 
+def run(command):
+    process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                               text=True, errors="replace", start_new_session=True)
+    try:
+        stdout, stderr = process.communicate(timeout=180)
+    except subprocess.TimeoutExpired:
+        # Stop its helpers too. distrobox leaves some behind that keep the output open, and reading it never ends.
+        os.killpg(process.pid, signal.SIGKILL)
+        process.wait()
+        raise
+    return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
+
+
 def output(command):
-    result = subprocess.run(command, capture_output=True, text=True, errors="replace", timeout=180)
+    result = run(command)
     if result.returncode:
         raise RuntimeError(result.stderr.strip() or f"{command[0]} could not read the repositories.")
     return result.stdout.splitlines()
@@ -265,8 +281,18 @@ def require_box(source):
     return box
 
 
+# Arch and the AUR share a container. Two "distrobox enter" that start it at once can leave one waiting forever.
+BOX_LOCKS = {box: threading.Lock() for box, _, _ in CONTAINERS.values()}
+
+
+def box_run(box, *command):
+    with BOX_LOCKS[box]:
+        return run(["distrobox", "enter", box, "--", *command])
+
+
 def box_output(box, *command):
-    return output(["distrobox", "enter", box, "--", *command])
+    with BOX_LOCKS[box]:
+        return output(["distrobox", "enter", box, "--", *command])
 
 
 def box_search(box, *command):
@@ -276,8 +302,7 @@ def box_search(box, *command):
     output() would report that as a repository failure. Anything on stderr
     is a real failure and still raises, with the tool's own message.
     """
-    result = subprocess.run(["distrobox", "enter", box, "--", *command],
-                            capture_output=True, text=True, errors="replace", timeout=180)
+    result = box_run(box, *command)
     if result.returncode:
         if not result.stdout.strip() and not result.stderr.strip():
             return []
@@ -381,13 +406,17 @@ def pacman_rows(box, term, aur):
         names = [name for name in term if "*" not in name]
         if not names:
             return []
+        if aur:
+            # The AUR cannot search by pattern. Ask for the names; yay fails if it lacks any, and still shows the rest.
+            result = box_run(box, "yay", "-Si", "--aur", *names)
+            other = [line for line in result.stderr.splitlines()
+                     if line.strip() and "No AUR package found for" not in line]
+            if result.returncode and other:
+                raise RuntimeError("\n".join(other))
+            return pacman_info(result.stdout.splitlines())
         pattern = "^(" + "|".join(re.escape(name) for name in names) + ")$"
-        lister = ["yay", "-Ssq", "--aur"] if aur else ["pacman", "-Ssq"]
-        found = [line.strip() for line in box_search(box, *lister, pattern) if line.strip()]
-        if not found:
-            return []
-        info = ["yay", "-Si", "--aur"] if aur else ["pacman", "-Si"]
-        return pacman_info(box_output(box, *info, *found))
+        found = [line.strip() for line in box_search(box, "pacman", "-Ssq", pattern) if line.strip()]
+        return pacman_info(box_output(box, "pacman", "-Si", *found)) if found else []
     search = ["yay", "-Ss", "--aur"] if aur else ["pacman", "-Ss"]
     rows, pending = {}, None
     # Search the first word only and filter here, as the System and Flatpak
@@ -675,55 +704,58 @@ def collect(page, term, sources, rows, counts, errors):
             names = (key,)
         return (*classify(names, detail, term), order.get(source, len(order)), names[0])
 
-    with ThreadPoolExecutor(max_workers=max(2, len(sources))) as pool:
-        jobs = {}
-        for source in sources:
-            if page is installed:
-                jobs[source] = pool.submit(installed_apps, source)
-                continue
-            if page is drivers:
-                jobs[source] = pool.submit(driver_rows)
-                continue
-            if source == "System":
-                query = packages
-            elif source == "Flatpak":
-                query = flatpaks
-            elif source == "Snap":
-                query = snaps
-            else:
-                query = lambda value, source=source: container_rows(source, value)
-            if isinstance(term, tuple):
-                # Browse categories are (system names, Flatpak IDs); containers use the names.
-                value = term[1] if source == "Flatpak" else term[0]
-            else:
-                value = term
-            if value != ():
-                jobs[source] = pool.submit(query, value)
-        for source, job in jobs.items():
-            try:
-                matches = job.result(timeout=300)
-            except NotReady as note:
-                counts.append(str(note))
-                continue
-            except FuturesTimeout:
-                errors.append(f"{source} failed. Timed out.")
-                continue
-            except (OSError, RuntimeError, ValueError, ImportError, GLib.Error, subprocess.TimeoutExpired) as error:
-                errors.append(f"{source} failed. {str(error)[-300:]}")
-                continue
-            if isinstance(term, str) and source in PACKAGE_SOURCES:
-                matches = annotate_channels(matches)
-            shown = (f"first 100 of {len(matches)} matches" if term is not None
-                     and len(matches) > 100 else str(len(matches)))
-            counts.append(f"{source} {shown}")
-            triples = [(key, detail if page is drivers else f"{source}, {detail}", source)
-                       for key, detail in matches]
-            if isinstance(term, str):
-                triples.sort(key=relevance)
-                triples = triples[:100]
-            elif term is not None:
-                triples = triples[:100]
-            rows.extend(triples)
+    # One slow source must not hold back the others for long.
+    deadline = time.monotonic() + (300 if term is None else 60)
+    pool = ThreadPoolExecutor(max_workers=max(2, len(sources)))
+    jobs = {}
+    for source in sources:
+        if page is installed:
+            jobs[source] = pool.submit(installed_apps, source)
+            continue
+        if page is drivers:
+            jobs[source] = pool.submit(driver_rows)
+            continue
+        if source == "System":
+            query = packages
+        elif source == "Flatpak":
+            query = flatpaks
+        elif source == "Snap":
+            query = snaps
+        else:
+            query = lambda value, source=source: container_rows(source, value)
+        if isinstance(term, tuple):
+            # Browse categories are (system names, Flatpak IDs); containers use the names.
+            value = term[1] if source == "Flatpak" else term[0]
+        else:
+            value = term
+        if value != ():
+            jobs[source] = pool.submit(query, value)
+    for source, job in jobs.items():
+        try:
+            matches = job.result(timeout=max(0, deadline - time.monotonic()))
+        except NotReady as note:
+            counts.append(str(note))
+            continue
+        except FuturesTimeout:
+            errors.append(f"{source} took too long. Timed out.")
+            continue
+        except (OSError, RuntimeError, ValueError, ImportError, GLib.Error, subprocess.TimeoutExpired) as error:
+            errors.append(f"{source} failed. {str(error)[-300:]}")
+            continue
+        if isinstance(term, str) and source in PACKAGE_SOURCES:
+            matches = annotate_channels(matches)
+        shown = (f"first 100 of {len(matches)} matches" if term is not None
+                 and len(matches) > 100 else str(len(matches)))
+        counts.append(f"{source} {shown}")
+        triples = [(key, detail if page is drivers else f"{source}, {detail}", source)
+                   for key, detail in matches]
+        if isinstance(term, str):
+            triples.sort(key=relevance)
+            triples = triples[:100]
+        elif term is not None:
+            triples = triples[:100]
+        rows.extend(triples)
+    pool.shutdown(wait=False)
     if isinstance(term, str):
         rows.sort(key=relevance)
 
@@ -804,7 +836,7 @@ class Page(Gtk.Box):
                  "Drivers. " if self is drivers else "Results. ")
         count += ", ".join(counts)
         if errors:
-            count += ". " + " ".join(error.split(". ", 1)[0] for error in errors) + ". Check again to retry."
+            count += ". " + ". ".join(error.split(". ", 1)[0] for error in errors) + ". Check again to retry."
         if self is installed:
             count += ". Type a name and press Enter to hear results."
         self.status.set_text(count)
