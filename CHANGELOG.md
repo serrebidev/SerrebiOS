@@ -14,7 +14,7 @@ What's new in each release, newest first. If something here sounds useful, the [
 - **Choose when to update**, Alt+W in Software Updates, sets how often each source updates: every hour, 6 hours, day or week, or never.
 - App Store, Browse has separate sections for Serrebi apps, Orinks apps, masonasons apps and accessible apps by other developers. Those apps are now in the topics too, before the others, so BlindRSS is also under News and social media. Every app has one topic, and there are new ones for AI assistants, web browsers, news and social media, phones, remote access and money.
 - **Remove Applications** no longer risks waiting forever when Arch is set up, or when you close its terminal early. When it removes a Debian, Ubuntu or Arch program, that program's menu entry and command go too.
-- The daily Debian, Ubuntu and Arch update no longer gets stuck when App Store or a terminal starts the same one at that moment.
+- The daily Debian, Ubuntu and Arch update no longer gets stuck when App Store or a terminal starts the same one at that moment. It also no longer fails every day because of one half-finished download.
 - Programs you open from Debian, Ubuntu or Arch during the daily update stay open when the update ends.
 - Flatpak apps can open links in your browser and show the windows for opening and saving files. The service for that never started on MATE.
 - Enter on a book, a Word file or a presentation in Caja opens it in Paperback, or in LibreOffice if you installed it. EPUB and Word files used to open in the archive manager. Enter on an MSI file starts the Windows installer in Wine.

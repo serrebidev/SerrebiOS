@@ -26,7 +26,9 @@ for box in debian ubuntu; do
 	echo "${box^}: updating."
 	wake $box
 	# An outside repository that does not answer must not stop the other updates.
-	enter $box sudo apt-get -qq update || failed=1
+	# apt resumes a list it once got half of. When the new list is shorter the server refuses, every
+	# time. So start again without the halves.
+	enter $box sudo sh -c 'apt-get -qq update || { rm -f /var/lib/apt/lists/partial/*; apt-get -qq update; }' || failed=1
 	# Ubuntu offers some updates to a part of its users first: take those too. "upgrade" never
 	# removes a program. Settings files changed by hand are kept, because nobody is asked.
 	enter $box sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --with-new-pkgs \
