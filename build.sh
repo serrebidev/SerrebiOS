@@ -23,9 +23,10 @@ DESC=$WORK/kiwi-desc
 
 echo "== Linda (Nix)"
 mkdir -p "$DESC/root/var/tmp"
-docker run --rm -v linda-nix:/nix -v "$DESC/root/var/tmp:/out:z" nixos/nix:latest sh -c '
+# Linda's tests expect the user that Nix's sandbox gives them; the sandbox needs --privileged.
+docker run --rm --privileged -v linda-nix:/nix -v "$DESC/root/var/tmp:/out:z" nixos/nix:latest sh -c '
 set -eu
-grep -q flakes /etc/nix/nix.conf || printf "experimental-features = nix-command flakes\nsandbox = false\nmax-jobs = auto\n" >>/etc/nix/nix.conf
+grep -q flakes /etc/nix/nix.conf || printf "experimental-features = nix-command flakes\nsandbox = true\nmax-jobs = auto\n" >>/etc/nix/nix.conf
 p=$(nix build --refresh --no-link --print-out-paths github:getlinda/linda)
 nix-store --export $(nix-store -qR "$p") >/out/linda.closure
 echo "$p" >/out/linda.path
