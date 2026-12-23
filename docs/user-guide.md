@@ -131,7 +131,8 @@ A few things to know:
 
 - AirPlay carries sound only, on AirPlay 2 devices too. No free program can send a picture to an Apple TV. Those devices say "sound only" in the list. Most TVs with AirPlay also take DLNA or Chromecast, and then you get the picture.
 - An Apple TV shows a four-digit code the first time, and Caster asks for it. After that it knows the device.
-- The picture arrives a few seconds late. That's fine for a film, but not for a game.
+- The picture arrives a little late: usually a couple of seconds on a Chromecast, plus the time your TV needs itself. Other TVs can take longer. That's fine for a film, but not for a game. Sound on AirPlay speakers is much closer, but still not instant.
+- Casting the screen to a Chromecast uses about 6 megabits per second of your Wi-Fi at the default quality, even when nothing moves.
 - A minimized window opens before it's cast, because a hidden one has no picture.
 - These two keys used to belong to other programs. In a terminal, copy with the Edit menu, Alt+E, instead of Ctrl+Shift+C. In a browser, close a tab with Ctrl+W, and the whole window with Alt+F4 instead of Ctrl+Shift+W. To choose other keys, open Keyboard Shortcuts in the Control Center.
 
