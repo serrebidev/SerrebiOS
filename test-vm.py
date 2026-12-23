@@ -1047,6 +1047,19 @@ cast = run("rpm -q serrebi-caster serrebi-scrcpy uxplay android-tools && firewal
            "pgrep -u liveuser -af 'sona-bt-pair$' && echo agent-runs")
 check("Casting and phone screens have their programs, keys and firewall opening, and the Bluetooth agent runs",
       "not installed" not in cast and "serrebios-cast" in cast and "caster --cast-window" in cast and "agent-runs" in cast, cast)
+grouped = run("""python3 - <<'E'
+import fnmatch, subprocess
+text = open("/usr/local/bin/serrebios-store").read()
+start = text.index("CATEGORIES = {")
+space = {}
+exec(text[start:text.index("\\n}\\n", start) + 3], space)
+listed = [name for group in space["CATEGORIES"].values() for names in group for name in names]
+ours = subprocess.run(["dnf5", "-q", "--repo=serrebios", "repoquery", "--qf", "%{name}\\n"], capture_output=True, text=True).stdout.split()
+prefixes = ("serrebi-", "serrebios-", "mason-", "orinks-", "trypsynth-", "brynify-", "getlinda-", "chase-", "onj-")
+wrong = [name for name in {*ours} - {"serrebios-desktop"} if name.startswith(prefixes) and sum(fnmatch.fnmatch(name, x) for x in listed) != 1]
+print("GROUPED", len(ours) > 50, sorted({name for name in listed if listed.count(name) > 1}), sorted(wrong))
+E""", 90)
+check("Every app is in exactly one App Store category", "GROUPED True [] []" in grouped, grouped)
 nogames = run("test ! -e /usr/local/bin/serrebios-game && test ! -d /opt/space-battles && echo no-sona-games")
 check("No Sona games are included", "no-sona-games" in nogames, nogames)
 menu = run("cd /usr/local/share/applications; for f in *.desktop; do command -v $(sed -n 's/^Exec=//p' $f | head -1 | cut -d' ' -f1) >/dev/null "
