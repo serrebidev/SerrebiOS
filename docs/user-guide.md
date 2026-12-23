@@ -8,7 +8,7 @@ You need a USB drive of at least 16 GB. Check the ISO against its SHA-256 file f
 
 - **Fedora Media Writer** and **balenaEtcher** always write that way, so there's nothing to choose.
 - **Rufus** may ask how to write the image. Pick **DD image**, not the ISO mode it suggests. On most computers a stick made in ISO mode stops before the start menu.
-- **Ventoy** works too: just copy the ISO to the stick. Images before 45.20261223.1 need Ventoy 1.1.18 or newer. With an older Ventoy they stay on the SerrebiOS logo forever and never talk. That's the first thing to check if an older image won't start for you.
+- **Ventoy** works too: just copy the ISO to the stick. Images before 45.20261223.1 need Ventoy 1.1.18 or newer. With an older Ventoy they stay on the SerrebiOS logo forever and never talk. That's the first thing to check if an older image won't start for you. If your computer has Secure Boot on, use the newest Ventoy with any image: 1.1.17 stopped at a black screen in my test, and 1.1.19 worked.
 
 Speech starts by itself, usually within a minute or two of the start menu. A slow USB drive takes longer. If you hear nothing after five minutes, write the stick again with one of the first two tools, and if that doesn't help, please [open an issue](https://github.com/serrebidev/SerrebiOS/issues) with your computer's model and the tool you used.
 
