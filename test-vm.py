@@ -374,14 +374,14 @@ pgrep -x akmods >/root/akmods-left.log
     check("Accessibility is on and driver updates are scheduled", voice.split()[:2] == ["true", "active"], voice)
     place = run("curl -fsS https://geoip.fedoraproject.org/city | python3 -c 'import json, sys; print(json.load(sys.stdin)[\"time_zone\"])'").strip()
     zone = "timedatectl show --property=Timezone --value"
-    found = run(f"{zone}; systemctl is-enabled serrebios-timezone; ls /var/lib/serrebios")
+    found = run(f"{zone}; systemctl is-enabled serrebios-timezone; ls /var/lib/serrebios | grep timezone")
     check("The installer detected the time zone online", "/" in place and found.split() == [place, "enabled", "timezone-checked"], place + found)
     # As after an offline installation: New York, and nothing detected.
     run(f"sed -i '/Geoloc: using timezone/d' /var/log/anaconda/anaconda.log; timedatectl set-timezone America/New_York; rm /var/lib/serrebios/timezone-checked; "
         "nmcli networking off; systemctl restart serrebios-timezone; sleep 3")
-    offline = run(f"{zone}; ls /var/lib/serrebios")
+    offline = run(f"{zone}; ls /var/lib/serrebios | grep timezone")
     run("nmcli networking on")
-    online = wait_for(f"{zone}; ls /var/lib/serrebios", "timezone-checked", 120)
+    online = wait_for(f"{zone}; ls /var/lib/serrebios | grep timezone", "timezone-checked", 120)
     check("The time zone is set once an offline installation goes online", offline.split() == ["America/New_York"]
           and online.split() == [place, "timezone-checked"], f"{place}\n{offline}\n{online}" + run("systemctl status serrebios-timezone"))
     rescue = run("ls /boot; cat /etc/machine-id")
@@ -392,8 +392,8 @@ pgrep -x akmods >/root/akmods-left.log
                     "systemctl start bitwarden-install; systemctl show -p ConditionResult bitwarden-install")
     check("Bitwarden is downloaded from Flathub once", "app/com.bitwarden.desktop/x86_64/stable" in bitwarden and "flathub" in bitwarden
           and "ConditionResult=no" in bitwarden, bitwarden + run("journalctl -b --no-pager -u bitwarden-install | tail -15"))
-    tor = run("rpm -q --qf '%{NAME}' torbrowser-launcher; test -x ~/.local/share/torbrowser/tbb/x86_64/tor-browser/Browser/firefox && echo bundle-ready; "
-              "grep -E 'force_disabled|security_slider' ~/.local/share/torbrowser/tbb/x86_64/tor-browser/Browser/TorBrowser/Data/Browser/profile.default/user.js; "
+    tor = run("home=$(getent passwd 1000 | cut -d: -f6); rpm -q --qf '%{NAME}\\n' torbrowser-launcher; test -x $home/.local/share/torbrowser/tbb/x86_64/tor-browser/Browser/firefox && echo bundle-ready; "
+              "grep -E 'force_disabled|security_slider' $home/.local/share/torbrowser/tbb/x86_64/tor-browser/Browser/TorBrowser/Data/Browser/profile.default/user.js; "
               "systemctl is-enabled tor.service; systemctl is-active tor.service")
     check("Tor Browser is ready with its screen reader setup and nothing Tor runs at startup",
           "torbrowser-launcher" in tor and "bundle-ready" in tor and "force_disabled" in tor and "security_slider" in tor
