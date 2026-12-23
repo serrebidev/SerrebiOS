@@ -195,7 +195,7 @@ Changing either one asks for your administrator password. It only works on compu
 
 An installed system keeps itself up to date, and it never restarts on its own. A new kernel or driver takes effect the next time you restart. The live USB doesn't update itself.
 
-- **System packages**: every hour. That covers Fedora, RPM Fusion, Brave, Chrome and the SerrebiOS repository, so most of the bundled apps too, and the daily Evolution build.
+- **System packages**: every hour. That covers Fedora (its mirrors and its main server, whichever is newer), RPM Fusion, Brave, Chrome and the SerrebiOS repository, so most of the bundled apps too, and the daily Evolution build.
 - **Linda**: once a day, built from her newest source. You get the new version the next time you log in. If a build fails, the Linda you have keeps working.
 - **Debian, Ubuntu and Arch**: once a day, everything in them.
 - **Zoom**: every hour, while it's closed.

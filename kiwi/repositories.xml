@@ -1,4 +1,11 @@
 <image>
+	<!-- Fedora's own server, next to the mirrors: one of those can be a day behind. The image
+	     keeps the same repo in /etc/yum.repos.d/fedora-updates-main.repo. -->
+	<repository type="rpm-md" alias="updates-main">
+		<source path="https://dl.fedoraproject.org/pub/fedora/linux/updates/$releasever/Everything/$basearch/">
+			<signing key="file:///usr/share/distribution-gpg-keys/fedora/RPM-GPG-KEY-fedora-$releasever-primary"/>
+		</source>
+	</repository>
 	<!-- RPM Fusion for full FFmpeg, VLC codecs, faad2 and LAME. The image gets its own
 	     repo files from the rpmfusion-*-release packages. -->
 	<repository type="rpm-md" alias="rpmfusion-free" sourcetype="metalink">

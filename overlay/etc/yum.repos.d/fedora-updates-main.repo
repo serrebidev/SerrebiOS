@@ -1,0 +1,12 @@
+# Fedora's own server, next to its mirrors. A mirror can be a day or more behind, and dnf5
+# accepts what it has. With both, the newest version wins. The higher cost leaves the
+# downloads to the mirrors when they have the same version.
+[updates-main]
+name=Fedora $releasever - $basearch - Updates (main server)
+baseurl=https://dl.fedoraproject.org/pub/fedora/linux/updates/$releasever/Everything/$basearch/
+enabled=1
+cost=1100
+metadata_expire=1h
+skip_if_unavailable=1
+gpgcheck=1
+gpgkey=file:///usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-$releasever-$basearch

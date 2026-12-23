@@ -906,6 +906,8 @@ check("Driver services enabled and automatic NTFS reports disabled", "disabled" 
 check("NVIDIA's driver is not in the image, only the firmware nouveau needs",
       "nvidia.ko" not in drv and re.findall(r"(?m)^\S*nvidia\S*", drv) == re.findall(r"(?m)^nvidia-gpu-firmware-\S+", drv) != [], drv)
 repos = run("dnf5 repo list --enabled")
+check("Fedora updates come from the mirrors and the main server",
+      all(re.search(rf"(?m)^{name}\s", repos) for name in ("updates", "updates-main")), repos)
 check("RPM Fusion Free and Nonfree enabled with their source packages",
       all(re.search(rf"(?m)^rpmfusion-{kind}{part}{source}\s", repos) for kind in ("free", "nonfree")
           for part in ("", "-updates", "-tainted") for source in ("", "-source")), repos)
