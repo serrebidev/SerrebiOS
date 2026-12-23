@@ -6,6 +6,12 @@ This is the full manual for SerrebiOS: every feature, key and setting, each unde
 
 You need a USB drive of at least 16 GB. Check the ISO against its SHA-256 file first, then write it in raw or DD mode. That erases the USB drive, so make sure you picked the right one.
 
+- **Fedora Media Writer** and **balenaEtcher** always write that way, so there's nothing to choose.
+- **Rufus** may ask how to write the image. Pick **DD image**, not the ISO mode it suggests. On most computers a stick made in ISO mode stops before the start menu.
+- **Ventoy** works too: just copy the ISO to the stick. Images before 45.20261223.1 need Ventoy 1.1.18 or newer. With an older Ventoy they stay on the SerrebiOS logo forever and never talk. That's the first thing to check if an older image won't start for you.
+
+Speech starts by itself, usually within a minute or two of the start menu. A slow USB drive takes longer. If you hear nothing after five minutes, write the stick again with one of the first two tools, and if that doesn't help, please [open an issue](https://github.com/serrebidev/SerrebiOS/issues) with your computer's model and the tool you used.
+
 The first boot entry, Start SerrebiOS, starts by itself after ten seconds. The second one checks the media first. The live session doesn't change your internal disks, so have a look around for as long as you like.
 
 When you're ready, choose Install SerrebiOS on the desktop. The installer opens in Firefox, and nothing is written until you confirm it there. Choosing the whole disk erases Windows and everything else on it, so back up first.

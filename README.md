@@ -56,7 +56,7 @@ You need an x86-64 computer and a USB drive of at least 16 GB. Writing the image
 
 1. Download the [live ISO (7.10 GB)](https://sourceforge.net/projects/serrebios/files/45.20261223/SerrebiOS-45.20261223.x86_64.iso/download) and its [SHA-256 checksum](https://sourceforge.net/projects/serrebios/files/45.20261223/SerrebiOS-45.20261223.x86_64.iso.sha256/download).
 2. Check the ISO against the checksum.
-3. Write the ISO to the USB drive in raw or DD mode.
+3. Write the ISO to the USB drive in raw or DD mode, or copy it to a Ventoy stick. [Which tool to use](docs/user-guide.md#boot-and-install)
 4. Start the computer from the drive. SerrebiOS starts by itself after ten seconds and speaks. It doesn't change your internal disks, so try it first.
 5. To install, open **Install SerrebiOS** on the desktop. Nothing is written until you confirm. Choosing the whole disk erases Windows and everything else on it, so back up first.
 
@@ -90,6 +90,8 @@ The [DNF packaging repository](https://github.com/serrebidev/SerrebiOS-Repo-DNF)
 The ISO and checksum appear in `$WORK/out`. The build always fetches current packages and application releases, so it won't reproduce an old image byte for byte.
 
 Run `sudo python3 test-vm.py /absolute/path/to/image.iso` on an Ubuntu host with KVM, QEMU, OVMF, ntfs-3g and Python 3. The test uses a temporary disk overlay and checks the live system, speech, installer startup and login. It also makes sure that a virtual disk holding Windows stays unchanged. Add `--install` to test a full installation instead: it erases that virtual disk through the installer, then starts the installed system and logs in.
+
+Before a release, also run `python3 test-media.py /absolute/path/to/image.iso` on a Fedora host with KVM, QEMU, edk2-ovmf and Docker. It starts the unchanged image from raw, Ventoy and NTFS sticks, on UEFI and BIOS, and each one has to speak.
 
 ## Contributing
 

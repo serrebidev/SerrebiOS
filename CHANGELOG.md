@@ -2,6 +2,12 @@
 
 What's new in each release, newest first. If something here sounds useful, the [user guide](docs/user-guide.md) explains how to use it.
 
+## 45.20261223.1
+
+- SerrebiOS starts from USB sticks made with Ventoy before 1.1.18. Until now it stayed on the SerrebiOS logo forever, without speech, on every computer. Fedora 45 moved a folder that older Ventoy versions write to.
+- It also gets past the logo on sticks whose files are on NTFS, which is what Rufus's ISO mode makes on computers that start in BIOS mode. DD mode is still the right choice in Rufus. See [Boot and install](docs/user-guide.md#boot-and-install).
+- Every image is now started from raw, Ventoy and NTFS sticks before it's released, with its own start menu, and has to speak each time.
+
 ## 45.20261223
 
 - **Ctrl+Shift+C** casts the whole computer to a TV or speaker, and **Ctrl+Shift+W** casts one window. The list shows every Chromecast, AirPlay, DLNA and UPnP device it finds. AirPlay carries sound only. In terminals, Ctrl+Shift+C no longer copies: use the Edit menu. See [Casting](docs/user-guide.md#casting).

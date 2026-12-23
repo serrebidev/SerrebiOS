@@ -47,6 +47,11 @@ done
 # Linda closure) into 755, and nothing but root could use it in the image.
 find "$HERE/overlay" -type d | sed "s#^$HERE/overlay##" | while read -r d; do chmod 755 "$DESC/root$d"; done
 chmod 1777 "$DESC/root/var/tmp"
+# Only the image needs this, so it is not part of the overlay, which installed systems get too.
+module=$DESC/root/usr/lib/dracut/modules.d/95serrebios-live-media
+mkdir -p "$module"
+sed 's/\r$//' "$HERE/kiwi/dracut-live-media/module-setup.sh" >"$module/module-setup.sh"
+chmod 755 "$DESC/root/usr/lib" "$DESC/root/usr/lib/dracut" "$DESC/root/usr/lib/dracut/modules.d" "$module" "$module/module-setup.sh"
 echo "== Evolution development RPMs"
 evolution_rpms=$DESC/root/var/tmp/serrebios-evolution-rpms
 mkdir -p "$evolution_rpms"
