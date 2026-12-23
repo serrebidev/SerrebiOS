@@ -19,70 +19,94 @@ from gi.repository import Gdk, Gio, GLib, Gtk
 
 
 # Match repository IDs exactly so a category never installs a keyword match.
-# Every app is in one category only.
-CATEGORIES = {
-    "Accessibility": (("orca", "brltty", "speech-dispatcher", "espeak-ng", "tesseract"),
-                      ("org.gnome.OCRFeeder", "net.mkiol.SpeechNote")),
-    # What SerrebiOS packages itself, by developer. Only serrebi-scrcpy is with its subject, phones.
+# What SerrebiOS packages itself, by developer. The wildcards also find apps added later.
+DEVELOPERS = {
     "Serrebi apps": (("serrebi-accessible-iptv", "serrebi-blind*", "serrebi-caster", "serrebi-installthecli",
                       "serrebi-iptv-classic", "serrebi-orca-remote", "serrebi-plexible", "serrebi-serrebitorrent",
                       "serrebi-tone-generator", "serrebi-web-search"), ()),
     "Orinks apps": (("orinks-*",), ()),
     "masonasons apps": (("mason-*", "serrebi-fastsm", "serrebios-fastroute"), ()),
     "Accessible apps by other developers": (
-        ("onj-*", "trypsynth-*", "brynify-*", "getlinda-*", "chase-*", "serrebi-facebook-cli", "serrebi-hearthstone-*",
-         "serrebi-reloq-c", "serrebi-teamtalk", "serrebi-united-minecraft", "serrebi-whatsnap",
-         "serrebios-fauxdacious", "serrebios-fenrir", "serrebios-openevv", "serrebios-vantage",
-         "serrebios-whisper"), ()),
-    "Backups and disks": (("deja-dup", "pika-backup", "borgbackup", "timeshift", "gparted", "gnome-disk-utility",
-                           "gsmartcontrol", "testdisk"),
+        ("onj-*", "trypsynth-*", "brynify-*", "chase-*", "serrebi-facebook-cli", "serrebi-hearthstone-access",
+         "serrebi-hearthstone-stage", "serrebi-reloq-c", "serrebi-scrcpy", "serrebi-teamtalk",
+         "serrebi-united-minecraft", "serrebi-whatsnap", "serrebios-fauxdacious", "serrebios-fenrir",
+         "serrebios-openevv", "serrebios-vantage", "serrebios-whisper"), ()),
+}
+# Every app has one topic. The apps from DEVELOPERS come first in it. No wildcards here:
+# they limit the listing to the SerrebiOS repository.
+CATEGORIES = {
+    "Accessibility": (("serrebi-orca-remote", "serrebios-fenrir", "serrebi-reloq-c", "serrebios-openevv",
+                       "mason-phonon-linux", "serrebios-whisper", "chase-sona-tools",
+                       "orca", "brltty", "speech-dispatcher", "espeak-ng", "tesseract"),
+                      ("org.gnome.OCRFeeder", "net.mkiol.SpeechNote")),
+    **DEVELOPERS,
+    "AI assistants": (("serrebi-blindpilot", "mason-fastchat", "serrebi-installthecli"), ()),
+    "Backups and disks": (("serrebi-blindback", "deja-dup", "pika-backup", "borgbackup", "timeshift", "gparted",
+                           "gnome-disk-utility", "gsmartcontrol", "testdisk"),
                           ("org.gnome.DejaDup", "org.gnome.World.PikaBackup", "org.gnome.baobab")),
-    "Books and audiobooks": (("calibre", "foliate", "fbreader", "cozy"),
+    "Books and audiobooks": (("trypsynth-paperback", "calibre", "foliate", "fbreader", "cozy"),
                              ("com.calibre_ebook.calibre", "com.github.johnfactotum.Foliate",
                               "com.github.geigi.cozy")),
-    "Chat and calls": (("telegram-desktop", "discord", "pidgin", "dino", "gajim", "mumble", "hexchat", "weechat"),
+    "Chat and calls": (("serrebi-whatsnap", "serrebi-teamtalk", "telegram-desktop", "discord", "pidgin", "dino",
+                        "gajim", "mumble", "hexchat", "weechat"),
                        ("org.telegram.desktop", "org.signal.Signal", "us.zoom.Zoom", "com.discordapp.Discord",
                         "com.slack.Slack", "im.riot.Riot", "org.gnome.Fractal", "info.mumble.Mumble")),
     "Cloud storage and syncing": (("seadrive-gui", "dropbox", "onedrive", "rclone", "nextcloud-client", "syncthing"),
                                   ("com.dropbox.Client", "com.nextcloud.desktopclient.nextcloud")),
-    "Downloads and file transfer": (("filezilla", "transmission-gtk", "qbittorrent", "yt-dlp"),
+    "Downloads and file transfer": (("serrebi-blinddl", "serrebi-serrebitorrent", "filezilla", "transmission-gtk",
+                                     "qbittorrent", "yt-dlp"),
                                     ("org.filezillaproject.Filezilla", "org.qbittorrent.qBittorrent",
                                      "de.haeckerfelix.Fragments", "org.nickvision.tubeconverter")),
     "Education and reference": (("anki", "gcompris-qt", "stellarium", "goldendict-ng", "mate-dictionary",
                                  "kiwix-desktop"),
                                 ("net.ankiweb.Anki", "org.kde.gcompris", "org.stellarium.Stellarium",
                                  "org.kiwix.desktop")),
-    "Email and calendars": (("evolution", "thunderbird", "geary", "gnome-calendar"),
+    "Email and calendars": (("chase-postroom", "evolution", "thunderbird", "geary", "gnome-calendar"),
                             ("org.gnome.Evolution", "org.mozilla.thunderbird", "org.gnome.Calendar")),
-    "Games": (("steam", "lutris", "frotz", "nethack", "gnuchess", "gnome-chess", "dosbox-staging", "scummvm"),
+    "Games": (("orinks-freight-fate", "orinks-freight-fate-dispatch", "orinks-freight-fate-testing",
+               "orinks-saltwake", "orinks-saltwake-testing", "orinks-waning", "orinks-wickets",
+               "orinks-wickets-testing", "brynify-agnow", "chase-sona-mud", "serrebi-hearthstone-access",
+               "serrebi-hearthstone-stage", "serrebi-united-minecraft", "steam", "lutris", "frotz", "nethack",
+               "gnuchess", "gnome-chess", "dosbox-staging", "scummvm"),
               ("org.gnome.Chess", "io.github.dosbox-staging", "org.scummvm.ScummVM")),
     "Graphics and scanning": (("simple-scan", "gimp", "inkscape", "krita", "blender"),
                               ("org.gnome.SimpleScan", "org.gimp.GIMP", "org.inkscape.Inkscape", "org.kde.krita")),
     "Money and accounts": (("gnucash", "homebank", "kmymoney"), ("org.gnucash.GnuCash", "org.kde.kmymoney")),
-    "Music, radio and podcasts": (("rhythmbox", "strawberry", "audacious", "lollypop", "cmus", "gpodder"),
+    "Music, radio and podcasts": (("serrebi-blindradio", "mason-fastplay", "serrebios-fauxdacious",
+                                   "chase-sona-media-center", "trypsynth-podfeed", "rhythmbox", "strawberry",
+                                   "audacious", "lollypop", "cmus", "gpodder"),
                                   ("org.gnome.Rhythmbox3", "org.strawberrymusicplayer.strawberry",
                                    "org.gpodder.gpodder", "org.gnome.Podcasts", "de.haeckerfelix.Shortwave")),
-    "News and social media": (("liferea", "newsboat", "tuba", "toot"), ("dev.geopjr.Tuba",)),
-    "Office and writing": (("libreoffice-writer", "libreoffice-calc", "libreoffice-impress", "pluma", "atril"),
+    "News and social media": (("serrebi-blindrss", "serrebi-blindrss-classic", "serrebi-blindfb",
+                               "serrebi-facebook-cli", "serrebi-fastsm", "mason-fastsmrw", "liferea", "newsboat",
+                               "tuba", "toot"), ("dev.geopjr.Tuba",)),
+    "Office and writing": (("trypsynth-easymark", "libreoffice-writer", "libreoffice-calc", "libreoffice-impress",
+                            "pluma", "atril"),
                            ("org.libreoffice.LibreOffice", "net.cozic.joplin_desktop")),
-    "Phones and tablets": (("kde-connect", "serrebi-scrcpy", "uxplay", "android-tools", "ifuse"),
+    "Phones and tablets": (("serrebi-scrcpy", "kde-connect", "uxplay", "android-tools", "ifuse"),
                            ("org.localsend.localsend_app",)),
-    "Programming": (("git", "gh", "geany", "thonny", "python3-idle", "emacs", "neovim"),
+    "Programming": (("mason-fastgh", "trypsynth-codestats", "trypsynth-gitkeep", "trypsynth-scriptview", "git", "gh",
+                     "geany", "thonny", "python3-idle", "emacs", "neovim"),
                     ("com.visualstudio.code", "com.vscodium.codium", "org.geany.Geany", "org.thonny.Thonny",
                      "org.gnu.emacs", "org.gnome.Builder")),
-    "Recording and editing": (("audacity", "ardour", "ardour9", "soundconverter", "obs-studio", "kdenlive"),
+    "Recording and editing": (("mason-fastedit", "serrebios-fastroute", "serrebi-tone-generator", "audacity", "ardour",
+                               "ardour9", "soundconverter", "obs-studio", "kdenlive"),
                               ("org.audacityteam.Audacity", "com.obsproject.Studio", "org.kde.kdenlive")),
     "Remote access and networks": (("remmina", "gnome-connections", "tailscale", "wireguard-tools"),
                                    ("org.remmina.Remmina", "org.gnome.Connections")),
     "Security and passwords": (("keepassxc", "seahorse", "firewall-config", "kleopatra"),
-                               ("com.bitwarden.desktop", "org.keepassxc.KeePassXC", "org.gnome.World.Secrets", "org.kde.kleopatra")),
-    "Utilities": (("mate-calc", "qalculate-gtk", "engrampa", "gnome-clocks", "htop", "bleachbit"),
+                               ("com.bitwarden.desktop", "org.keepassxc.KeePassXC", "org.gnome.World.Secrets",
+                                "org.kde.kleopatra")),
+    "Utilities": (("orinks-accessiweather", "serrebios-vantage", "mate-calc", "qalculate-gtk", "engrampa",
+                   "gnome-clocks", "htop", "bleachbit"),
                   ("org.gnome.Calculator", "org.gnome.FileRoller", "org.gnome.clocks", "com.github.tchx84.Flatseal")),
-    "Video": (("vlc", "mpv", "celluloid", "HandBrake-gui", "handbrake"),
-              ("org.videolan.VLC", "fr.handbrake.ghb", "io.freetubeapp.FreeTube")),
-    "Web browsers": (("firefox", "brave-browser", "google-chrome-stable", "chromium", "epiphany",
-                      "torbrowser-launcher", "lynx", "w3m"),
-                     ("org.mozilla.firefox", "com.brave.Browser", "com.microsoft.Edge", "com.vivaldi.Vivaldi")),
+    "Video and TV": (("serrebi-accessible-iptv", "serrebi-iptv-classic", "serrebi-plexible", "serrebi-caster", "vlc",
+                      "mpv", "celluloid", "HandBrake-gui", "handbrake"),
+                     ("org.videolan.VLC", "fr.handbrake.ghb", "io.freetubeapp.FreeTube")),
+    "Web browsers and search": (("serrebi-web-search", "firefox", "brave-browser", "google-chrome-stable", "chromium",
+                                 "epiphany", "torbrowser-launcher", "lynx", "w3m"),
+                                ("org.mozilla.firefox", "com.brave.Browser", "com.microsoft.Edge",
+                                 "com.vivaldi.Vivaldi")),
 }
 
 
@@ -251,7 +275,7 @@ def packages(term):
     command = ["dnf5", "-q", "-y", "--refresh", "repoquery", "--latest-limit=1",
                "--queryformat=%{name}.%{arch}|%{evr}|%{summary}\\n"]
     command.append("--upgrades" if updates else "--arch=x86_64,noarch")
-    # Only the categories for the SerrebiOS repository have wildcards.
+    # Only DEVELOPERS has wildcards.
     ours = isinstance(term, tuple) and any("*" in name for name in term)
     if ours:
         command.extend(["--repo=serrebios", *term])
@@ -266,7 +290,9 @@ def packages(term):
         elif not updates and not all_words(f"{name} {summary}", term):
             continue
         rows[name] = f"{name}, {version}, {summary}"
-    if updates or isinstance(term, tuple):
+    if isinstance(term, tuple) and not ours:
+        return sorted(rows.items(), key=lambda row: term.index(row[0].rsplit(".", 1)[0]))
+    if updates or ours:
         return sorted(rows.items())
     def rank(row):
         name = row[0].rsplit(".", 1)[0]

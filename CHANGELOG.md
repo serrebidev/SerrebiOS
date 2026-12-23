@@ -11,7 +11,7 @@ What's new in each release, newest first. If something here sounds useful, the [
 - **App search** searches the web when no app matches: press Enter and Search opens with the results. It speaks only when an app matches.
 - Flatpaks, and what you installed with npm, pip, uv, pipx, rustup or Nix, now update once a day by themselves. So do Claude Code, Codex and the other AI tools SerrebiOS downloads for you, which used to stay at a fixed version. See [Automatic updates](docs/user-guide.md#automatic-updates).
 - **Choose when to update**, Alt+W in Software Updates, sets how often each source updates: every hour, 6 hours, day or week, or never.
-- App Store, Browse has separate sections for Serrebi apps, Orinks apps, masonasons apps and accessible apps by other developers. Every app is now in one category only, and there are new ones for web browsers, news and social media, phones, remote access and money.
+- App Store, Browse has separate sections for Serrebi apps, Orinks apps, masonasons apps and accessible apps by other developers. Those apps are now in the topics too, before the others, so BlindRSS is also under News and social media. Every app has one topic, and there are new ones for AI assistants, web browsers, news and social media, phones, remote access and money.
 - **Remove Applications** no longer risks waiting forever when Arch is set up, or when you close its terminal early. When it removes a Debian, Ubuntu or Arch program, that program's menu entry and command go too.
 - The daily Debian, Ubuntu and Arch update no longer gets stuck when App Store or a terminal starts the same one at that moment.
 - Programs you open from Debian, Ubuntu or Arch during the daily update stay open when the update ends.

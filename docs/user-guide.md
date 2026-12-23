@@ -256,7 +256,7 @@ GitHub CLI (`gh`), ripgrep (`rg`) and `socat` are already installed. These also 
 Open **App Store** from the MATE menu. Ctrl+Page Up and Ctrl+Page Down move between tabs, or jump straight to one:
 
 - **Home, Alt+F**. Type a package name or keyword and press Enter. You get up to 100 matches per source.
-- **Browse, Alt+B**. Choose one of 26 categories with the arrow keys, then press Alt+L to list featured apps from the sources you have on. There's far more than these lists show, so use Home to search for the rest.
+- **Browse, Alt+B**. Choose one of 27 categories with the arrow keys, then press Alt+L to list featured apps from the sources you have on. After Accessibility come four lists by developer, then the topics in alphabetical order. The apps I package are in both: under their developer, and first in their topic. There's far more than these lists show, so use Home to search for the rest.
 - **Installed, Alt+D**. Type part of an app name, or leave the field blank for all apps. Press Enter to hear the first match, and use the arrows to choose an app. Press Enter again to review removal. Cancel is selected by default. Check the full list of affected packages in the terminal before confirming. Alt+N returns to the name field and Alt+R refreshes the list.
 - **Updates, Alt+C**. Opening this tab checks for updates, and Alt+C checks again. Alt+W sets [how often each source updates by itself](#automatic-updates). The **Software Updates** launcher opens this tab directly.
 - **Drivers, Alt+V**. Lists this PC's hardware and its drivers. See [Drivers](#drivers).

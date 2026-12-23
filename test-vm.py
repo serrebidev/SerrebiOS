@@ -1050,16 +1050,19 @@ check("Casting and phone screens have their programs, keys and firewall opening,
 grouped = run("""python3 - <<'E'
 import fnmatch, subprocess
 text = open("/usr/local/bin/serrebios-store").read()
-start = text.index("CATEGORIES = {")
+start = text.index("DEVELOPERS = {")
 space = {}
-exec(text[start:text.index("\\n}\\n", start) + 3], space)
-listed = [name for group in space["CATEGORIES"].values() for names in group for name in names]
+exec(text[start:text.index("\\n}\\n", text.index("CATEGORIES = {")) + 3], space)
+makers = [name for names, _ in space["DEVELOPERS"].values() for name in names]
+topics = [name for group, both in space["CATEGORIES"].items() if group not in space["DEVELOPERS"] for names in both for name in names]
 ours = subprocess.run(["dnf5", "-q", "--repo=serrebios", "repoquery", "--qf", "%{name}\\n"], capture_output=True, text=True).stdout.split()
 prefixes = ("serrebi-", "serrebios-", "mason-", "orinks-", "trypsynth-", "brynify-", "getlinda-", "chase-", "onj-")
-wrong = [name for name in {*ours} - {"serrebios-desktop"} if name.startswith(prefixes) and sum(fnmatch.fnmatch(name, x) for x in listed) != 1]
-print("GROUPED", len(ours) > 50, sorted({name for name in listed if listed.count(name) > 1}), sorted(wrong))
+helpers = {"serrebios-desktop", "serrebi-hearthstone-deps", "getlinda-linda-keyd"}
+wrong = [name for name in {*ours} - helpers if name.startswith(prefixes)
+         and (topics.count(name) != 1 or sum(fnmatch.fnmatch(name, x) for x in makers) != 1)]
+print("GROUPED", len(ours) > 50, sorted({name for name in topics if topics.count(name) > 1 or "*" in name}), sorted(wrong))
 E""", 90)
-check("Every app is in exactly one App Store category", "GROUPED True [] []" in grouped, grouped)
+check("Every app has one topic in App Store, and ours one developer", "GROUPED True [] []" in grouped, grouped)
 nogames = run("test ! -e /usr/local/bin/serrebios-game && test ! -d /opt/space-battles && echo no-sona-games")
 check("No Sona games are included", "no-sona-games" in nogames, nogames)
 menu = run("cd /usr/local/share/applications; for f in *.desktop; do command -v $(sed -n 's/^Exec=//p' $f | head -1 | cut -d' ' -f1) >/dev/null "
