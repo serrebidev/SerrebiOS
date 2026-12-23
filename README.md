@@ -91,7 +91,7 @@ The ISO and checksum appear in `$WORK/out`. The build always fetches current pac
 
 Run `sudo python3 test-vm.py /absolute/path/to/image.iso` on an Ubuntu host with KVM, QEMU, OVMF, ntfs-3g and Python 3. The test uses a temporary disk overlay and checks the live system, speech, installer startup and login. It also makes sure that a virtual disk holding Windows stays unchanged. Add `--install` to test a full installation instead: it erases that virtual disk through the installer, then starts the installed system and logs in.
 
-Before a release, also run `python3 test-media.py /absolute/path/to/image.iso` on a Fedora host with KVM, QEMU, edk2-ovmf and Docker. It starts the unchanged image from raw, Ventoy and NTFS sticks, on UEFI and BIOS, and each one has to speak.
+Before a release, also run `python3 test-media.py /absolute/path/to/image.iso` on a Fedora host with KVM, QEMU, edk2-ovmf and Docker. It starts the unchanged image from raw, Ventoy and NTFS sticks, on UEFI and BIOS, and each one has to speak. Add `--wide` to start raw sticks on many kinds of computer instead, such as old and AMD processors, other graphics cards, little memory, no network and a slow USB port.
 
 ## Contributing
 
