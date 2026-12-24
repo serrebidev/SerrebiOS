@@ -479,16 +479,11 @@ Windows audio games that speak through NVDA speak through Linda. If a game asks 
 
 ### Shadow Rine
 
-Audiogame Manager lists Shadow Rine as **Shadow Line**. It needs umu-launcher, which runs Windows games with Proton, and which newer images include. On an older installation, find it in App Store or run `sudo dnf install umu-launcher`.
+**Shadow Rine** in app search installs and starts the game. Start Linda, open it and wait. It downloads the game, about 500 MB, and the first time also about 3 GB of Proton and other parts for Windows games. Then it sets the game to English and to speech through NVDA, which is Linda here, and opens it.
 
-1. In Audiogame Manager choose **Install**, then **Shadow Line**. The game is a 493 MB download. The first game that needs umu-launcher also downloads about 2 GB of Proton and Steam files, which later games share.
-2. The game opens once during the installation. Close it with Alt+F4, or the installation waits for up to 5 minutes.
-3. Start Shadow Line from Audiogame Manager's **Play** list. Some buttons are Japanese and read as gibberish. Tab to **English Menu** and press Space. The buttons are English from then on.
-4. Press Space on **Start Game**. Two messages follow that can't be read. Press Space on **OK** in both.
-5. A list of six screen readers opens, on item 2. Press Down Arrow 4 times to the last one, **NVDA**, then Tab once and press Space.
-6. Press Enter at the title screen. The title menu uses the game's own recorded voice: New Game, Continue, Tutorial, Option and Exit. The rest of the game speaks through Linda, in English.
+Press Space on **Start Game**, and Enter at the title screen. The title menu uses the game's own recorded voice: New Game, Continue, Tutorial, Option and Exit. The rest of the game speaks through Linda, in English. The same entry starts the game from then on.
 
-You only do steps 3 to 5 the first time.
+Newer images include it. On an older installation, find **serrebios-shadow-rine** in App Store or run `sudo dnf install shadow-rine`. The game is also in Audiogame Manager, which calls it **Shadow Line**. If you install it there, open **Shadow Rine** afterwards to get the English settings.
 
 ## Steam, Lutris and Battle.net
 
@@ -496,7 +491,7 @@ Steam and Lutris are in app search, but not in the image, so you only download t
 
 I won't oversell Steam. Its desktop program is a Chromium window, and its screen reader support on Linux is only partial. SerrebiOS always starts it with its accessibility forced on, which is the workable way to use it. Then use Big Picture mode, which Valve points screen reader users to. Steam's built-in screen reader is only on SteamOS, not in the Linux desktop program. Buying games and other account tasks are easier on the [Steam website](https://store.steampowered.com/) in a browser.
 
-Windows games from Steam are connected to Linda by themselves. Start Linda before Steam. A game that speaks through NVDA then speaks through her, and she reads its windows as far as the game allows. If you put `linda --wine-exec %command%` into a game's launch options before, take it out: inside Steam that command fails. SerrebiOS turns Steam's overlay off once, because it takes Shift+Tab and can't be read. You can turn it on again in Steam's settings.
+Windows games from Steam are connected to Linda by themselves. Start Linda before Steam. The setups below restart Steam if it was started without her. A game that speaks through NVDA then speaks through her, and she reads its windows as far as the game allows. If you put `linda --wine-exec %command%` into a game's launch options before, take it out: inside Steam that command fails. SerrebiOS turns Steam's overlay off once, because it takes Shift+Tab and can't be read. You can turn it on again in Steam's settings.
 
 Lutris is a launcher for games from other places, and for Windows games run with Wine. SerrebiOS already includes Wine and Winetricks, and Fedora's Wine is built with the staging patches. Installing Steam also brings in the 32-bit Mesa and Vulkan libraries those Windows games need.
 
@@ -504,7 +499,7 @@ Lutris is a launcher for games from other places, and for Windows games run with
 
 **Civilization V Access** in app search installs and starts Civilization V with [Civ V Access](https://github.com/rashadnaqeeb/Civ-V-Access), a mod that makes the whole game playable with a screen reader. You need the game and its expansion Brave New World in your Steam account.
 
-Open it and wait. It installs Steam if you don't have it, and Steam asks you to sign in. Then it chooses Proton for the game, downloads the game, about 7 GB, installs the mod and starts the game. The first time, Steam may ask you to accept the game's license. After that, start the game from the same entry or from Steam. The mod updates itself when the game starts.
+Open it and wait. It installs Steam if you don't have it, and Steam asks you to sign in. Then it chooses Proton for the game, downloads the game, about 7 GB, to a Steam folder with enough room, installs the mod and starts the game. The first time, Steam may ask you to accept the game's license. After that, start the game from the same entry or from Steam. The mod updates itself when the game starts.
 
 The game opens with a legal notice. Press Enter to continue to the main menu. Shift+Slash lists the keys that work where you are, and the [mod's guide](https://github.com/rashadnaqeeb/Civ-V-Access#readme) explains how to play. Tested on SerrebiOS up to the main menu, not through a whole match.
 
@@ -523,7 +518,7 @@ Start Linda, open **Forza Motorsport** and type y to begin. It first looks for t
 
 You do nothing else with the file. The setup finds it, says so, and goes on by itself. Don't take the file from a DLL website.
 
-The rest is automatic: Steam downloads the game, and the setup installs its own version of Proton. Near the end, you sign in to Xbox. Your computer asks for its password first, because Xbox registers the computer with its hardware number. Linda reads the sign-in page like any web page. Then the game starts. If it stops while your profile loads, open it again. From then on, **Forza Motorsport** starts the game directly.
+The rest is automatic: Steam downloads the game to one of its folders with enough room, the computer stays awake, and the setup installs its own version of Proton. Near the end, a notification asks you to sign in to Xbox. Your computer asks for its password first, because Xbox registers the computer with its hardware number. Linda reads the sign-in page like any web page. Then the game starts. If it stops while your profile loads, open it again. From then on, **Forza Motorsport** starts the game directly.
 
 Newer images include it. On an older installation, find **serrebios-forza-motorsport** in App Store or run `sudo dnf install forza-motorsport`.
 

@@ -4,7 +4,7 @@ What's new in each release, newest first. If something here sounds useful, the [
 
 ## Next image
 
-Installed systems already get this with their normal updates, except umu-launcher, Civilization V Access and Forza Motorsport, which you install yourself.
+Installed systems already get this with their normal updates, except umu-launcher, Civilization V Access, Forza Motorsport and Shadow Rine, which you install yourself.
 
 - **pCloud** is a cloud provider now, next to SeaDrive, Dropbox and OneDrive. Press Shift+F10 in Caja and choose **Cloud storage**, **pCloud**, or open pCloud from app search. The first time, it downloads pCloud's own app, always the newest version. **Share link** on a file or folder in your pCloud copies a link to it. See [Cloud storage](docs/user-guide.md#cloud-storage).
 - pCloud works with Linda. Started the way pCloud does it, its windows are silent, so SerrebiOS starts it with accessibility turned on, also at login.
@@ -12,6 +12,7 @@ Installed systems already get this with their normal updates, except umu-launche
 - **Steam** is set up for Linda. However you start it, its accessibility is on. Windows games from Steam are connected to Linda by themselves, without launch options, so games that speak through NVDA speak through her. Before, such a game often never started, or Steam showed it as running forever. Steam's overlay is off, because it takes Shift+Tab and can't be read. See [Steam](docs/user-guide.md#steam-lutris-and-battlenet).
 - **Civilization V Access** is included. It installs Civilization V from your Steam account with the Civ V Access mod, and starts it. Linda reads its menus, and you play with the keyboard. On an installed system, find it in App Store or run `sudo dnf install civ5-access`. See [Civilization V](docs/user-guide.md#civilization-v).
 - **Forza Motorsport** is included. It installs the Steam game Forza Motorsport, sets it up, signs you in to Xbox and starts it. You bring one file from Microsoft, and it tells you how. This is experimental, and nobody has played the game on SerrebiOS yet. On an installed system, find it in App Store or run `sudo dnf install forza-motorsport`. See [Forza Motorsport](docs/user-guide.md#forza-motorsport).
+- **Shadow Rine** is included. It installs the audio game, sets it to English and to speech through Linda, and starts it. On an installed system, find it in App Store or run `sudo dnf install shadow-rine`. See [Shadow Rine](docs/user-guide.md#shadow-rine).
 - Windows audio games that speak through NVDA now speak through Linda. In a game that asks for a screen reader, choose NVDA. Without Linda they still use Speech Dispatcher.
 - Steam, Lutris, Blender and Godot no longer need a terminal window to stay open while they run. A terminal opens only the first time, to install the program, and you can close it when the program starts.
 
