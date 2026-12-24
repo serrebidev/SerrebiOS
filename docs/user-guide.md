@@ -477,15 +477,9 @@ No games are included, but getting them is easy. **Linux Game Manager** installs
 
 ## Steam, Lutris and Battle.net
 
-Steam and Lutris are in app search, but not in the image, so you only download them if you want them. The first time you start one, a terminal installs its package, and after that it opens directly. This first start needs an internet connection and an installed system, not the live session. Blender and Godot work the same way. Games you buy or install are yours to download, and each game still has to work on Linux, on its own or through Steam's or Lutris's compatibility tools.
+Steam and Lutris are in app search, but not in the image, so you only download them if you want them. The first time you start one, a terminal installs its package and asks for your password. Then the program opens, and you can close the terminal. After that it opens directly, without a terminal. This first start needs an internet connection and an installed system, not the live session. Blender and Godot work the same way. Games you buy or install are yours to download, and each game still has to work on Linux, on its own or through Steam's or Lutris's compatibility tools.
 
-I won't oversell Steam. Its desktop program is a Chromium window, and its screen reader support on Linux is only partial. The workable way to use it is to start it from MATE Terminal with its accessibility forced on:
-
-```sh
-steam -cef-force-accessibility
-```
-
-Then use Big Picture mode, which Valve points screen reader users to. Steam's built-in screen reader is only on SteamOS, not in the Linux desktop program. Buying games and other account tasks are easier on the [Steam website](https://store.steampowered.com/) in a browser.
+I won't oversell Steam. Its desktop program is a Chromium window, and its screen reader support on Linux is only partial. Steam in app search starts with its accessibility forced on, which is the workable way to use it. Then use Big Picture mode, which Valve points screen reader users to. Steam's built-in screen reader is only on SteamOS, not in the Linux desktop program. Buying games and other account tasks are easier on the [Steam website](https://store.steampowered.com/) in a browser.
 
 Lutris is a launcher for games from other places, and for Windows games run with Wine. SerrebiOS already includes Wine and Winetricks, and Fedora's Wine is built with the staging patches. Installing Steam also brings in the 32-bit Mesa and Vulkan libraries those Windows games need.
 

@@ -972,7 +972,7 @@ evv = run(f"{U} spd-say -O; ls /usr/local/share/openevv/ /opt/audiogame-manager/
 check("OpenEVV and audiogame-manager present", all(x in evv for x in ("\nopenevv", "Setup.exe", "manager.sh", "bin/yad", "bin/winetricks")), evv)
 games = run("! rpm -q --quiet steam && ! rpm -q --quiet lutris && ! rpm -q --quiet blender && ! rpm -q --quiet godot && "
             "! rpm -q --quiet serrebi-hearthstone-deps && test -x /usr/local/bin/serrebios-first-use && "
-            "for f in steam lutris blender godot; do test -s /usr/local/share/applications/$f.desktop || echo missing-$f; done; echo games-ok")
+            "for f in steam lutris blender godot; do grep -qx Terminal=false /usr/local/share/applications/$f.desktop || echo missing-$f; done; echo games-ok")
 check("Steam, Lutris, Blender and Godot wait for their first start", "games-ok" in games and "missing-" not in games, games)
 rq = run(f"{U} spd-say -o reloq -w 'ReLoq speech test' && "
          f"{U} test -r /home/liveuser/.config/linda/addons/reloqC/synthDrivers/reloqC/libreloq_eci.so && echo reloq-ok")

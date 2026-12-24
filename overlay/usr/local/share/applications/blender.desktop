@@ -3,6 +3,6 @@ Type=Application
 Name=Blender
 Comment=Create 3D graphics and animation. The first start downloads Blender.
 Exec=/usr/local/bin/serrebios-first-use blender
-Terminal=true
+Terminal=false
 Icon=blender
 Categories=Graphics;3DGraphics;

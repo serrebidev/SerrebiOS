@@ -8,6 +8,7 @@ Installed systems already get this with their normal updates.
 
 - **pCloud** is a cloud provider now, next to SeaDrive, Dropbox and OneDrive. Press Shift+F10 in Caja and choose **Cloud storage**, **pCloud**, or open pCloud from app search. The first time, it downloads pCloud's own app, always the newest version. **Share link** on a file or folder in your pCloud copies a link to it. See [Cloud storage](docs/user-guide.md#cloud-storage).
 - pCloud works with Linda. Started the way pCloud does it, its windows are silent, so SerrebiOS starts it with accessibility turned on, also at login.
+- Steam, Lutris, Blender and Godot no longer need a terminal window to stay open while they run. A terminal opens only the first time, to install the program, and you can close it when the program starts.
 
 ## 45.20261223.2
 

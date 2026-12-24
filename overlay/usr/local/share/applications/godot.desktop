@@ -3,6 +3,6 @@ Type=Application
 Name=Godot Engine
 Comment=Create games with the Godot engine. The first start downloads Godot.
 Exec=/usr/local/bin/serrebios-first-use godot
-Terminal=true
+Terminal=false
 Icon=godot
 Categories=Development;IDE;

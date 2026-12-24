@@ -1,18 +1,45 @@
 #!/bin/bash
 # First use of a large optional program: serrebios-first-use PACKAGE [ARGS...]
-# The program's package is installed with DNF, then the program starts.
+# The program's package is installed with DNF in a terminal, then the program
+# starts on its own, so closing the terminal does not close it.
 # Later starts go straight to the program. Installed systems only: a live
 # session would hold the download in memory and lose it at shutdown.
 set -euo pipefail
+own_terminal=
+if [ "$1" = --own-terminal ]; then
+	own_terminal=1
+	shift
+fi
 package=$1
 shift
-if command -v "$package" >/dev/null 2>&1; then
-	exec "$package" "$@"
+if [ -z "$own_terminal" ]; then
+	if command -v "$package" >/dev/null 2>&1; then
+		exec "$package" "$@"
+	fi
+	if [ ! -t 0 ]; then
+		exec mate-terminal --title="Install $package" -x "$0" --own-terminal "$package" "$@"
+	fi
 fi
+finish() {
+	status=$?
+	if [ "$status" -ne 0 ] && [ -n "$own_terminal" ]; then
+		read -rp "$package did not start. Press Enter to close this window." || true
+	fi
+	exit "$status"
+}
+trap finish EXIT
 if grep -qw rd.live.image /proc/cmdline; then
 	echo "$package is not in the live image. Install SerrebiOS first, then start $package again and it will be downloaded." >&2
 	exit 1
 fi
-echo "Installing $package. This first start needs an internet connection."
-sudo dnf5 --refresh install "$package"
-exec "$package" "$@"
+if ! command -v "$package" >/dev/null 2>&1; then
+	echo "Installing $package. This first start needs an internet connection."
+	sudo dnf5 --refresh install "$package"
+	hash -r
+	command -v "$package" >/dev/null
+fi
+if [ -n "$own_terminal" ]; then
+	setsid --fork "$package" "$@" </dev/null >/dev/null 2>&1
+else
+	exec "$package" "$@"
+fi
