@@ -4,7 +4,7 @@ What's new in each release, newest first. If something here sounds useful, the [
 
 ## Next image
 
-Installed systems already get this with their normal updates, except umu-launcher, Civilization V Access, Street Fighter V Access, Forza Motorsport and Shadow Rine, which you install yourself.
+Installed systems already get this with their normal updates, except umu-launcher, Civilization V Access, Street Fighter V Access, Forza Motorsport, Shadow Rine and Magic: The Gathering Arena, which you install yourself.
 
 - **pCloud** is a cloud provider now, next to SeaDrive, Dropbox and OneDrive. Press Shift+F10 in Caja and choose **Cloud storage**, **pCloud**, or open pCloud from app search. The first time, it downloads pCloud's own app, always the newest version. **Share link** on a file or folder in your pCloud copies a link to it. See [Cloud storage](docs/user-guide.md#cloud-storage).
 - pCloud works with Linda. Started the way pCloud does it, its windows are silent, so SerrebiOS starts it with accessibility turned on, also at login.
@@ -14,6 +14,7 @@ Installed systems already get this with their normal updates, except umu-launche
 - **Street Fighter V Access** is included. It installs Street Fighter V from your Steam account with the mod of the same name, and starts both. The mod speaks through Linda. Nobody has tried it with the real game on SerrebiOS yet. On an installed system, find it in App Store or run `sudo dnf install sfv-access`. See [Street Fighter V](docs/user-guide.md#street-fighter-v).
 - **Forza Motorsport** is included. It installs the Steam game Forza Motorsport, sets it up, signs you in to Xbox and starts it. You bring one file from Microsoft. A window with buttons explains where to get it and where it goes. This is experimental, and nobody has played the game on SerrebiOS yet. On an installed system, find it in App Store or run `sudo dnf install forza-motorsport`. See [Forza Motorsport](docs/user-guide.md#forza-motorsport).
 - **Shadow Rine** is included. It installs the audio game, sets it to English and to speech through Linda, and starts it. On an installed system, find it in App Store or run `sudo dnf install shadow-rine`. See [Shadow Rine](docs/user-guide.md#shadow-rine).
+- **Magic: The Gathering Arena** is included. It installs the free card game from Wizards of the Coast with the Accessible Arena mod, and starts it. The mod speaks through Linda, and you play with the keyboard. You don't need Steam. On an installed system, find it in App Store or run `sudo dnf install mtg-arena`. See [Magic: The Gathering Arena](docs/user-guide.md#magic-the-gathering-arena).
 - **Arcadelux** and **Tekken 3** start in Audiogame Manager. It installs the compiler that their speech needs. They speak through Linda.
 - **Windows+O** reads the text in the picture of a window that says nothing, with OCRdesktop. See [Windows that say nothing](docs/user-guide.md#windows-that-say-nothing).
 - **AntiMicroX** is included, for playing keyboard games with a gamepad. SerrebiOS's version has a fix: Fedora's crashed or stopped sending keys after the Quick Set window closed. On an installed system, run `sudo dnf install antimicrox`.

@@ -494,6 +494,18 @@ Press Space on **Start Game**, and Enter at the title screen. The title menu use
 
 Newer images include it. On an older installation, find **serrebios-shadow-rine** in App Store or run `sudo dnf install shadow-rine`. The game is also in Audiogame Manager, which calls it **Shadow Line**. If you install it there, open **Shadow Rine** afterwards to get the English settings.
 
+### Magic: The Gathering Arena
+
+**Magic: The Gathering Arena** in app search installs and starts the card game with [Accessible Arena](https://github.com/JeanStiletto/AccessibleArena), a mod that reads the menus, cards and matches. The game is free, and you don't need Steam.
+
+Start Linda, open it and wait. It downloads the game from Wizards of the Coast, about 150 MB, and the mod, and starts both. The first time, the game downloads about 500 MB more, and Linda reads how far it is. Then sign in with your Wizards account, or create one there. The game begins with a form that asks for your birthday and country.
+
+Move with Up and Down, press Enter to choose and Backspace to go back. F1 opens the help with all keys, and F2 the mod's settings. The same entry starts the game from then on, and first updates the game and the mod.
+
+I tested the installation, the start, the first forms and the help with Linda. I haven't played a match on SerrebiOS yet.
+
+Newer images include it. On an older installation, find **serrebios-mtg-arena** in App Store or run `sudo dnf install mtg-arena`. `mtg-arena remove` deletes the game and the mod. Your cards stay in your Wizards account. Audiogame Manager offers the game too, but that is a separate copy. Use the entry described here, because it connects the mod to Linda.
+
 ## Steam, Lutris and Battle.net
 
 Steam and Lutris are in app search, but not in the image, so you only download them if you want them. The first time you start one, a terminal installs its package and asks for your password. Then the program opens, and you can close the terminal. After that it opens directly, without a terminal. This first start needs an internet connection and an installed system, not the live session. Blender and Godot work the same way. Games you buy or install are yours to download, and each game still has to work on Linux, on its own or through Steam's or Lutris's compatibility tools.
