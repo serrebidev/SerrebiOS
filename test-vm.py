@@ -893,12 +893,18 @@ for direction, cell in (("Right", "Birch"), ("Down", "Dogwood"), ("Left", "Cedar
     check(f"Linda reads {cell} on Ctrl+Alt+{direction}", cell in spoken, spoken)
 run(f"{U} xdotool key ctrl+w; sleep 3")
 
-run(f"{U} xhost +si:localuser:root; (PKEXEC_UID=1000 DISPLAY=:0 setsid liveinst >/tmp/liveinst.log 2>&1 < /dev/null &)")
+# Count only what she says once the installer starts.
+run(f"S=$(stat -c%s {LOG}); {U} xhost +si:localuser:root; (PKEXEC_UID=1000 DISPLAY=:0 setsid liveinst >/tmp/liveinst.log 2>&1 < /dev/null &)")
 out = wait_for("pgrep -a -f 'firefox.*anaconda|anaconda-webui|slitherer' | head -3", "firefox", 240)
 check("installer opens in Firefox", "firefox" in out and "slitherer" not in out, out + run("tail -20 /tmp/liveinst.log"))
-time.sleep(30)
-spoken = run(f"grep -i -E 'speak' {LOG} | tail -40", 30)
-check("Linda speaks the installer", bool(re.search(r"(?i)anaconda|install|serrebios|welcome|language", spoken)), spoken)
+spoken = wait_for(f"tail -c +$((S+1)) {LOG} | grep -a 'Speaking ' | tail -40", r"(?i)anaconda|installation|welcome|language", 120)
+check("Linda speaks the installer", bool(re.search(r"(?i)anaconda|installation|welcome|language", spoken)), spoken)
+# The page says "Initializing..." first. Go on with Tab until three different controls were read.
+spoken, controls, end = "", set(), time.time() + 150
+while len(controls) < 3 and time.time() < end:
+    spoken += run(f"s=$(stat -c%s {LOG}); {U} xdotool key Tab; sleep 2; tail -c +$((s+1)) {LOG} | grep -a 'Speaking ' | tail -4")
+    controls = set(re.findall(r"'([^']+)'(?:, '[^']+')*?, '(?:button|combo box|link|edit|list|radio button|check box)'", spoken))
+check("Linda reads the installer's controls with Tab", len(controls) >= 3, spoken)
 
 disk = run("sync; lsblk -no NAME,LABEL,MOUNTPOINTS /dev/nvme0n1")
 check("The live session and the open installer leave the internal disk unchanged",
