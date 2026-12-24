@@ -16,7 +16,7 @@ Accessible IPTV Client, Assistive Technologies, Audiogame Manager, BlindFB, Blin
 
 Keep Evolution for mail and calendars. Firefox runs the installer, Brave provides a second browser, and the cloud services require individual setup. FTP and IRC clients cover separate protocols.
 
-Brave Web Browser, Dropbox, Evolution, FileZilla, Firefox, Rclone Manager, OneDrive, SeaDrive, ZoiteChat.
+Brave Web Browser, Dropbox, Evolution, FileZilla, Firefox, Rclone Manager, OneDrive, pCloud, SeaDrive, ZoiteChat.
 
 ## Reading, files and writing
 

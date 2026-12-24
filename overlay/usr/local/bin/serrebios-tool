@@ -26,6 +26,12 @@ case "$tool" in
     minecraft-launcher)
         url=https://launcher.mojang.com/download/Minecraft.tar.gz
         [[ ${1:-} == --serrebios-update ]] || set -- --force-renderer-accessibility "$@" ;;
+    pcloud)
+        latest='https://api.pcloud.com/getlastversion?os=ELECTRONV2'
+        # pCloud starts itself at login and from Caja with the program named here. Linda reads its
+        # windows only with this option, so that has to be this command and not pCloud's own file.
+        export APPIMAGE=/usr/local/bin/pcloud
+        [[ ${1:-} == --serrebios-update ]] || set -- --force-renderer-accessibility "$@" ;;
     claudio)
         repo=ctoth/claudio asset=claudio-linux-amd64 ;;
     rtk)
@@ -47,11 +53,15 @@ if [[ -n ${package:-} ]]; then
 fi
 dir=$base/$tool
 if [[ -x $dir/$tool && ${1:-} != --serrebios-update ]]; then exec "$dir/$tool" "$@"; fi
-if [[ -n ${repo:-} ]]; then
-    found=$(curl --proto '=https' -fsSL --retry 2 "https://api.github.com/repos/$repo/releases/latest" | python3 -c '
+if [[ -n ${repo:-} ]]; then latest=https://api.github.com/repos/$repo/releases/latest; fi
+if [[ -n ${latest:-} ]]; then
+    found=$(curl --proto '=https' -fsSL --retry 2 "$latest" | python3 -c '
 import json, sys
-print(*next((a["digest"].removeprefix("sha256:"), a["browser_download_url"])
-            for a in json.load(sys.stdin)["assets"] if a["name"] == sys.argv[1]))' "$asset")
+new = json.load(sys.stdin)
+if "assets" in new:
+    print(*next((a["digest"].removeprefix("sha256:"), a["browser_download_url"]) for a in new["assets"] if a["name"] == sys.argv[1]))
+else:
+    print(new["files"][0]["sha512"], new["files"][0]["url"])' "${asset:-}")
     read -r digest url <<<"$found"
     if [[ ${1:-} == --serrebios-update ]]; then
         [[ $digest != "$(cat "$dir/digest" 2>/dev/null)" ]] || exit 0
@@ -63,21 +73,32 @@ if [[ ! -x $dir/$tool || ${1:-} == --serrebios-update ]]; then
     work=$(mktemp -d "$dir/.download.XXXXXXXX")
     trap 'rm -rf -- "$work"' EXIT
     # Meta and Mojang publish no checksum. Their server says whether the file changed; then nothing is downloaded.
-    [[ -x $dir/$tool ]] || rm -f -- "$dir/etag"
+    # Where there is a checksum, that already said it changed.
+    [[ -x $dir/$tool && -z ${digest:-} ]] || rm -f -- "$dir/etag"
     touch "$dir/etag"
     curl --proto '=https' --proto-redir '=https' -fsSL --retry 2 --etag-compare "$dir/etag" --etag-save "$work/etag" \
         "$url" -o "$work/download"
     [[ -s $work/download ]] || exit 0
-    [[ -z ${digest:-} ]] || echo "$digest  $work/download" | sha256sum -c --status || {
+    [[ -z ${digest:-} ]] || echo "$digest  $work/download" | "sha$((${#digest} * 4))sum" -c --status || {
         echo "Unexpected $tool download. Try again later." >&2
         exit 1
     }
     case "$tool" in
         minecraft-launcher) tar -xOzf "$work/download" minecraft-launcher/minecraft-launcher >"$work/bin" ;;
         rtk) tar -xOzf "$work/download" rtk >"$work/bin" ;;
+        pcloud)
+            chmod 755 "$work/download"
+            (cd "$work" && ./download --appimage-extract >/dev/null)
+            rm -rf -- "$dir/${digest:0:16}"
+            mv -T "$work/squashfs-root" "$dir/${digest:0:16}"
+            ln -s "${digest:0:16}/AppRun" "$work/bin"
+            # A running pCloud keeps the version it started from.
+            for old in "$dir"/*/; do
+                [[ $old == "$dir/${digest:0:16}/" ]] || pgrep -f "^$old" >/dev/null || rm -rf -- "$old"
+            done ;;
         *) mv "$work/download" "$work/bin" ;;
     esac
-    chmod 755 "$work/bin"
+    [[ -L $work/bin ]] || chmod 755 "$work/bin"
     mv -fT "$work/bin" "$dir/$tool"
     [[ -z ${digest:-} ]] || echo "$digest" >"$dir/digest"
     [[ ! -e $work/etag ]] || mv -f "$work/etag" "$dir/etag"

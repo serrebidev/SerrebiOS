@@ -23,7 +23,7 @@ More serrebi projects: [projects.serrebiradio.com](https://projects.serrebiradio
 - [WiFi Settings](docs/user-guide.md#wifi-settings), an [App Store](docs/user-guide.md#app-store-and-software-updates) and a [Drivers](docs/user-guide.md#drivers) list, all made for the keyboard.
 - The installer detects your hardware and downloads drivers, including NVIDIA's.
 - `apt-get` and [Debian programs](docs/user-guide.md#debian-programs) work next to Fedora packages and Flatpak apps, and so do [Ubuntu programs](docs/user-guide.md#ubuntu-programs) and [Arch programs](docs/user-guide.md#arch-programs) from Arch and the AUR. [Snap programs](docs/user-guide.md#snap-programs) from the Snap Store work too.
-- [Cloud storage](docs/user-guide.md#cloud-storage) for SeaDrive, Dropbox, OneDrive and Rclone Manager from the context menu in Caja.
+- [Cloud storage](docs/user-guide.md#cloud-storage) for SeaDrive, Dropbox, OneDrive, pCloud and Rclone Manager from the context menu in Caja.
 - iCloud in the browser, and its mail, calendars and contacts in Evolution.
 - [NextDNS](docs/user-guide.md#nextdns) blocks ads, trackers and malicious sites in every program. [DNS Configuration](docs/user-guide.md#dns-configuration) switches to Cloudflare, Google, Quad9, OpenDNS, AdGuard and others, or your own servers.
 - [Search](docs/user-guide.md#search-the-web) finds things on the web and reads the results as a plain list, with no web page in the way.

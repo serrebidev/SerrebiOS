@@ -9,10 +9,11 @@ fi
 if [[ $1 == Rclone ]]; then exec serrebios-rclone; fi
 case "$1" in
     SeaDrive|Dropbox|OneDrive) folder="$HOME/$1" ;;
+    pCloud) folder="$HOME/pCloudDrive" ;;
     *) exit 2 ;;
 esac
 if [[ ${2:-} == open ]]; then
-    if [[ $1 == SeaDrive ]]; then
+    if [[ $1 == SeaDrive || $1 == pCloud ]]; then
         if mountpoint -q "$folder"; then exec caja "$folder"; fi
     elif [[ -d $folder ]]; then
         exec caja "$folder"
@@ -22,6 +23,12 @@ fi
 case "$1" in
     SeaDrive) exec seadrive-gui ;;
     Dropbox) exec dropbox start -i ;;
+    pCloud)
+        if [[ ! -x ${XDG_DATA_HOME:-$HOME/.local/share}/serrebios/tools/pcloud/pcloud ]]; then
+            notify-send --icon=folder-remote "Downloading pCloud" "This is about 150 megabytes. pCloud opens when it is done."
+            pcloud --serrebios-update || exec zenity --error --text="Could not download pCloud. Check your internet connection and try again."
+        fi
+        exec pcloud ;;
     OneDrive)
         exec mate-terminal -x /bin/bash -c '
             echo "Follow the OneDrive sign-in instructions. Paste the redirect URL only in this terminal."

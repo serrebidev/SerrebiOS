@@ -2,6 +2,13 @@
 
 What's new in each release, newest first. If something here sounds useful, the [user guide](docs/user-guide.md) explains how to use it.
 
+## Next image
+
+Installed systems already get this with their normal updates.
+
+- **pCloud** is a cloud provider now, next to SeaDrive, Dropbox and OneDrive. Press Shift+F10 in Caja and choose **Cloud storage**, **pCloud**, or open pCloud from app search. The first time, it downloads pCloud's own app, always the newest version. **Share link** on a file or folder in your pCloud copies a link to it. See [Cloud storage](docs/user-guide.md#cloud-storage).
+- pCloud works with Linda. Started the way pCloud does it, its windows are silent, so SerrebiOS starts it with accessibility turned on, also at login.
+
 ## 45.20261223.2
 
 - SerrebiOS starts from USB sticks made with Ventoy before 1.1.18. Until now it stayed on the SerrebiOS logo forever, without speech, on every computer. Fedora 45 moved a folder that older Ventoy versions write to.

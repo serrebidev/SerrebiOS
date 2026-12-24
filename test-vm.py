@@ -443,7 +443,7 @@ check("Evolution and its OAuth2 handler resolve runtime libraries", "libevolutio
 evolution = run(f"{U} gsettings get org.gnome.evolution.shell skip-warning-dialog")
 check("Evolution skips the development notice", bool(re.search(r"(?m)^true\r?$", evolution)), evolution)
 cloud = run(f"{U} systemctl --user is-enabled onedrive.service; "
-            "pgrep -u liveuser -ax 'onedrive|dropbox|seadrive-gui|seadrive|rclone' || echo idle")
+            "pgrep -u liveuser -ax 'onedrive|dropbox|seadrive-gui|seadrive|rclone|pcloud.bin' || echo idle")
 check("Cloud clients wait for user setup", "disabled" in cloud and "idle" in cloud, cloud)
 
 # Restart Linda with speech logging, then open the installer.
@@ -507,7 +507,7 @@ spoken = wait_for(f"grep 'Speaking .*United Minecraft' {LOG} | tail -1", "United
 check("United Minecraft speaks through Linda", "prism-ok" in probe and "United Minecraft" in spoken, probe + spoken)
 tools = run("for cmd in claude codex muse muse-cli; do test -x /usr/local/bin/$cmd && "
             "test -s /usr/local/share/applications/serrebios-$cmd.desktop && echo ready-$cmd; done; "
-            "test -x /usr/local/bin/minecraft-launcher && test -x /usr/local/bin/serrebi-hearthstone-stage && "
+            "test -x /usr/local/bin/minecraft-launcher && test -x /usr/local/bin/pcloud && test -x /usr/local/bin/serrebi-hearthstone-stage && "
             "test -x /usr/local/bin/serrebi-hearthstone-access && echo games-ready")
 check("AI tools and game setup launchers installed", tools.count("ready-") == 4 and "games-ready" in tools, tools)
 

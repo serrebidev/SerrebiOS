@@ -1,0 +1,8 @@
+[Desktop Entry]
+# pCloud's app writes a file of this name to the home folder, which then takes the place of this one.
+Type=Application
+Name=pCloud
+Comment=Set up or start pCloud after installation
+Exec=serrebios-cloud pCloud
+Icon=folder-remote
+Categories=Network;FileTransfer;
