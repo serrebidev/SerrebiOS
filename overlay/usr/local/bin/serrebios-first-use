@@ -12,8 +12,10 @@ if [ "$1" = --own-terminal ]; then
 fi
 package=$1
 shift
+# Not in /usr/local/bin: serrebios-steam-access has its own command there that starts Steam.
+installed() { PATH=/usr/bin command -v "$package" >/dev/null 2>&1; }
 if [ -z "$own_terminal" ]; then
-	if command -v "$package" >/dev/null 2>&1; then
+	if installed; then
 		exec "$package" "$@"
 	fi
 	if [ ! -t 0 ]; then
@@ -32,11 +34,11 @@ if grep -qw rd.live.image /proc/cmdline; then
 	echo "$package is not in the live image. Install SerrebiOS first, then start $package again and it will be downloaded." >&2
 	exit 1
 fi
-if ! command -v "$package" >/dev/null 2>&1; then
+if ! installed; then
 	echo "Installing $package. This first start needs an internet connection."
 	sudo dnf5 --refresh install "$package"
 	hash -r
-	command -v "$package" >/dev/null
+	installed
 fi
 if [ -n "$own_terminal" ]; then
 	setsid --fork "$package" "$@" </dev/null >/dev/null 2>&1

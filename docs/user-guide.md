@@ -494,9 +494,21 @@ You only do steps 3 to 5 the first time.
 
 Steam and Lutris are in app search, but not in the image, so you only download them if you want them. The first time you start one, a terminal installs its package and asks for your password. Then the program opens, and you can close the terminal. After that it opens directly, without a terminal. This first start needs an internet connection and an installed system, not the live session. Blender and Godot work the same way. Games you buy or install are yours to download, and each game still has to work on Linux, on its own or through Steam's or Lutris's compatibility tools.
 
-I won't oversell Steam. Its desktop program is a Chromium window, and its screen reader support on Linux is only partial. Steam in app search starts with its accessibility forced on, which is the workable way to use it. Then use Big Picture mode, which Valve points screen reader users to. Steam's built-in screen reader is only on SteamOS, not in the Linux desktop program. Buying games and other account tasks are easier on the [Steam website](https://store.steampowered.com/) in a browser.
+I won't oversell Steam. Its desktop program is a Chromium window, and its screen reader support on Linux is only partial. SerrebiOS always starts it with its accessibility forced on, which is the workable way to use it. Then use Big Picture mode, which Valve points screen reader users to. Steam's built-in screen reader is only on SteamOS, not in the Linux desktop program. Buying games and other account tasks are easier on the [Steam website](https://store.steampowered.com/) in a browser.
+
+Windows games from Steam are connected to Linda by themselves. Start Linda before Steam. A game that speaks through NVDA then speaks through her, and she reads its windows as far as the game allows. If you put `linda --wine-exec %command%` into a game's launch options before, take it out: inside Steam that command fails. SerrebiOS turns Steam's overlay off once, because it takes Shift+Tab and can't be read. You can turn it on again in Steam's settings.
 
 Lutris is a launcher for games from other places, and for Windows games run with Wine. SerrebiOS already includes Wine and Winetricks, and Fedora's Wine is built with the staging patches. Installing Steam also brings in the 32-bit Mesa and Vulkan libraries those Windows games need.
+
+### Civilization V
+
+**Civilization V Access** in app search installs and starts Civilization V with [Civ V Access](https://github.com/rashadnaqeeb/Civ-V-Access), a mod that makes the whole game playable with a screen reader. You need the game and its expansion Brave New World in your Steam account.
+
+Open it and wait. It installs Steam if you don't have it, and Steam asks you to sign in. Then it chooses Proton for the game, downloads the game, about 7 GB, installs the mod and starts the game. The first time, Steam may ask you to accept the game's license. After that, start the game from the same entry or from Steam. The mod updates itself when the game starts.
+
+The game opens with a legal notice. Press Enter to continue to the main menu. Shift+Slash lists the keys that work where you are, and the [mod's guide](https://github.com/rashadnaqeeb/Civ-V-Access#readme) explains how to play. Tested on SerrebiOS up to the main menu, not through a whole match.
+
+Newer images include it. On an older installation, find **serrebios-civ5-access** in App Store or run `sudo dnf install civ5-access`. `civ5-access remove` takes the mod out and puts the game's own files back. Vox Populi and other large mods aren't supported by this setup.
 
 ### Forza Motorsport
 
@@ -504,19 +516,17 @@ Lutris is a launcher for games from other places, and for Windows games run with
 
 You need:
 
-- The game, bought and installed in the Steam that app search installs. Steam from Flatpak doesn't work.
+- The game in your Steam account. Steam from Flatpak doesn't work.
 - A Microsoft account.
 - The file `xgameruntime.dll` from `C:\Windows\System32` on a Windows computer of your own. Windows has it once the Gaming Services app from the Microsoft Store is installed. Microsoft doesn't allow others to share it. Copy it to your Downloads folder. Don't take it from a DLL website.
 - 30 GB of free space besides the game.
 
 Newer images include the setup. On an older installation, find **serrebios-forza-motorsport** in App Store or run `sudo dnf install forza-motorsport`.
 
-1. Close Steam, and open **Forza Motorsport Setup** from app search. It downloads about 550 MB and installs its own version of Proton.
-2. Start Steam. In the properties of Forza Motorsport, under **Compatibility**, force the use of **GE-Proton11-3-FM**. Under **General**, put `forza-motorsport run %command%` in **Launch options**. The setup has put that line on the clipboard.
-3. Start the game once and close it again. It may stop at its first picture.
-4. Open **Forza Motorsport Setup** again. It finds the Microsoft file and finishes.
-5. Sign in to Xbox when it asks. It asks for your computer's password first, because Xbox registers the computer with its hardware number. Linda reads the sign-in page like any web page. Without this sign-in, the game stops at its first picture.
-6. Start Linda, then the game from Steam. If the first start stops while your profile loads, start it again.
+1. Copy the Microsoft file to your Downloads folder.
+2. Open **Forza Motorsport Setup** from app search and answer its questions. It has Steam download the game if needed, installs its own version of Proton, sets the game up in Steam, starts it once and closes it again.
+3. Sign in to Xbox when it asks. It asks for your computer's password first, because Xbox registers the computer with its hardware number. Linda reads the sign-in page like any web page. Without this sign-in, the game stops at its first picture.
+4. Start Linda, then the game from Steam. If the first start stops while your profile loads, start it again.
 
 `forza-motorsport status` checks the setup, `forza-motorsport login` signs in again, and `forza-motorsport remove` takes the setup away but leaves the game. Invitations from Xbox friends don't appear by themselves.
 

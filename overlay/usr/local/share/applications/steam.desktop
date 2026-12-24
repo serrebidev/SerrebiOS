@@ -2,7 +2,8 @@
 Type=Application
 Name=Steam
 Comment=Play games from Steam. The first start downloads Steam.
-Exec=/usr/local/bin/serrebios-first-use steam -cef-force-accessibility
+Exec=/usr/local/bin/serrebios-first-use steam %U
 Terminal=false
 Icon=steam
 Categories=Game;
+MimeType=x-scheme-handler/steam;x-scheme-handler/steamlink;
