@@ -13,6 +13,7 @@ SerrebiOS is an independent distribution, and I didn't write most of what's in i
 - [whisper.cpp](https://github.com/ggml-org/whisper.cpp) for dictation
 - [umu-launcher](https://github.com/Open-Wine-Components/umu-launcher) for Windows games that need Proton
 - [Civ V Access](https://github.com/rashadnaqeeb/Civ-V-Access) by Rashad Naqeeb for Civilization V
+- [Street Fighter V Access](https://github.com/Kongster90/Street-Fighter-V-Access) by Kongster90 for Street Fighter V. SerrebiOS doesn't include it: the setup downloads it from its own releases
 - [forza-motorsport-linux](https://github.com/volcmen/forza-motorsport-linux) for Forza Motorsport from Steam
 - [Vantage](https://github.com/kush4gra/Vantage) for the settings of Lenovo laptops
 - [UxPlay](https://github.com/FDH2/UxPlay) and [scrcpy](https://github.com/Genymobile/scrcpy) for showing a phone's screen

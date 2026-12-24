@@ -505,18 +505,32 @@ The game opens with a legal notice. Press Enter to continue to the main menu. Sh
 
 Newer images include it. On an older installation, find **serrebios-civ5-access** in App Store or run `sudo dnf install civ5-access`. `civ5-access remove` takes the mod out and puts the game's own files back. Vox Populi and other large mods aren't supported by this setup.
 
+### Street Fighter V
+
+**Street Fighter V Access** in app search installs and starts Street Fighter V with [Street Fighter V Access](https://github.com/Kongster90/Street-Fighter-V-Access), a mod that reads the menus, character select, story and fight results, and plays sounds for health, counter hits and crossups. You need the game in your Steam account.
+
+Start Linda, open it and wait. It installs Steam if you don't have it, and Steam asks you to sign in. Then it chooses Proton for the game, downloads the game, about 60 GB, to a Steam folder with enough room, installs the mod and starts both. The first time, Steam may ask you to accept the game's license, and the mod needs a few seconds to set up the game's text. After that, start the game from the same entry or from Steam. The mod updates itself when the game starts, and closes with it.
+
+Keep the game in English, because the mod reads only that. In the game, Alt+K lists the keys, Alt+R repeats what is selected, Alt+H reads health and meters, and F10 closes the mod. Pictures for the mod's author with Alt+S don't work here.
+
+I don't own the game. I tested the setup, the mod's start, its keys and its speech through Linda with a small Windows program in place of the game, so nobody has confirmed yet that the mod reads the real game on SerrebiOS. Players report on [ProtonDB](https://www.protondb.com/app/310950) that the game itself runs well on Linux.
+
+Newer images include it. On an older installation, find **serrebios-sfv-access** in App Store or run `sudo dnf install sfv-access`. `sfv-access remove` takes the mod away. The mod doesn't change the game's files.
+
 ### Forza Motorsport
 
 **Forza Motorsport** in app search installs and starts the Steam game Forza Motorsport, app 2440510, with [forza-motorsport-linux](https://github.com/volcmen/forza-motorsport-linux), an experimental project by volunteers. People have played the game with it on Arch Linux and Manjaro. On SerrebiOS I have tested parts of the setup, the Xbox sign-in and Linda with a small Windows program in place of the game. I don't own the game, so I can't promise that it runs or how much of it Linda reads. The game has its own narrator and blind driving assists.
 
 You need the game in your Steam account, a Microsoft account, about 190 GB of free space, and one file from Microsoft, `xgameruntime.dll`. Steam from Flatpak doesn't work.
 
-Start Linda, open **Forza Motorsport** and type y to begin. It first looks for the Microsoft file in your Downloads folder, on USB sticks, and on the Windows disk if this computer also has Windows. If it doesn't find the file, it asks how you want to get it, opens the web page and tells you the steps:
+Start Linda, open **Forza Motorsport** and type y to begin. It first looks for the Microsoft file in your Downloads folder, on USB sticks, and on the Windows disk if this computer also has Windows. If it doesn't find the file, a window opens. You decide where to get the file. Press Tab to move between the buttons:
 
-- Type 1 if you have a Windows computer. Install [Gaming Services](https://apps.microsoft.com/detail/9mwpm2cqnlhn) there, copy `C:\Windows\System32\xgameruntime.dll` to a USB stick, and plug the stick into this computer.
-- Type 2 to get it from [Microsoft's developer kit](https://www.nuget.org/packages/Microsoft.GDK.Windows). Its license allows using it only to develop and test Windows games, so read it and decide yourself. Nobody has tried this file with the game on SerrebiOS yet. Choose **Download package** on the page. When the download is complete, run this in a terminal: `unzip -j ~/Downloads/microsoft.gdk.windows.*.nupkg '*/bin/x64/xgameruntime.dll' -d ~/Downloads`
+- **Get it from Microsoft's web page** explains how to take the file out of [Microsoft's developer kit](https://www.nuget.org/packages/Microsoft.GDK.Windows), without Windows. The kit's license allows using it only to develop and test Windows games, so read it and decide yourself. Nobody has tried this file with the game on SerrebiOS yet.
+- **Get it from a Windows computer** explains how to install [Gaming Services](https://apps.microsoft.com/detail/9mwpm2cqnlhn) there and copy `C:\Windows\System32\xgameruntime.dll` to a USB stick.
+- **Choose the file** is for a file you already have, wherever it is.
+- **Stop** ends the setup. Open Forza Motorsport again to continue.
 
-You do nothing else with the file. The setup finds it, says so, and goes on by itself. Don't take the file from a DLL website.
+The first two show the steps as text, and a button that opens the web page. Press Ctrl+Home to read the text from the top. The file goes into your Downloads folder, and its name must stay `xgameruntime.dll`. A USB stick works too. You do nothing else with it: the setup finds it, closes the window, copies the file to the right place and goes on by itself.
 
 The rest is automatic: Steam downloads the game to one of its folders with enough room, the computer stays awake, and the setup installs its own version of Proton. Near the end, a notification asks you to sign in to Xbox. Your computer asks for its password first, because Xbox registers the computer with its hardware number. Linda reads the sign-in page like any web page. Then the game starts. If it stops while your profile loads, open it again. From then on, **Forza Motorsport** starts the game directly.
 
