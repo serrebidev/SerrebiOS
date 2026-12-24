@@ -498,6 +498,28 @@ I won't oversell Steam. Its desktop program is a Chromium window, and its screen
 
 Lutris is a launcher for games from other places, and for Windows games run with Wine. SerrebiOS already includes Wine and Winetricks, and Fedora's Wine is built with the staging patches. Installing Steam also brings in the 32-bit Mesa and Vulkan libraries those Windows games need.
 
+### Forza Motorsport
+
+**Forza Motorsport Setup** prepares the Steam game Forza Motorsport, app 2440510, with [forza-motorsport-linux](https://github.com/volcmen/forza-motorsport-linux), an experimental project by volunteers. People have played the game with it on Arch Linux and Manjaro. On SerrebiOS I have tested the setup, the Xbox sign-in and Linda with a small Windows program in place of the game. I don't own the game, so I can't promise that it runs or how much of it Linda reads. The game has its own narrator and blind driving assists.
+
+You need:
+
+- The game, bought and installed in the Steam that app search installs. Steam from Flatpak doesn't work.
+- A Microsoft account.
+- The file `xgameruntime.dll` from `C:\Windows\System32` on a Windows computer of your own. Windows has it once the Gaming Services app from the Microsoft Store is installed. Microsoft doesn't allow others to share it. Copy it to your Downloads folder. Don't take it from a DLL website.
+- 30 GB of free space besides the game.
+
+Newer images include the setup. On an older installation, find **serrebios-forza-motorsport** in App Store or run `sudo dnf install forza-motorsport`.
+
+1. Close Steam, and open **Forza Motorsport Setup** from app search. It downloads about 550 MB and installs its own version of Proton.
+2. Start Steam. In the properties of Forza Motorsport, under **Compatibility**, force the use of **GE-Proton11-3-FM**. Under **General**, put `forza-motorsport run %command%` in **Launch options**. The setup has put that line on the clipboard.
+3. Start the game once and close it again. It may stop at its first picture.
+4. Open **Forza Motorsport Setup** again. It finds the Microsoft file and finishes.
+5. Sign in to Xbox when it asks. It asks for your computer's password first, because Xbox registers the computer with its hardware number. Linda reads the sign-in page like any web page. Without this sign-in, the game stops at its first picture.
+6. Start Linda, then the game from Steam. If the first start stops while your profile loads, start it again.
+
+`forza-motorsport status` checks the setup, `forza-motorsport login` signs in again, and `forza-motorsport remove` takes the setup away but leaves the game. Invitations from Xbox friends don't appear by themselves.
+
 Battle.net isn't included. It runs under the same Wine, in the games prefix at `~/.local/wine64`, the prefix Audiogame Manager uses. Don't use `~/.wine` for games: that prefix belongs to Linda.
 
 To install Battle.net and Hearthstone:
