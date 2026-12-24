@@ -515,6 +515,12 @@ Keep the game in English, because the mod reads only that. In the game, Alt+K li
 
 I don't own the game. I tested the setup, the mod's start, its keys and its speech through Linda with a small Windows program in place of the game, so nobody has confirmed yet that the mod reads the real game on SerrebiOS. Players report on [ProtonDB](https://www.protondb.com/app/310950) that the game itself runs well on Linux.
 
+Problems that players have reported on Linux:
+
+- On some computers the game closes when it finds an opponent online. Nobody has found a fix. For most players, online matches work.
+- If the game runs slowly, turn off network connections that you don't use, for example Wi-Fi without a network.
+- If a fight stick doesn't work, open the game's properties in Steam, and turn off Steam Input under Controller.
+
 Newer images include it. On an older installation, find **serrebios-sfv-access** in App Store or run `sudo dnf install sfv-access`. `sfv-access remove` takes the mod away. The mod doesn't change the game's files.
 
 ### Forza Motorsport
@@ -536,7 +542,7 @@ The rest is automatic: Steam downloads the game to one of its folders with enoug
 
 Newer images include it. On an older installation, find **serrebios-forza-motorsport** in App Store or run `sudo dnf install forza-motorsport`.
 
-`forza-motorsport status` checks the setup, `forza-motorsport login` signs in again, and `forza-motorsport remove` takes the setup away but leaves the game. Invitations from Xbox friends don't appear by themselves.
+`forza-motorsport status` checks the setup, `forza-motorsport login` signs in again, and `forza-motorsport remove` takes the setup away but leaves the game. Invitations from Xbox friends don't appear by themselves. The setup turns off Steam Input for this game, because controllers work in it only that way. If the picture freezes or the screen goes black with an AMD graphics card, turn off ray tracing in the game's graphics settings. That helped another player on Linux.
 
 Battle.net isn't included. It runs under the same Wine, in the games prefix at `~/.local/wine64`, the prefix Audiogame Manager uses. Don't use `~/.wine` for games: that prefix belongs to Linda.
 
