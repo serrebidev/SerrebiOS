@@ -21,18 +21,7 @@ else
 fi
 DESC=$WORK/kiwi-desc
 
-echo "== Linda (Nix)"
 mkdir -p "$DESC/root/var/tmp"
-# Linda's tests expect the user that Nix's sandbox gives them; the sandbox needs --privileged.
-docker run --rm --privileged -v linda-nix:/nix -v "$DESC/root/var/tmp:/out:z" nixos/nix:latest sh -c '
-set -eu
-grep -q flakes /etc/nix/nix.conf || printf "experimental-features = nix-command flakes\nsandbox = true\nmax-jobs = auto\n" >>/etc/nix/nix.conf
-p=$(nix build --refresh --no-link --print-out-paths github:getlinda/linda)
-nix-store --export $(nix-store -qR "$p") >/out/linda.closure
-echo "$p" >/out/linda.path
-echo "Linda: $p ($(du -h /out/linda.closure | cut -f1))"
-'
-
 echo "== Project files"
 # Copy with fixed modes: files written on Windows carry no usable permissions or may have CRLF.
 cp -r "$HERE/overlay/." "$DESC/root/"
@@ -128,6 +117,5 @@ cd /work/kiwi-desc
 '
 test -s "$(find "$WORK/out" -name '*.iso' -print -quit)"
 rm -rf -- "$WORK/out-build" "$evolution_rpms"
-rm -f -- "$DESC/root/var/tmp/linda.closure"
 ls -la "$WORK/out"
 echo "== Build completed in $(($(date +%s) - started)) seconds"

@@ -3,13 +3,8 @@
 #--------------------------------------
 if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	set -euo pipefail
-	# Linda: import the closure build.sh made with Nix, root it, put it on PATH.
-	nix-store --import </var/tmp/linda.closure >/dev/null
-	ln -sfn "$(cat /var/tmp/linda.path)" /nix/var/nix/gcroots/linda
-	rm -f /var/tmp/linda.closure /var/tmp/linda.path
+	# Linda herself comes with serrebios-desktop, further down.
 	ln -sfn /nix/var/nix/gcroots/linda/bin/linda /usr/local/bin/linda
-	# Keep build inputs of live roots, so a daily Linda update only compiles what changed.
-	printf 'keep-outputs = true\nkeep-derivations = true\n' >>/etc/nix/nix.conf
 	# systemd must be able to create the Nix socket under /nix with SELinux enforcing.
 	semanage fcontext -a -t var_lib_t '/nix(/var(/nix)?)?'
 	semanage fcontext -a -t var_run_t '/nix/var/nix/daemon-socket(/.*)?'
@@ -59,6 +54,7 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	# Use the same app selection as the in-place upgrade, with Fedora enabled for Java.
 	mapfile -t image_apps </usr/local/share/serrebios/image-apps
 	dnf -y install serrebios-desktop "${image_apps[@]}"
+	/usr/libexec/serrebios-linda-install
 	# Linda's voice is SerrebiOS's voice: speech that does not choose a module or a
 	# speed gets ReLoq C at Linda's rate (22 is her speed on speech-dispatcher's
 	# -100 to 100 scale). This one server also speaks for the Debian, Ubuntu and

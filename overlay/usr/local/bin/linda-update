@@ -1,10 +1,9 @@
 #!/bin/sh
-# Rebuild Linda from upstream main. The root link, which /usr/local/bin/linda goes
-# through, moves only when the build succeeds; a failed build keeps the working Linda.
-# The new version starts at the next login.
+# Get the newest Linda from the SerrebiOS repository, which builds every upstream change.
+# dnf5-automatic.timer usually did that already. This also repeats a switch that failed,
+# and serves those who chose another time for Linda. Until the new one is complete and
+# starts, the Linda you have stays. It runs from the next login.
 set -eu
-nix build --refresh --out-link /nix/var/nix/gcroots/linda github:getlinda/linda
-# keep-outputs in /etc/nix/nix.conf keeps the build inputs, so tomorrow's build only
-# compiles what changed; everything else unreferenced goes.
-nix-store --gc >/dev/null
-readlink /nix/var/nix/gcroots/linda
+dnf5 -qy --refresh --setopt=serrebios.skip_if_unavailable=False install getlinda-linda
+dnf5 -qy upgrade getlinda-linda
+exec /usr/libexec/serrebios-linda-install

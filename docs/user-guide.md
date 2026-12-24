@@ -8,7 +8,7 @@ You need a USB drive of at least 16 GB. Check the ISO against its SHA-256 file f
 
 - **Fedora Media Writer** and **balenaEtcher** always write that way, so there's nothing to choose.
 - **Rufus** may ask how to write the image. Pick **DD image**, not the ISO mode it suggests. On most computers a stick made in ISO mode stops before the start menu.
-- **Ventoy** works too: just copy the ISO to the stick. Images before 45.20261223.1 need Ventoy 1.1.18 or newer. With an older Ventoy they stay on the SerrebiOS logo forever and never talk. That's the first thing to check if an older image won't start for you. If your computer has Secure Boot on, use the newest Ventoy with any image: 1.1.17 stopped at a black screen in my test, and 1.1.19 worked.
+- **Ventoy** works too: just copy the ISO to the stick. Images before 45.20261223.2 need Ventoy 1.1.18 or newer. With an older Ventoy they stay on the SerrebiOS logo forever and never talk. That's the first thing to check if an older image won't start for you. If your computer has Secure Boot on, use the newest Ventoy with any image: 1.1.17 stopped at a black screen in my test, and 1.1.19 worked.
 
 Speech starts by itself, usually within a minute or two of the start menu. A slow USB drive takes longer. If you hear nothing after five minutes, write the stick again with one of the first two tools, and if that doesn't help, please [open an issue](https://github.com/serrebidev/SerrebiOS/issues) with your computer's model and the tool you used.
 
@@ -203,7 +203,7 @@ Changing either one asks for your administrator password. It only works on compu
 An installed system keeps itself up to date, and it never restarts on its own. A new kernel or driver takes effect the next time you restart. The live USB doesn't update itself.
 
 - **System packages**: every hour. That covers Fedora (its mirrors and its main server, whichever is newer), RPM Fusion, Brave, Chrome and the SerrebiOS repository, so most of the bundled apps too, and the daily Evolution build.
-- **Linda**: once a day, built from her newest source. You get the new version the next time you log in. If a build fails, the Linda you have keeps working.
+- **Linda**: with the system packages. The SerrebiOS repository builds every change her developers make, usually within a few hours, so your computer no longer has to. You get the new version the next time you log in. If something goes wrong on the way, the Linda you have keeps working.
 - **Debian, Ubuntu and Arch**: once a day, everything in them.
 - **Zoom**: every hour, while it's closed.
 - **Snaps**: several times a day, by snapd itself.
@@ -239,7 +239,7 @@ sudo dnf5 install serrebios-desktop
 
 That updates the desktop without reinstalling Fedora. Restart to load the new services, then keep using **Software Updates** as usual.
 
-The desktop package also brings in Fenrir, FastRoute, Whisper, Fauxdacious and OpenEVV as packages and turns off their old daily source-build timers, so your system no longer needs a compiler for them. Linda uses its own update service. If you have your own Speech Dispatcher configuration files, they win over the automatic speech sync.
+The desktop package also brings in Fenrir, FastRoute, Whisper, Fauxdacious and OpenEVV as packages and turns off their old daily source-build timers, so your system no longer needs a compiler for them. Linda is a package too, `getlinda-linda`. If you have your own Speech Dispatcher configuration files, they win over the automatic speech sync.
 
 Want the [bundled apps added to the image](../overlay/usr/local/share/serrebios/image-apps) as well? Run `serrebios-install-image-apps`, and review the package list before you confirm, because this can bring back apps you removed. It also turns on the first-start downloads for Bitwarden, Discord, Edge, Signal, Teams and Zoom. Restart when it's finished.
 

@@ -2,11 +2,14 @@
 
 What's new in each release, newest first. If something here sounds useful, the [user guide](docs/user-guide.md) explains how to use it.
 
-## 45.20261223.1
+## 45.20261223.2
 
 - SerrebiOS starts from USB sticks made with Ventoy before 1.1.18. Until now it stayed on the SerrebiOS logo forever, without speech, on every computer. Fedora 45 moved a folder that older Ventoy versions write to.
 - It also gets past the logo on sticks whose files are on NTFS, which is what Rufus's ISO mode makes on computers that start in BIOS mode. DD mode is still the right choice in Rufus. See [Boot and install](docs/user-guide.md#boot-and-install).
 - Every image is now started from raw, Ventoy and NTFS sticks before it's released, with its own start menu, and has to speak each time.
+- Linda is a package in the SerrebiOS repository now, `getlinda-linda`, built from every change her developers make. She updates with your other software, usually within hours of a change, and your computer no longer spends time building her every night.
+- Linda reads the message you are writing in Evolution. Before, she opened browse mode there and took what you typed for commands.
+- Minecraft Launcher and Muse always download their newest version, and update every day. Until now each was fixed to one version, and would have refused to install after its maker changed it.
 
 ## 45.20261223
 

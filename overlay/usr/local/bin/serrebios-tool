@@ -22,12 +22,10 @@ case "$tool" in
         archlinux test -x /usr/bin/tty-clock || arch-install tty-clock
         exec archlinux /usr/bin/tty-clock "$@" ;;
     muse)
-        url=https://api.meta.ai/muse-launcher.sh
-        digest=ffb95b823e2a71f49ce98f9ddcb7cd7c731b77615aae9f5f253819c69453079f ;;
+        url=https://api.meta.ai/muse-launcher.sh ;;
     minecraft-launcher)
         url=https://launcher.mojang.com/download/Minecraft.tar.gz
-        digest=695269281547bbbcf47fe74633027a0e4ddc13a61060c686a7217e85d314e45e
-        set -- --force-renderer-accessibility "$@" ;;
+        [[ ${1:-} == --serrebios-update ]] || set -- --force-renderer-accessibility "$@" ;;
     claudio)
         repo=ctoth/claudio asset=claudio-linux-amd64 ;;
     rtk)
@@ -47,9 +45,9 @@ if [[ -n ${package:-} ]]; then
     fi
     exec "$prefix/bin/$tool" "$@"
 fi
+dir=$base/$tool
+if [[ -x $dir/$tool && ${1:-} != --serrebios-update ]]; then exec "$dir/$tool" "$@"; fi
 if [[ -n ${repo:-} ]]; then
-    dir=$base/$tool
-    if [[ -x $dir/$tool && ${1:-} != --serrebios-update ]]; then exec "$dir/$tool" "$@"; fi
     found=$(curl --proto '=https' -fsSL --retry 2 "https://api.github.com/repos/$repo/releases/latest" | python3 -c '
 import json, sys
 print(*next((a["digest"].removeprefix("sha256:"), a["browser_download_url"])
@@ -59,16 +57,19 @@ print(*next((a["digest"].removeprefix("sha256:"), a["browser_download_url"])
         [[ $digest != "$(cat "$dir/digest" 2>/dev/null)" ]] || exit 0
         rm -f -- "$dir/digest"
     fi
-else
-    dir=$base/$tool-$digest
 fi
 if [[ ! -x $dir/$tool || ${1:-} == --serrebios-update ]]; then
     mkdir -p "$dir"
     work=$(mktemp -d "$dir/.download.XXXXXXXX")
     trap 'rm -rf -- "$work"' EXIT
-    curl --proto '=https' --proto-redir '=https' -fsSL --retry 2 "$url" -o "$work/download"
-    echo "$digest  $work/download" | sha256sum -c --status || {
-        echo "Unexpected $tool download. Check for a SerrebiOS update." >&2
+    # Meta and Mojang publish no checksum. Their server says whether the file changed; then nothing is downloaded.
+    [[ -x $dir/$tool ]] || rm -f -- "$dir/etag"
+    touch "$dir/etag"
+    curl --proto '=https' --proto-redir '=https' -fsSL --retry 2 --etag-compare "$dir/etag" --etag-save "$work/etag" \
+        "$url" -o "$work/download"
+    [[ -s $work/download ]] || exit 0
+    [[ -z ${digest:-} ]] || echo "$digest  $work/download" | sha256sum -c --status || {
+        echo "Unexpected $tool download. Try again later." >&2
         exit 1
     }
     case "$tool" in
@@ -78,7 +79,8 @@ if [[ ! -x $dir/$tool || ${1:-} == --serrebios-update ]]; then
     esac
     chmod 755 "$work/bin"
     mv -fT "$work/bin" "$dir/$tool"
-    echo "$digest" >"$dir/digest"
+    [[ -z ${digest:-} ]] || echo "$digest" >"$dir/digest"
+    [[ ! -e $work/etag ]] || mv -f "$work/etag" "$dir/etag"
     rm -rf -- "$work"
     trap - EXIT
     [[ ${1:-} != --serrebios-update ]] || exit 0

@@ -792,6 +792,8 @@ check("Beta sources are set up: Flathub Beta and the Mozilla channel repository"
       "flathub-beta" in beta and "packages.mozilla.org/rpm/firefox" in beta
       and "includepkgs=firefox-beta" in beta and "RPM-GPG-KEY-mozilla-release" in beta, beta)
 
+linda = run("rpm -q getlinda-linda; cat /usr/share/serrebios-linda/path; readlink /nix/var/nix/gcroots/linda; readlink -f /usr/local/bin/linda").split()
+check("Linda is the one from her package", len(linda) == 4 and linda[1] == linda[2] and linda[3].startswith(linda[1] + "/"), str(linda))
 # MATE does not start graphical-session.target, which Fedora's own portal unit needs.
 portal = run(f"{U} busctl --user get-property org.freedesktop.portal.Desktop /org/freedesktop/portal/desktop org.freedesktop.portal.FileChooser version; "
              f"{U} gio mime application/epub+zip | head -1; {U} gio mime application/x-msi | head -1")
