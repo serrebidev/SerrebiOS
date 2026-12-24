@@ -1052,7 +1052,7 @@ packaged = run("rpm -q serrebios-fenrir serrebios-fastroute serrebios-whisper se
                "test -x /opt/fenrir/fenrir && test -x /opt/fastroute/FastRoute && test -x /opt/whisper/lib/whisper-cli && "
                "test -x /opt/fauxdacious/bin/fauxdacious && test -x /usr/lib64/speech-dispatcher-modules/sd_openevv && "
                "! rpm -q --quiet gcc && ! rpm -q --quiet golang && ! rpm -q --quiet cmake && echo packaged-ok")
-check("Fenrir, FastRoute, Whisper, Fauxdacious, OpenEVV, umu-launcher, Forza Motorsport Setup, Steam access and Civilization V Access are packages, with no build toolchain", "packaged-ok" in packaged, packaged)
+check("Fenrir, FastRoute, Whisper, Fauxdacious, OpenEVV, umu-launcher, Forza Motorsport, Steam access and Civilization V Access are packages, with no build toolchain", "packaged-ok" in packaged, packaged)
 sona = run("rpm -q chase-sona-tools chase-sona-media-center chase-sona-mud chase-postroom >/dev/null && "
            "test -x /usr/local/bin/sona-media-center && test -x /usr/local/bin/sona-mud && test -x /usr/bin/postroom && "
            "test -s /opt/sona-tools/lib/dictate-worker.py && "

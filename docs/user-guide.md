@@ -512,21 +512,20 @@ Newer images include it. On an older installation, find **serrebios-civ5-access*
 
 ### Forza Motorsport
 
-**Forza Motorsport Setup** prepares the Steam game Forza Motorsport, app 2440510, with [forza-motorsport-linux](https://github.com/volcmen/forza-motorsport-linux), an experimental project by volunteers. People have played the game with it on Arch Linux and Manjaro. On SerrebiOS I have tested the setup, the Xbox sign-in and Linda with a small Windows program in place of the game. I don't own the game, so I can't promise that it runs or how much of it Linda reads. The game has its own narrator and blind driving assists.
+**Forza Motorsport** in app search installs and starts the Steam game Forza Motorsport, app 2440510, with [forza-motorsport-linux](https://github.com/volcmen/forza-motorsport-linux), an experimental project by volunteers. People have played the game with it on Arch Linux and Manjaro. On SerrebiOS I have tested parts of the setup, the Xbox sign-in and Linda with a small Windows program in place of the game. I don't own the game, so I can't promise that it runs or how much of it Linda reads. The game has its own narrator and blind driving assists.
 
-You need:
+You need the game in your Steam account, a Microsoft account, about 190 GB of free space, and one file from Microsoft, `xgameruntime.dll`. Steam from Flatpak doesn't work.
 
-- The game in your Steam account. Steam from Flatpak doesn't work.
-- A Microsoft account.
-- The file `xgameruntime.dll` from `C:\Windows\System32` on a Windows computer of your own. Windows has it once the Gaming Services app from the Microsoft Store is installed. Microsoft doesn't allow others to share it. Copy it to your Downloads folder. Don't take it from a DLL website.
-- 30 GB of free space besides the game.
+Start Linda, open **Forza Motorsport** and type y to begin. It first looks for the Microsoft file in your Downloads folder, on USB sticks, and on the Windows disk if this computer also has Windows. If it doesn't find the file, it asks how you want to get it, opens the web page and tells you the steps:
 
-Newer images include the setup. On an older installation, find **serrebios-forza-motorsport** in App Store or run `sudo dnf install forza-motorsport`.
+- Type 1 if you have a Windows computer. Install [Gaming Services](https://apps.microsoft.com/detail/9mwpm2cqnlhn) there, copy `C:\Windows\System32\xgameruntime.dll` to a USB stick, and plug the stick into this computer.
+- Type 2 to get it from [Microsoft's developer kit](https://www.nuget.org/packages/Microsoft.GDK.Windows). Its license allows using it only to develop and test Windows games, so read it and decide yourself. Nobody has tried this file with the game on SerrebiOS yet. Choose **Download package** on the page. When the download is complete, run this in a terminal: `unzip -j ~/Downloads/microsoft.gdk.windows.*.nupkg '*/bin/x64/xgameruntime.dll' -d ~/Downloads`
 
-1. Copy the Microsoft file to your Downloads folder.
-2. Open **Forza Motorsport Setup** from app search and answer its questions. It has Steam download the game if needed, installs its own version of Proton, sets the game up in Steam, starts it once and closes it again.
-3. Sign in to Xbox when it asks. It asks for your computer's password first, because Xbox registers the computer with its hardware number. Linda reads the sign-in page like any web page. Without this sign-in, the game stops at its first picture.
-4. Start Linda, then the game from Steam. If the first start stops while your profile loads, start it again.
+You do nothing else with the file. The setup finds it, says so, and goes on by itself. Don't take the file from a DLL website.
+
+The rest is automatic: Steam downloads the game, and the setup installs its own version of Proton. Near the end, you sign in to Xbox. Your computer asks for its password first, because Xbox registers the computer with its hardware number. Linda reads the sign-in page like any web page. Then the game starts. If it stops while your profile loads, open it again. From then on, **Forza Motorsport** starts the game directly.
+
+Newer images include it. On an older installation, find **serrebios-forza-motorsport** in App Store or run `sudo dnf install forza-motorsport`.
 
 `forza-motorsport status` checks the setup, `forza-motorsport login` signs in again, and `forza-motorsport remove` takes the setup away but leaves the game. Invitations from Xbox friends don't appear by themselves.
 
