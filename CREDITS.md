@@ -11,6 +11,7 @@ SerrebiOS is an independent distribution, and I didn't write most of what's in i
 - [Serrebi applications](https://git.serrebiradio.com/serrebi), [Fast applications](https://github.com/masonasons), [Fauxdacious](https://github.com/wildstar84/fauxdacious), [Audiogame Manager](https://git.stormux.org/storm/audiogame-manager) and [Linux Game Manager](https://git.stormux.org/storm/linux-game-manager)
 - [Sona Linux](https://github.com/chasecichorz/Sona) and its programs and games. `/usr/local/bin/source-app-update` lists the source address of each one
 - [whisper.cpp](https://github.com/ggml-org/whisper.cpp) for dictation
+- [umu-launcher](https://github.com/Open-Wine-Components/umu-launcher) for Windows games that need Proton
 - [Vantage](https://github.com/kush4gra/Vantage) for the settings of Lenovo laptops
 - [UxPlay](https://github.com/FDH2/UxPlay) and [scrcpy](https://github.com/Genymobile/scrcpy) for showing a phone's screen
 - [BRLTTY](https://brltty.app/) and [liblouis](https://liblouis.io/) for braille

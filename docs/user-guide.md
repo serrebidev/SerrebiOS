@@ -475,6 +475,21 @@ No Sona games are included. Linux Game Manager and Audiogame Manager install gam
 
 No games are included, but getting them is easy. **Linux Game Manager** installs games made for Linux, and **Audiogame Manager** installs Windows audio games. Some of these are commercial or have their own terms.
 
+Windows audio games that speak through NVDA speak through Linda. If a game asks which screen reader to use, choose NVDA. Start Linda before the game. If she isn't running when you start Audiogame Manager, the games use Speech Dispatcher instead.
+
+### Shadow Rine
+
+Audiogame Manager lists Shadow Rine as **Shadow Line**. It needs umu-launcher, which runs Windows games with Proton, and which newer images include. On an older installation, find it in App Store or run `sudo dnf install umu-launcher`.
+
+1. In Audiogame Manager choose **Install**, then **Shadow Line**. The game is a 493 MB download. The first game that needs umu-launcher also downloads about 2 GB of Proton and Steam files, which later games share.
+2. The game opens once during the installation. Close it with Alt+F4, or the installation waits for up to 5 minutes.
+3. Start Shadow Line from Audiogame Manager's **Play** list. Some buttons are Japanese and read as gibberish. Tab to **English Menu** and press Space. The buttons are English from then on.
+4. Press Space on **Start Game**. Two messages follow that can't be read. Press Space on **OK** in both.
+5. A list of six screen readers opens, on item 2. Press Down Arrow 4 times to the last one, **NVDA**, then Tab once and press Space.
+6. Press Enter at the title screen. The title menu uses the game's own recorded voice: New Game, Continue, Tutorial, Option and Exit. The rest of the game speaks through Linda, in English.
+
+You only do steps 3 to 5 the first time.
+
 ## Steam, Lutris and Battle.net
 
 Steam and Lutris are in app search, but not in the image, so you only download them if you want them. The first time you start one, a terminal installs its package and asks for your password. Then the program opens, and you can close the terminal. After that it opens directly, without a terminal. This first start needs an internet connection and an installed system, not the live session. Blender and Godot work the same way. Games you buy or install are yours to download, and each game still has to work on Linux, on its own or through Steam's or Lutris's compatibility tools.

@@ -26,6 +26,22 @@ timeout 30 git pull -q --ff-only || echo "Audiogame Manager could not be updated
 # agmNoLaunch: build the Wine prefix if there is none, and stop there.
 agmNoLaunch=true ./audiogame-manager.sh
 openevv-wine-setup "$prefix" || echo "OpenEVV could not be installed; other voices still work." >&2
-# Games that speak through NVDA's interface go to Speech Dispatcher: use OpenEVV there too.
+# Games that speak through NVDA's interface speak through Linda when she runs: Audiogame Manager copies
+# these two files from its cache into the games, and here they are hers. The umu-run of
+# serrebios-umu-launcher does the same for Proton games.
+cache=${XDG_CACHE_HOME:-$HOME/.cache}/audiogame-manager
+shims=$(readlink -f /usr/local/bin/linda) || shims=
+shims=${shims%/bin/linda}/lib/linda/wine/bin
+pid=$(grep -oE '"pid": *[0-9]+' "${XDG_RUNTIME_DIR:-/run/user/$UID}/linda/wine-bridge.json" 2>/dev/null | tr -dc 0-9) || true
+mkdir -p "$cache"
+for bits in 32 64; do
+	file=nvdaControllerClient$bits.dll
+	if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && [ -s "$shims/$file" ]; then
+		install -m644 "$shims/$file" "$cache/$file" # Her copy is read-only.
+	elif grep -qsi linda "$cache/$file"; then
+		rm -f "$cache/$file" # Audiogame Manager downloads its own again.
+	fi
+done
+# Without Linda they go to Speech Dispatcher: use OpenEVV there too.
 export NVDA2SPEECHD_MODULE=${NVDA2SPEECHD_MODULE:-openevv}
 exec ./audiogame-manager.sh "$@"
