@@ -549,6 +549,12 @@ for label, keys in (("Ctrl+Alt+D", "key ctrl+alt+d"), ("Windows+D", chord.format
     run(f"{U} xdotool {keys}")
     back = wait_for(active, "Pluma", 8)
     check(f"{label} shows the desktop and returns to the app", "Desktop" in shown and "Pluma" in back, shown + back)
+for key, title in (("c", "Cast this computer"), ("w", "Cast a window")):
+    run(f"{U} xdotool {chord.format(key)}")
+    shown = wait_for(active, title, 30)
+    run(f"{U} xdotool key Escape")
+    check(f"Windows+{key.upper()} opens casting", title in shown, shown + wait_for(active, "Pluma", 15))
+    wait_for("pgrep -x caster || echo closed", "closed", 20)  # a closing Caster still takes the next request
 run(f"{U} xdotool {chord.format('m')}")
 shown = wait_for(active, "Desktop", 8)
 state = run(f"{U} xprop -id $({U} xdotool search --class pluma | tail -1) WM_STATE")

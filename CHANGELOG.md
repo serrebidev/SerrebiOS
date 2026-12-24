@@ -9,6 +9,7 @@ What's new in each release, newest first. If something here sounds useful, the [
 - Every image is now started from raw, Ventoy and NTFS sticks before it's released, with its own start menu, and has to speak each time.
 - Linda is a package in the SerrebiOS repository now, `getlinda-linda`, built from every change her developers make. She updates with your other software, usually within hours of a change, and your computer no longer spends time building her every night.
 - Linda reads the message you are writing in Evolution. Before, she opened browse mode there and took what you typed for commands.
+- Casting has new keys: **Windows+C** casts the whole computer, and **Windows+W** casts one window. Ctrl+Shift+C copies in terminals again, and Ctrl+Shift+W closes the window in browsers again. An installed system has them after the next login.
 - Minecraft Launcher and Muse always download their newest version, and update every day. Until now each was fixed to one version, and would have refused to install after its maker changed it.
 
 ## 45.20261223

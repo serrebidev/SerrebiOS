@@ -60,7 +60,7 @@ Programs and tools:
 - **Windows+I** opens the Control Center. **Windows+U** opens Assistive Technologies.
 - **Windows+Pause** shows system information. **Ctrl+Shift+Escape** opens System Monitor.
 - **Ctrl+Alt+T** opens MATE Terminal.
-- **Ctrl+Shift+C** casts the whole computer to a TV or speaker. **Ctrl+Shift+W** casts one window. See [Casting](#casting).
+- **Windows+C** casts the whole computer to a TV or speaker. **Windows+W** casts one window. See [Casting](#casting).
 - **Windows+L** locks the computer.
 - **Ctrl+Alt+Delete** offers Lock Computer, Log Off, Shut Down, Change Password and Task Manager.
 - **Print Screen** copies the screen to the clipboard as a picture. **Alt+Print Screen** copies the active window.
@@ -125,7 +125,7 @@ The first use downloads a speech model of 190 MB. After that, dictation works of
 
 ## Casting
 
-Press **Ctrl+Shift+C** to cast the whole computer, picture and sound, or **Ctrl+Shift+W** to cast just one window with its own sound. My app Caster does the work.
+Press **Windows+C** to cast the whole computer, picture and sound, or **Windows+W** to cast just one window with its own sound. My app Caster does the work.
 
 A window opens with everything on your network that can play: Chromecast, AirPlay and AirPlay 2, DLNA and UPnP, Sonos, Roku and Kodi. The search takes about six seconds, and the list fills in when it's done. For a window, choose it first. The one you were in is already selected.
 
@@ -140,7 +140,7 @@ A few things to know:
 - The picture arrives a little late: usually a couple of seconds on a Chromecast, plus the time your TV needs itself. Other TVs can take longer. That's fine for a film, but not for a game. Sound on AirPlay speakers is much closer, but still not instant.
 - Casting the screen to a Chromecast uses about 6 megabits per second of your Wi-Fi at the default quality, even when nothing moves.
 - A minimized window opens before it's cast, because a hidden one has no picture.
-- These two keys used to belong to other programs. In a terminal, copy with the Edit menu, Alt+E, instead of Ctrl+Shift+C. In a browser, close a tab with Ctrl+W, and the whole window with Alt+F4 instead of Ctrl+Shift+W. To choose other keys, open Keyboard Shortcuts in the Control Center.
+- To choose other keys, open Keyboard Shortcuts in the Control Center.
 
 TVs and speakers fetch the stream from your computer, so the firewall lets them reach Caster. The address of a screen or window cast has a secret part, so nobody else on the network can watch along.
 

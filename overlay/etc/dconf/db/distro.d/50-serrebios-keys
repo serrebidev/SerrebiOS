@@ -164,12 +164,12 @@ action='sona-sound next'
 
 [org/mate/desktop/keybindings/serrebios-cast-screen]
 name='Cast the whole computer'
-binding='<Control><Shift>c'
+binding='<Mod4>c'
 action='caster --cast-screen'
 
 [org/mate/desktop/keybindings/serrebios-cast-window]
 name='Cast one window'
-binding='<Control><Shift>w'
+binding='<Mod4>w'
 action='caster --cast-window'
 
 [org/mate/desktop/keybindings/serrebios-dictate]
