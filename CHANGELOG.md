@@ -14,9 +14,9 @@ Installed systems already get this with their normal updates, except umu-launche
 - **Street Fighter V Access** is included. It installs Street Fighter V from your Steam account with the mod of the same name, and starts both. The mod speaks through Linda. Nobody has tried it with the real game on SerrebiOS yet. On an installed system, find it in App Store or run `sudo dnf install sfv-access`. See [Street Fighter V](docs/user-guide.md#street-fighter-v).
 - **Forza Motorsport** is included. It installs the Steam game Forza Motorsport, sets it up, signs you in to Xbox and starts it. You bring one file from Microsoft. A window with buttons explains where to get it and where it goes. This is experimental, and nobody has played the game on SerrebiOS yet. On an installed system, find it in App Store or run `sudo dnf install forza-motorsport`. See [Forza Motorsport](docs/user-guide.md#forza-motorsport).
 - **Shadow Rine** is included. It installs the audio game, sets it to English and to speech through Linda, and starts it. On an installed system, find it in App Store or run `sudo dnf install shadow-rine`. See [Shadow Rine](docs/user-guide.md#shadow-rine).
-- **Arcadelux** and **Tekken 3** start in Audiogame Manager. It installs the compiler that their speech needs.
+- **Arcadelux** and **Tekken 3** start in Audiogame Manager. It installs the compiler that their speech needs. They speak through Linda.
 - **Windows+O** reads the text in the picture of a window that says nothing, with OCRdesktop. See [Windows that say nothing](docs/user-guide.md#windows-that-say-nothing).
-- **AntiMicroX** is included, for playing keyboard games with a gamepad. On an installed system, run `sudo dnf install antimicrox`.
+- **AntiMicroX** is included, for playing keyboard games with a gamepad. SerrebiOS's version has a fix: Fedora's crashed or stopped sending keys after the Quick Set window closed. On an installed system, run `sudo dnf install antimicrox`.
 - Windows audio games that speak through NVDA now speak through Linda. In a game that asks for a screen reader, choose NVDA. Without Linda they still use Speech Dispatcher.
 - Steam, Lutris, Blender and Godot no longer need a terminal window to stay open while they run. A terminal opens only the first time, to install the program, and you can close it when the program starts.
 

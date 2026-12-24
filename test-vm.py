@@ -1048,7 +1048,7 @@ SONA = ("sona-bt-pair")
 there = run(f"for app in {SONA}; do test -s /opt/$app/.revision && systemctl is-enabled -q source-app-update@$app.timer && "
             "! find /opt/$app -type f \\( -name '*.so*' -o -perm -111 \\) -exec ldd {} + 2>/dev/null | grep 'not found' && echo ready $app; done", 120)
 check("The added programs are installed, complete and updated daily", there.count("ready ") == len(SONA.split()), there)
-packaged = run("rpm -q serrebios-fenrir serrebios-fastroute serrebios-whisper serrebios-fauxdacious serrebios-openevv serrebios-ocrdesktop antimicrox serrebios-umu-launcher serrebios-forza-motorsport serrebios-steam-access serrebios-civ5-access serrebios-sfv-access serrebios-shadow-rine >/dev/null && test \"$(readlink -f $(command -v steam))\" = /usr/local/bin/steam && umu-run --version && test -s /usr/share/forza-motorsport-linux/downloads && "
+packaged = run("rpm -q serrebios-fenrir serrebios-fastroute serrebios-whisper serrebios-fauxdacious serrebios-openevv serrebios-ocrdesktop serrebios-antimicrox serrebios-umu-launcher serrebios-forza-motorsport serrebios-steam-access serrebios-civ5-access serrebios-sfv-access serrebios-shadow-rine >/dev/null && test \"$(readlink -f $(command -v steam))\" = /usr/local/bin/steam && umu-run --version && test -s /usr/share/forza-motorsport-linux/downloads && "
                "test -x /opt/fenrir/fenrir && test -x /opt/fastroute/FastRoute && test -x /opt/whisper/lib/whisper-cli && "
                "test -x /opt/fauxdacious/bin/fauxdacious && test -x /usr/lib64/speech-dispatcher-modules/sd_openevv && "
                "! rpm -q --quiet gcc && ! rpm -q --quiet golang && ! rpm -q --quiet cmake && echo packaged-ok")

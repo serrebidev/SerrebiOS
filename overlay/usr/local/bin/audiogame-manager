@@ -21,7 +21,12 @@ if [ ! -d "$app/.git" ]; then
 	mv "$app.new" "$app"
 fi
 cd "$app"
+# Our patch makes Arcadelux and Tekken 3 speak through Linda. Take it out for the update, and skip it once upstream has it.
+patch=/usr/local/share/serrebios/audiogame-manager-orca.patch
+git checkout -q -- .includes/prism-wine.sh || true
 timeout 30 git pull -q --ff-only || echo "Audiogame Manager could not be updated; starting the copy at hand." >&2
+git apply "$patch" 2>/dev/null || git apply --reverse --check "$patch" 2>/dev/null ||
+	echo "Arcadelux and Tekken 3 may speak through Speech Dispatcher instead of Linda." >&2
 
 # agmNoLaunch: build the Wine prefix if there is none, and stop there.
 agmNoLaunch=true ./audiogame-manager.sh
@@ -48,7 +53,7 @@ export NVDA2SPEECHD_MODULE=${NVDA2SPEECHD_MODULE:-openevv}
 # Arcadelux and Tekken 3 compile their speech bridge when they first start, and the image has no compiler. Install the
 # tools when one of these games is there: before a start, and right after Audiogame Manager has installed the game.
 bridge_tools() {
-	local tools="cmake make gcc-c++ wine-devel pkgconf-pkg-config speech-dispatcher-devel"
+	local tools="cmake make gcc-c++ wine-devel pkgconf-pkg-config speech-dispatcher-devel dbus-devel glib2-devel"
 	grep -qsiE '(arcadelux|play tekken 3 access)\.exe' "${XDG_CONFIG_HOME:-$HOME/.config}/storm-games/audiogame-manager/games.conf" || return 0
 	# shellcheck disable=SC2086 # one package per word
 	! rpm -q $tools >/dev/null 2>&1 || return 0

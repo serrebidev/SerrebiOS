@@ -81,8 +81,6 @@ sqlite
 perl-interpreter
 dos2unix
 curl
-# Plays keyboard games with a gamepad. qjoypad, which Audiogame Manager looks for, is no longer maintained.
-antimicrox
 # Games: Steam, Lutris, Blender and Godot are not in the image. Their menu entries
 # run serrebios-first-use, which installs the package on first start (Steam also
 # pulls the 32-bit Mesa/Vulkan stack Battle.net needs, as does

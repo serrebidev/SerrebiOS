@@ -1,0 +1,50 @@
+--- a/.includes/prism-wine.sh
++++ b/.includes/prism-wine.sh
+@@ -40,8 +40,11 @@
+         echo "Missing Prism Wine speech build tools: ${missingTools[*]}. Install these tools using your distribution's package manager, then launch the game again." >&2
+         return 1
+     fi
+-    if ! pkg-config --exists speech-dispatcher; then
+-        echo "Missing Speech Dispatcher development files (libspeechd). Install your distribution's Speech Dispatcher development package, then launch the game again." >&2
++    for tool in speech-dispatcher dbus-1 gio-2.0; do
++        pkg-config --exists "$tool" || missingTools+=("$tool")
++    done
++    if [[ ${#missingTools[@]} -gt 0 ]]; then
++        echo "Missing development files for Prism Wine speech: ${missingTools[*]}. Install your distribution's development packages for Speech Dispatcher, D-Bus and GLib, then launch the game again." >&2
+         return 1
+     fi
+     if ! mkdir -p "${bridgeDir%/*}" || ! buildRoot="$(mktemp -d "${bridgeDir%/*}/.build.XXXXXX")"; then
+@@ -66,12 +69,15 @@
+         return 1
+     fi
+     if ! cmake --build "${buildRoot}/build" --target \
++        prism_orca_bridge prism_orca_bridge_placeholder \
+         prism_speech_dispatcher_bridge prism_speech_dispatcher_bridge_placeholder -j2; then
+         echo "Could not compile Prism ${prismVersion} Wine speech support. See the compiler error above." >&2
+         return 1
+     fi
+     if ! mkdir -p "$bridgeDir" || ! cp "${buildRoot}/build/speechd/prism_speech_dispatcher_bridge.dll.so" \
+         "${buildRoot}/build/speechd/placeholder/prism_speech_dispatcher_bridge.dll" \
++        "${buildRoot}/build/orca/prism_orca_bridge.dll.so" \
++        "${buildRoot}/build/orca/placeholder/prism_orca_bridge.dll" \
+         "$bridgeDir/"; then
+         echo "Could not save the Prism speech bridge to the cache. Check directory permissions and free disk space." >&2
+         return 1
+@@ -110,11 +116,14 @@
+     fi
+     bridgeDir="${XDG_CACHE_HOME:-$HOME/.cache}/audiogame-manager/prism-wine/${prismVersion}-x86_64"
+     if [[ ! -f "${bridgeDir}/prism_speech_dispatcher_bridge.dll" ||
+-          ! -f "${bridgeDir}/prism_speech_dispatcher_bridge.dll.so" ]]; then
++          ! -f "${bridgeDir}/prism_speech_dispatcher_bridge.dll.so" ||
++          ! -f "${bridgeDir}/prism_orca_bridge.dll" ||
++          ! -f "${bridgeDir}/prism_orca_bridge.dll.so" ]]; then
+         build_prism_speech_bridge "$prismVersion" "$bridgeDir" || return 1
+     fi
+-    # Updates replace the game directory, so restore the placeholder each launch.
+-    if ! cp "${bridgeDir}/prism_speech_dispatcher_bridge.dll" "$gameDir/"; then
++    # Prism prefers a running screen reader with Orca's D-Bus service, then Speech Dispatcher.
++    # Updates replace the game directory, so restore the placeholders each launch.
++    if ! cp "${bridgeDir}/prism_orca_bridge.dll" "${bridgeDir}/prism_speech_dispatcher_bridge.dll" "$gameDir/"; then
+         echo "Could not copy the Prism speech bridge into the game directory. Check directory permissions and free disk space." >&2
+         return 1
+     fi
