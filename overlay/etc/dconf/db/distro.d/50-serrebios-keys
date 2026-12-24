@@ -52,6 +52,11 @@ name='System information'
 binding='<Mod4>Pause'
 action='mate-system-monitor --show-system-tab'
 
+[org/mate/desktop/keybindings/serrebios-ocr]
+name='Read the text in the picture of this window'
+binding='<Mod4>o'
+action='ocrdesktop'
+
 [org/mate/desktop/keybindings/serrebios-lock]
 name='Lock the computer'
 binding='<Mod4>l'

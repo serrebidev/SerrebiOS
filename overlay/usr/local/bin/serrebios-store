@@ -30,13 +30,13 @@ DEVELOPERS = {
         ("onj-*", "trypsynth-*", "brynify-*", "chase-*", "getlinda-linda", "serrebi-facebook-cli", "serrebi-hearthstone-access",
          "serrebi-hearthstone-stage", "serrebi-reloq-c", "serrebi-scrcpy", "serrebi-teamtalk",
          "serrebi-united-minecraft", "serrebi-whatsnap", "serrebios-civ5-access", "serrebios-fauxdacious", "serrebios-fenrir", "serrebios-forza-motorsport",
-         "serrebios-openevv", "serrebios-sfv-access", "serrebios-shadow-rine", "serrebios-steam-access", "serrebios-umu-launcher", "serrebios-vantage", "serrebios-whisper"), ()),
+         "serrebios-ocrdesktop", "serrebios-openevv", "serrebios-sfv-access", "serrebios-shadow-rine", "serrebios-steam-access", "serrebios-umu-launcher", "serrebios-vantage", "serrebios-whisper"), ()),
 }
 # Every app has one topic. The apps from DEVELOPERS come first in it. No wildcards here:
 # they limit the listing to the SerrebiOS repository.
 CATEGORIES = {
     "Accessibility": (("getlinda-linda", "serrebi-orca-remote", "serrebios-fenrir", "serrebi-reloq-c", "serrebios-openevv",
-                       "mason-phonon-linux", "serrebios-whisper", "chase-sona-tools",
+                       "serrebios-ocrdesktop", "mason-phonon-linux", "serrebios-whisper", "chase-sona-tools",
                        "orca", "brltty", "speech-dispatcher", "espeak-ng", "tesseract"),
                       ("org.gnome.OCRFeeder", "net.mkiol.SpeechNote")),
     **DEVELOPERS,
@@ -66,7 +66,7 @@ CATEGORIES = {
     "Games": (("orinks-freight-fate", "orinks-freight-fate-dispatch", "orinks-freight-fate-testing",
                "orinks-saltwake", "orinks-saltwake-testing", "orinks-waning", "orinks-wickets",
                "orinks-wickets-testing", "brynify-agnow", "chase-sona-mud", "serrebi-hearthstone-access",
-               "serrebi-hearthstone-stage", "serrebi-united-minecraft", "serrebios-umu-launcher", "steam", "serrebios-civ5-access", "serrebios-sfv-access", "serrebios-forza-motorsport", "serrebios-shadow-rine", "lutris", "frotz", "nethack",
+               "serrebi-hearthstone-stage", "serrebi-united-minecraft", "serrebios-umu-launcher", "steam", "serrebios-civ5-access", "serrebios-sfv-access", "serrebios-forza-motorsport", "serrebios-shadow-rine", "lutris", "antimicrox", "frotz", "nethack",
                "gnuchess", "gnome-chess", "dosbox-staging", "scummvm"),
               ("org.gnome.Chess", "io.github.dosbox-staging", "org.scummvm.ScummVM")),
     "Graphics and scanning": (("simple-scan", "gimp", "inkscape", "krita", "blender"),

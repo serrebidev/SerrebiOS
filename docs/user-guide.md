@@ -61,6 +61,7 @@ Programs and tools:
 - **Windows+Pause** shows system information. **Ctrl+Shift+Escape** opens System Monitor.
 - **Ctrl+Alt+T** opens MATE Terminal.
 - **Windows+C** casts the whole computer to a TV or speaker. **Windows+W** casts one window. See [Casting](#casting).
+- **Windows+O** reads the text in the picture of the active window. See [Windows that say nothing](#windows-that-say-nothing).
 - **Windows+L** locks the computer.
 - **Ctrl+Alt+Delete** offers Lock Computer, Log Off, Shut Down, Change Password and Task Manager.
 - **Print Screen** copies the screen to the clipboard as a picture. **Alt+Print Screen** copies the active window.
@@ -68,6 +69,10 @@ Programs and tools:
 Ctrl+Alt+Escape still moves between the panels. Ctrl+Alt+Tab used to do that too, but now it opens the window list.
 
 On laptops such as the Lenovo IdeaPad Slim 3 15IRU8, Windows+Fn+Up and Windows+Fn+Down change the volume, and Windows+Fn+Left and Windows+Fn+Right change the screen brightness. On that laptop, the right Control key is the Applications key, which opens the context menu.
+
+### Windows that say nothing
+
+When a window has no text that a screen reader can find, such as a stuck game installer, press **Windows+O**. [OCRdesktop](https://github.com/chrys87/ocrdesktop) takes a picture of the active window and opens the text it finds in it. That takes a few seconds. You can click on a word there too, with the choices in its menus. Close it with Alt+F4 or Ctrl+Q; Escape does nothing. It recognizes English, and it can misread text.
 
 ## Speech and spoken messages
 
@@ -476,6 +481,10 @@ No Sona games are included. Linux Game Manager and Audiogame Manager install gam
 No games are included, but getting them is easy. **Linux Game Manager** installs games made for Linux, and **Audiogame Manager** installs Windows audio games. Some of these are commercial or have their own terms.
 
 Windows audio games that speak through NVDA speak through Linda. If a game asks which screen reader to use, choose NVDA. Start Linda before the game. If she isn't running when you start Audiogame Manager, the games use Speech Dispatcher instead.
+
+**Arcadelux** and **Tekken 3** compile their speech when they first start, and need a compiler for that. After you install one of them, Audiogame Manager's window asks for your password and downloads the compiler.
+
+To play a keyboard game with a gamepad, open **AntiMicroX** from app search, choose a key for each button, and leave it running while you play. Don't use it for games that support gamepads themselves, or each press counts twice. On an older installation, install it with `sudo dnf install antimicrox`.
 
 ### Shadow Rine
 

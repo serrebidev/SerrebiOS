@@ -61,8 +61,8 @@ gstreamer1-plugin-libav
 nodejs
 wine
 xorg-x11-server-Xvfb
-# audiogame-manager (its wine/install-dependencies-fedora.sh and .includes/checkup.sh), and
-# what its speech bridge for Arcadelux and Tekken 3 is built with.
+# audiogame-manager (its wine/install-dependencies-fedora.sh and .includes/checkup.sh). Its command installs
+# what the speech bridge for Arcadelux and Tekken 3 is built with, when one of them is installed.
 winetricks
 yad
 dialog
@@ -81,6 +81,8 @@ sqlite
 perl-interpreter
 dos2unix
 curl
+# Plays keyboard games with a gamepad. qjoypad, which Audiogame Manager looks for, is no longer maintained.
+antimicrox
 # Games: Steam, Lutris, Blender and Godot are not in the image. Their menu entries
 # run serrebios-first-use, which installs the package on first start (Steam also
 # pulls the 32-bit Mesa/Vulkan stack Battle.net needs, as does

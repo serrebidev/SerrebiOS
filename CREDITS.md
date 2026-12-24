@@ -11,6 +11,7 @@ SerrebiOS is an independent distribution, and I didn't write most of what's in i
 - [Serrebi applications](https://git.serrebiradio.com/serrebi), [Fast applications](https://github.com/masonasons), [Fauxdacious](https://github.com/wildstar84/fauxdacious), [Audiogame Manager](https://git.stormux.org/storm/audiogame-manager) and [Linux Game Manager](https://git.stormux.org/storm/linux-game-manager)
 - [Sona Linux](https://github.com/chasecichorz/Sona) and its programs and games. `/usr/local/bin/source-app-update` lists the source address of each one
 - [whisper.cpp](https://github.com/ggml-org/whisper.cpp) for dictation
+- [OCRdesktop](https://github.com/chrys87/ocrdesktop), which reads the text in the picture of a window
 - [umu-launcher](https://github.com/Open-Wine-Components/umu-launcher) for Windows games that need Proton
 - [Civ V Access](https://github.com/rashadnaqeeb/Civ-V-Access) by Rashad Naqeeb for Civilization V
 - [Street Fighter V Access](https://github.com/Kongster90/Street-Fighter-V-Access) by Kongster90 for Street Fighter V. SerrebiOS doesn't include it: the setup downloads it from its own releases
