@@ -1,9 +1,9 @@
-# Runs the filters that Equalizer writes. The app enables and disables it.
+# Gives the filters of Equalizer to the sound devices. The app enables and disables it.
 [Unit]
 Description=Equalizer
 After=pipewire.service wireplumber.service
 BindsTo=pipewire.service
-ConditionPathExists=%E/serrebios-equalizer/pipewire.conf
+ConditionPathExists=%E/serrebios-equalizer/devices.json
 
 [Service]
 LockPersonality=yes
@@ -12,7 +12,7 @@ NoNewPrivileges=yes
 RestrictNamespaces=yes
 SystemCallArchitectures=native
 SystemCallFilter=@system-service
-ExecStart=/usr/bin/pipewire -c %E/serrebios-equalizer/pipewire.conf
+ExecStart=/usr/local/bin/serrebios-equalizer --run
 Restart=on-failure
 Slice=session.slice
 

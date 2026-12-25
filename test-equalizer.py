@@ -48,4 +48,9 @@ status = sent("040E1C01F3FF00022024010EB61E").ljust(31, b"\0")
 button = sent("040E1C01F3FF000220409001000103").ljust(30, b"\0") + b"\x6B"
 assert reply(status[:1], 0x20, 0x24) is None and reply(b"\0\xff\x04\xff\x01\xe8" + status, 0x20, 0x24)[3] == 30
 assert reply(button, 0x20, 0x40, [0x8B]) is None and reply(button + status, 0x20, 0x24)[0] == 1
+# The graph for a device: one chain per channel, the filter values in the biquad's own config, and a volume at the end.
+text, controls = eq.graph(eq.parse("Filter: ON PK Fc 440 Hz Gain 12 dB Q 1\n")[0], ["FL", "FR"])
+assert "bq_raw" in text and "1.04239" in text and controls["level0:Gain 1"] == 1.0 and "level1:Gain 1" in controls
+assert eq.graph(eq.parse("Filter: ON PK Fc 440 Hz Gain 6 dB Q 1\n")[0], ["FL", "FR"])[0] != text
+
 print("Equalizer: all checks passed")
