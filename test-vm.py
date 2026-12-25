@@ -854,6 +854,7 @@ spoken = hear("alt+c", "1 of", 30)
 check("Linda reads Flatpak updates", "Fruit reader" in spoken, spoken + run("cat /tmp/store.log"))
 hear("alt+b", "Browse")
 hear("alt+y", "checked")
+hear("alt+g Down", "Accessibility")  # It starts on Recently added, which has none of the packages above.
 spoken = hear("alt+l", "Speech service", 30)
 check("Linda reads the Accessibility category listing", "Speech service" in spoken, spoken + run("cat /tmp/store.log"))
 hear("alt+g Down", "Serrebi apps")
