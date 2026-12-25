@@ -28,14 +28,21 @@ find "$drive" -type f -iname 'nvdaControllerClient*.dll' -exec grep -lZ NVDA2SPE
 		install -m644 "$shims/nvdaControllerClient$bits.dll" "$dll" # Linda's copy is read-only.
 	done
 
-# A Hero's Call starts with a Windows voice, until you press Alt+O. This is the settings file it saves after that, for a
-# game that has none yet.
-settings="${XDG_DATA_HOME:-$HOME/.local/share}/audiogame-manager/protonBottles/a-heros-call/drive_c/Program Files/a-heros-call/Data for RPG/Settings"
-if [ -d "${settings%/*}" ] && [ ! -e "$settings/User Settings.dat" ]; then
-	mkdir -p "$settings"
-	base64 -d >"$settings/User Settings.dat" <<'EOF'
-ACsqKiopKSkpKyoqKioqKioMLCoqKjp8enFWSoCPnJ2TmZhnW1haWFpYWlZKbZ+Wnp+cj2eYj5+enIuWVkp6n4yWk411j6N+mZWPmGeYn5aWBSsqKioVc4uYWH1ufHpxf52PnH2Pnp6TmJGdMioqKgeAj5ydk5mYBW+Xi5OWCHqLnZ2hmZyOCm2Zl5qfno+cc24Tdoudnn2fjY2PnZ2Qn5Z2mZGTmBZrjY2Zn5iebJmYn516j5yXk52dk5mYCn2aj4+NkneZjo8PcZyLmpKTjZ1vmIuMlo+OAAEBAQEDAQAIDH2jnZ6Pl1hzmJ5dXAEsKioqKyoqKgYtKioqH2tybXCcj4+hi5yPanmfnnmQfZORkp5xi5ePnViNmZcGLioqKgxrcm1wnI+PoYucj1sKCggIKioqKgYvKioqIp2NnI+PmEqcj4uOj5xKnZ+ampmcnkqekpyZn5GSSn6ZlpUrCw==
+# A Hero's Call speaks with a Windows voice until you press Alt+O. Switch it once: who switches it back keeps that.
+# This is the settings file it saves after Alt+O. The only other choice in it, graphics, is in the last two bytes.
+game="${XDG_DATA_HOME:-$HOME/.local/share}/audiogame-manager/protonBottles/a-heros-call/drive_c/Program Files/a-heros-call"
+if [ -d "$game/Data for RPG" ] && [ ! -e "$game/.serrebios-linda" ] &&
+	! pgrep -u $UID -f "^[A-Za-z]:.*A Hero's Call\.exe" >/dev/null; then # It would save its old settings over this.
+	mkdir -p "$game/Data for RPG/Settings"
+	python3 - "$game/Data for RPG/Settings/User Settings.dat" <<'EOF'
+import base64, sys
+from pathlib import Path
+path = Path(sys.argv[1])
+data = base64.b64decode("ACsqKiopKSkpKyoqKioqKioMLCoqKjp8enFWSoCPnJ2TmZhnW1haWFpYWlZKbZ+Wnp+cj2eYj5+enIuWVkp6n4yWk411j6N+mZWPmGeYn5aWBSsqKioVc4uYWH1ufHpxf52PnH2Pnp6TmJGdMioqKgeAj5ydk5mYBW+Xi5OWCHqLnZ2hmZyOCm2Zl5qfno+cc24Tdoudnn2fjY2PnZ2Qn5Z2mZGTmBZrjY2Zn5iebJmYn516j5yXk52dk5mYCn2aj4+NkneZjo8PcZyLmpKTjZ1vmIuMlo+OAAEBAQEDAQAIDH2jnZ6Pl1hzmJ5dXAEsKioqKyoqKgYtKioqH2tybXCcj4+hi5yPanmfnnmQfZORkp5xi5ePnViNmZcGLioqKgxrcm1wnI+PoYucj1sKCggIKioqKgYvKioqIp2NnI+PmEqcj4uOj5xKnZ+ampmcnkqekpyZn5GSSn6ZlpUrCw==")
+old = path.read_bytes() if path.exists() else b""
+path.write_bytes(data[:-2] + (old[-2:] if len(old) > 300 else data[-2:]))
 EOF
+	touch "$game/.serrebios-linda"
 fi
 
 # Manamon speaks with a Windows voice until its screen reader setting is on. Turn that on once: who turns it off keeps that.
