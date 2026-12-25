@@ -1,0 +1,1236 @@
+#!/usr/bin/python3
+"""Equalizer: shapes the sound of every output and microphone, like Equalizer APO on Windows, whose files it reads.
+
+PipeWire does the work. For each device this writes a filter chain that WirePlumber puts between the programs and the
+device by itself ("smart filter"), so the device stays the default one and keeps its volume. Without the filter, or if
+it fails, programs play straight to the device. The settings of a device are a text file in Equalizer APO's format.
+"""
+from pathlib import Path
+import fcntl
+import hashlib
+import json
+import math
+import os
+import re
+import select
+import subprocess
+import sys
+import termios
+import threading
+import time
+import tty
+import urllib.parse
+import urllib.request
+import wave
+
+import numpy
+
+FOLDER = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config", "serrebios-equalizer")
+PRESETS = FOLDER / "presets"
+UNIT = "serrebios-equalizer.service"
+FILTER, SPATIAL = "serrebios-equalizer.", "serrebios-spatial."  # These start the names of our own nodes.
+KEMAR = "/usr/local/share/serrebios/kemar.wav"
+RATE = 48000
+
+# Equalizer APO's names for each filter, ours, PipeWire's, and whether it has a gain.
+TYPES = {
+    "PK": ("Peaking", "bq_peaking", True), "LSC": ("Low shelf", "bq_lowshelf", True), "HSC": ("High shelf", "bq_highshelf", True),
+    "LPQ": ("Low pass", "bq_lowpass", False), "HPQ": ("High pass", "bq_highpass", False), "BP": ("Band pass", "bq_bandpass", False),
+    "NO": ("Notch", "bq_notch", False), "AP": ("All pass", "bq_allpass", False)}
+SAME = {"PEQ": "PK", "MODAL": "PK", "LP": "LPQ", "HP": "HPQ", "LS": "LSC", "HS": "HSC", "LSQ": "LSC", "HSQ": "HSC"}
+CHANNELS = {"FL": ("L", "left"), "FR": ("R", "right"), "FC": ("C", "center"), "LFE": ("SUB", "subwoofer"), "RL": ("RL", "rear left"),
+            "RR": ("RR", "rear right"), "SL": ("SL", "side left"), "SR": ("SR", "side right"), "RC": ("RC", "rear center"), "MONO": ("L", "left")}
+NUMBER = r"[-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?"
+
+ISO = [20, 25, 31.5, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000,
+       5000, 6300, 8000, 10000, 12500, 16000, 20000]
+OCTAVES = [31.5, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+
+
+def bands(frequencies, gains, q):
+    return "".join(f"Filter: ON PK Fc {f:g} Hz Gain {g:g} dB Q {q:g}\n" for f, g in zip(frequencies, gains))
+
+
+BUILT_IN = {
+    "Flat, 10 bands": bands(OCTAVES, [0] * 10, 1.41),
+    "Flat, 15 bands": bands([25, 40, 63, 100, 160, 250, 400, 630, 1000, 1600, 2500, 4000, 6300, 10000, 16000], [0] * 15, 2.15),
+    "Flat, 31 bands": bands(ISO, [0] * 31, 4.32),
+    "More bass": bands(OCTAVES, [6, 5, 4, 2, 0, 0, 0, 0, 0, 0], 1.41),
+    "Less bass": bands(OCTAVES, [-8, -7, -5, -2, 0, 0, 0, 0, 0, 0], 1.41),
+    "More treble": bands(OCTAVES, [0, 0, 0, 0, 0, 0, 1, 3, 5, 6], 1.41),
+    "Less treble": bands(OCTAVES, [0, 0, 0, 0, 0, 0, -1, -3, -5, -6], 1.41),
+    "Bass and treble": bands(OCTAVES, [5, 4, 3, 1, -1, -1, 1, 3, 4, 5], 1.41),
+    "Clear speech": bands(OCTAVES, [-10, -8, -4, -2, 0, 2, 4, 4, 1, 0], 1.41),
+    "Footsteps in games": bands(OCTAVES, [-6, -4, -2, 0, 1, 2, 5, 6, 3, 0], 1.41),
+    "Small speakers": bands(OCTAVES, [-12, -6, 4, 4, 1, 0, 0, 1, 2, 2], 1.41),
+}
+
+
+# --- Equalizer APO's format ---
+
+def parse(text, folder=None, depth=0):
+    """Return the settings as a list of dicts, and the lines that mean nothing here."""
+    items, unknown, channels = [], [], ["ALL"]
+    for line in text.lstrip("\ufeff").splitlines():
+        line = line.strip()
+        name, colon, value = line.partition(":")
+        name, value = re.sub(r"\s*\d*$", "", name.strip().lower()), value.strip()
+        if not line or line.startswith("#") or name in ("device", "stage") or not colon and name.startswith("filter settings"):
+            continue
+        item = None
+        if name == "preamp":
+            gain = re.match(rf"({NUMBER})\s*(?:dB)?$", value, re.I)
+            item = gain and {"kind": "preamp", "gain": float(gain[1])}
+        elif name == "filter":
+            if re.match(r"(ON|OFF)\s+None\b", value, re.I) or value.upper() in ("OFF", "ON"):
+                continue
+            item = parse_filter(value)
+        elif name == "channel":
+            wanted = [channel_name(channel) for channel in value.upper().split()]
+            if wanted and all(wanted):
+                channels = wanted
+                continue
+        elif name == "graphiceq":
+            points = re.findall(rf"({NUMBER})\s+({NUMBER})\s*(?:;|$)", value)
+            points = sorted((float(f), float(g)) for f, g in points if float(f) > 0)
+            item = points and {"kind": "graphic", "points": points}
+        elif name == "delay":
+            delay = re.match(rf"({NUMBER})\s*(ms|samples)$", value, re.I)
+            seconds = delay and float(delay[1]) / (1000 if delay[2].lower() == "ms" else RATE)
+            item = delay and 0 <= seconds <= 5 and {"kind": "delay", "seconds": seconds}
+        elif name == "copy":
+            item = parse_copy(value)
+        elif name in ("convolution", "include"):
+            path = Path(value.strip('"').replace("\\", "/"))
+            path = path if path.is_absolute() or not folder else Path(folder, path)
+            if path.is_file() and '"' not in str(path) and name == "convolution":
+                item = {"kind": "convolution", "path": str(path)}
+            elif path.is_file() and depth < 5:
+                more, bad = parse(read(path), path.parent, depth + 1)
+                items += [{**one, "channels": channels if one["channels"] == ["ALL"] else one["channels"]} for one in more]
+                unknown += bad
+                continue
+        if item:
+            items.append({"on": True, **item, "channels": channels})
+        else:
+            unknown.append(line)
+    return items, unknown
+
+
+def channel_name(name):
+    if name == "ALL":
+        return name
+    if name in ("LFE", "SUB"):
+        return "SUB"
+    return name if name in [short for short, _ in CHANNELS.values()] or re.fullmatch("[1-8]", name) else None
+
+
+def parse_filter(value):
+    match = re.match(rf"(ON|OFF)\s+([A-Z]+)(?:\s+({NUMBER})\s*dB)?(?=\s)", value, re.I)
+    kind = match and SAME.get(match[2].upper(), match[2].upper())
+    frequency = re.search(rf"\bFc\s+({NUMBER})\s*Hz", value, re.I)
+    if kind not in TYPES or not frequency or not 1 <= float(frequency[1]) < RATE / 2:
+        return None
+    frequency = float(frequency[1])
+    gain = re.search(rf"\bGain\s+({NUMBER})\s*dB", value, re.I)
+    gain = float(gain[1]) if gain and TYPES[kind][2] else 0.0
+    q = re.search(rf"\bQ\s+({NUMBER})", value)
+    width = re.search(rf"\bBW\s+Oct\s+({NUMBER})", value, re.I)
+    if q:
+        q = float(q[1])
+    elif width and float(width[1]) > 0:
+        q = 2 ** (float(width[1]) / 2) / (2 ** float(width[1]) - 1)
+    elif kind in ("LSC", "HSC"):  # A slope instead of Q, and LS and HS give the corner of the shelf, not its middle.
+        slope = float(match[3]) / 12 if match[3] and float(match[3]) > 0 else 0.9
+        a = 10 ** (gain / 40)
+        q = 1 / math.sqrt(max((a + 1 / a) * (1 / slope - 1) + 2, 0.01))
+        if match[2].upper() in ("LS", "HS"):
+            frequency *= 10 ** (abs(gain) / 80 / slope * (1 if kind == "LSC" else -1))
+            frequency = min(max(frequency, 1), RATE / 2 - 1)
+    else:
+        q = 30.0 if kind == "NO" else 0.7071
+    if not 0.01 <= q <= 1000 or abs(gain) > 60:
+        return None
+    return {"kind": "filter", "on": match[1].upper() == "ON", "type": kind, "frequency": frequency, "gain": gain, "q": q}
+
+
+def parse_copy(value):
+    """Copy: L=0.5*L+-3dB*R R=L"""
+    targets = {}
+    for part in re.findall(r"([^\s=]+)\s*=\s*([^\s=]+(?:\s*\+\s*[^\s=]+)*)(?=\s|$)", value):
+        name, sources = channel_name(part[0].upper()), []
+        for term in re.sub(r"\s", "", part[1]).split("+"):
+            found = re.fullmatch(rf"(?:({NUMBER})(dB)?\*)?([A-Z0-9]+)", term, re.I)
+            source = found and channel_name(found[3].upper())
+            if not source or source == "ALL":
+                return None
+            factor = float(found[1] or 1)
+            sources.append((source, 10 ** (factor / 20) if found[2] else factor))
+        if not name or name == "ALL" or len(sources) > 8:
+            return None
+        targets[name] = sources
+    return targets and {"kind": "copy", "targets": targets}
+
+
+def line(item):
+    """One setting in Equalizer APO's format."""
+    kind = item["kind"]
+    if kind == "preamp":
+        return f"Preamp: {item['gain']:g} dB"
+    if kind == "filter":
+        gain = f" Gain {item['gain']:g} dB" if TYPES[item["type"]][2] else ""
+        return f"Filter: {'ON' if item['on'] else 'OFF'} {item['type']} Fc {item['frequency']:g} Hz{gain} Q {item['q']:g}"
+    if kind == "graphic":
+        return "GraphicEQ: " + "; ".join(f"{f:g} {g:g}" for f, g in item["points"])
+    if kind == "delay":
+        return f"Delay: {item['seconds'] * 1000:g} ms"
+    if kind == "copy":
+        return "Copy: " + " ".join(f"{name}=" + "+".join(f"{factor:g}*{source}" for source, factor in sources)
+                                   for name, sources in item["targets"].items())
+    return f"Convolution: {item['path']}"
+
+
+def text_of(items):
+    lines, channels = [], ["ALL"]
+    for item in items:
+        if item["channels"] != channels:
+            channels = item["channels"]
+            lines.append("Channel: " + " ".join(channels))
+        lines.append(line(item))
+    return "\n".join(lines) + "\n"
+
+
+def describe(item):
+    kind = item["kind"]
+    if kind == "filter":
+        words = [f"{item['frequency']:g} hertz"]
+        if TYPES[item["type"]][2]:
+            words.append(f"{item['gain']:+g} decibels" if item["gain"] else "0 decibels")
+        words += [TYPES[item["type"]][0].lower(), f"Q {item['q']:g}"]
+    elif kind == "preamp":
+        words = [f"Volume, {item['gain']:+g} decibels"]
+    elif kind == "graphic":
+        words = [f"Curve with {len(item['points'])} points"]
+    elif kind == "delay":
+        words = [f"Delay, {item['seconds'] * 1000:g} milliseconds"]
+    elif kind == "copy":
+        words = ["Channel mix, " + line(item)[6:]]
+    else:
+        words = ["Impulse response, " + Path(item["path"]).name]
+    if item["channels"] != ["ALL"]:
+        names = {short: name for short, name in CHANNELS.values()}
+        words.append(" and ".join(names.get(channel, "channel " + channel) for channel in item["channels"]) + " only")
+    return ", ".join(["Off"] * (not item["on"]) + words)
+
+
+def read(path):
+    data = Path(path).read_bytes()
+    if data[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        return data.decode("utf-16", "replace")
+    try:
+        return data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return data.decode("cp1252", "replace")
+
+
+# --- What the filters do to the sound ---
+
+def response(items, channel, frequencies):
+    """The gain in dB at each frequency for one channel, from the same formulas PipeWire uses."""
+    w = 2 * numpy.pi * frequencies / RATE
+    z, total = numpy.exp(-1j * w), numpy.zeros(len(frequencies))
+    for item in items:
+        if not item["on"] or item["channels"] != ["ALL"] and channel not in item["channels"]:
+            continue
+        if item["kind"] == "preamp":
+            total += item["gain"]
+        elif item["kind"] == "graphic":
+            total += curve(item["points"], frequencies)
+        elif item["kind"] == "filter":
+            a, w0 = 10 ** (item["gain"] / 40), 2 * math.pi * item["frequency"] / RATE
+            c, alpha = math.cos(w0), math.sin(w0) / 2 / item["q"]
+            if item["type"] == "PK":
+                n, d = (1 + alpha * a, -2 * c, 1 - alpha * a), (1 + alpha / a, -2 * c, 1 - alpha / a)
+            elif item["type"] in ("LSC", "HSC"):
+                s, k = (1 if item["type"] == "LSC" else -1), 2 * math.sqrt(a) * alpha
+                n = (a * (a + 1 - s * (a - 1) * c + k), 2 * s * a * (a - 1 - s * (a + 1) * c), a * (a + 1 - s * (a - 1) * c - k))
+                d = (a + 1 + s * (a - 1) * c + k, -2 * s * (a - 1 + s * (a + 1) * c), a + 1 + s * (a - 1) * c - k)
+            else:
+                n = {"LPQ": ((1 - c) / 2, 1 - c, (1 - c) / 2), "HPQ": ((1 + c) / 2, -1 - c, (1 + c) / 2), "BP": (alpha, 0, -alpha),
+                     "NO": (1, -2 * c, 1), "AP": (1 - alpha, -2 * c, 1 + alpha)}[item["type"]]
+                d = (1 + alpha, -2 * c, 1 - alpha)
+            h = abs((n[0] + n[1] * z + n[2] * z * z) / (d[0] + d[1] * z + d[2] * z * z))
+            total += 20 * numpy.log10(numpy.maximum(h, 1e-6))
+    return total
+
+
+def curve(points, frequencies):
+    f, g = zip(*points)
+    return numpy.interp(numpy.log(numpy.maximum(frequencies, 1e-3)), numpy.log(f), g)
+
+
+def headroom(items):
+    """The preamp that keeps the loudest frequency from getting louder than it was, so nothing distorts."""
+    rest = [item for item in items if item["kind"] != "preamp"]
+    centers = [item["frequency"] for item in rest if item["kind"] == "filter"]
+    frequencies = numpy.array(sorted([*numpy.geomspace(20, 20000, 400), *centers]))
+    channels = {channel for item in rest for channel in item["channels"]} | {"ALL"}
+    peak = max(response(rest, channel, frequencies).max() for channel in channels)
+    return -math.ceil(max(peak, 0) * 10 - 1e-6) / 10
+
+
+def curve_file(points):
+    """Write a curve as an impulse response, with no delay before it (minimum phase)."""
+    size = 8192
+    magnitude = curve(points, numpy.fft.rfftfreq(size, 1 / RATE)) * math.log(10) / 20
+    cepstrum = numpy.fft.irfft(magnitude)
+    cepstrum[1:size // 2] *= 2
+    cepstrum[size // 2 + 1:] = 0
+    taps = numpy.fft.irfft(numpy.exp(numpy.fft.rfft(cepstrum)))[:size // 2]
+    taps[-512:] *= numpy.linspace(1, 0, 512)
+    loudest = float(abs(taps).max())
+    data = (taps / loudest * (2 ** 31 - 256)).astype("<i4").tobytes()
+    path = FOLDER / f"curve-{hashlib.sha256(repr(points).encode()).hexdigest()[:16]}.wav"
+    if not path.exists():
+        with wave.open(str(path), "wb") as file:
+            file.setnchannels(1)
+            file.setsampwidth(4)
+            file.setframerate(RATE)
+            file.writeframes(data)
+    return str(path), loudest
+
+
+# --- PipeWire ---
+
+def quote(text):
+    return json.dumps(str(text), ensure_ascii=False)
+
+
+def graph(items, positions):
+    """Return PipeWire's graph for the settings, and its controls, which can change while it runs."""
+    nodes, links, controls, now = [], [], {}, {}
+
+    def node(name, label, values=None, config=""):
+        nodes.append(f"{{ type = builtin name = {quote(name)} label = {label} {config} }}")
+        controls.update({f"{name}:{key}": float(value) for key, value in (values or {}).items()})
+
+    def link(source, target):
+        links.append(f"{{ output = {quote(source)} input = {quote(target)} }}")
+
+    for index, position in enumerate(positions):
+        node(f"in{index}", "copy")
+        now[index] = f"in{index}:Out"
+    names = [CHANNELS.get(position, ("", ""))[0] for position in positions]
+
+    def find(channel):
+        if channel.isdigit():
+            return int(channel) - 1 if int(channel) <= len(positions) else None
+        return names.index(channel) if channel in names else None
+
+    for number, item in enumerate(items):
+        if not item["on"]:
+            continue
+        if item["kind"] == "copy":
+            new = {}
+            for target, sources in item["targets"].items():
+                target, name = find(target), f"s{number}_{target}"
+                sources = [(find(source), factor) for source, factor in sources if find(source) is not None]
+                if target is None or not sources:
+                    continue
+                node(name, "mixer", {f"Gain {i}": factor for i, (_, factor) in enumerate(sources, 1)})
+                for i, (source, _) in enumerate(sources, 1):
+                    link(now[source], f"{name}:In {i}")
+                new[target] = f"{name}:Out"
+            now.update(new)
+            continue
+        chosen = range(len(positions)) if item["channels"] == ["ALL"] else {find(channel) for channel in item["channels"]} - {None}
+        for index in sorted(chosen):
+            name = f"s{number}_{index}"
+            if item["kind"] == "preamp":  # At 0 hertz a high shelf raises everything.
+                node(name, "bq_highshelf", {"Freq": 0, "Q": 1, "Gain": item["gain"]})
+            elif item["kind"] == "filter":
+                node(name, TYPES[item["type"]][1], {"Freq": item["frequency"], "Q": item["q"], "Gain": item["gain"]})
+            elif item["kind"] == "delay":
+                node(name, "delay", {"Delay (s)": item["seconds"]}, "config = { max-delay = 5.0 }")
+            else:
+                gain, channel = 1.0, 0
+                if item["kind"] == "graphic":
+                    path, gain = curve_file(item["points"])
+                else:
+                    path = item["path"]
+                    channel = index % wave_channels(path)
+                node(name, "convolver", None, f"config = {{ filename = {quote(path)} channel = {channel} gain = {gain:.6f} }}")
+            link(now[index], f"{name}:In")
+            now[index] = f"{name}:Out"
+    inputs = " ".join(quote(f"in{index}:In") for index in range(len(positions)))
+    outputs = " ".join(quote(now[index]) for index in range(len(positions)))
+    text = "nodes = [ " + "\n".join(nodes) + " ]\nlinks = [ " + "\n".join(links) + f" ]\ninputs = [ {inputs} ] outputs = [ {outputs} ]"
+    return text, controls
+
+
+def wave_channels(path):
+    try:
+        with wave.open(path) as file:
+            return file.getnchannels()
+    except (wave.Error, EOFError, OSError):  # A format only PipeWire reads. Every channel gets its first one.
+        return 1
+
+
+def with_controls(text, controls):
+    """Put the controls into the nodes, for the next start."""
+    def add(match):
+        values = " ".join(f"{quote(key.partition(':')[2])} = {value:.6f}" for key, value in controls.items()
+                          if key.partition(":")[0] == match[1])
+        return f'{match[0]} control = {{ {values} }}' if values else match[0]
+    return re.sub(r'name = "([^"]+)"', add, text)
+
+
+def surround():
+    """Eight speakers around a head, from MIT's measurements of a dummy head."""
+    speakers = {"FL": (0, 1), "FR": (0, 0), "RL": (2, 1), "RR": (2, 0), "SL": (1, 1), "SR": (1, 0)}  # which direction, mirrored
+    order = ["FL", "FR", "FC", "LFE", "RL", "RR", "SL", "SR"]
+    nodes = [f"{{ type = builtin name = in{name} label = copy }}" for name in order]
+    links = []
+    for ear, side in enumerate("LR"):
+        gains = " ".join(f'"Gain {number}" = 0.5' for number in range(1, 9))  # Room for all of them together.
+        nodes.append(f"{{ type = builtin name = ear{side} label = mixer control = {{ {gains} }} }}")
+        # The loudspeaker of the measurements had little bass.
+        nodes.append(f"{{ type = builtin name = bass{side} label = bq_lowshelf control = {{ Freq = 135 Q = 0.7 Gain = 9.5 }} }}")
+        links.append(f'{{ output = "ear{side}:Out" input = "bass{side}:In" }}')
+        for number, name in enumerate(order, 1):
+            if name == "LFE":
+                links.append(f'{{ output = "inLFE:Out" input = "ear{side}:In {number}" }}')
+                continue
+            direction, mirrored = speakers.get(name, (3, 0))
+            nodes.append(f"{{ type = builtin name = {name}{side} label = convolver config = "
+                         f"{{ filename = {quote(KEMAR)} channel = {direction * 2 + (ear ^ mirrored)} }} }}")
+            links.append(f'{{ output = "in{name}:Out" input = "{name}{side}:In" }}')
+            links.append(f'{{ output = "{name}{side}:Out" input = "ear{side}:In {number}" }}')
+    return (order, "nodes = [ " + "\n".join(nodes) + " ]\nlinks = [ " + "\n".join(links) + " ]\ninputs = [ "
+            + " ".join(f'"in{name}:In"' for name in order) + ' ] outputs = [ "bassL:Out" "bassR:Out" ]')
+
+
+def module(description, text, main, other, microphone=False):
+    ends = (other, main) if microphone else (main, other)
+    return (f"{{ name = libpipewire-module-filter-chain args = {{\nnode.description = {quote(description)}\nmedia.name = {quote(description)}\n"
+            f"filter.graph = {{ {text} }}\ncapture.props = {{ {ends[0]} }}\nplayback.props = {{ {ends[1]} }} }} }}")
+
+
+def configuration(devices):
+    """Return the file for PipeWire, the controls of each device, and a key that changes when it must start again."""
+    modules, controls, shape = [], {}, []
+    for name, device in devices.items():
+        channels = f"audio.channels = {len(device['positions'])} audio.position = [ {' '.join(device['positions'])} ]"
+        if device["on"]:
+            text, values = graph(parse(device["text"])[0], device["positions"])
+            controls[name] = values
+            smart = (f"filter.smart = true filter.smart.name = {quote(FILTER + name)} "
+                     f"filter.smart.target = {{ node.name = {quote(name)} }}")
+            source = device["microphone"]
+            main = (f"node.name = {quote(FILTER + name)} media.class = Audio/{'Source' if source else 'Sink'} "
+                    f"priority.session = 1 {channels} {smart}")
+            other = f"node.name = {quote(FILTER + name + '.device')} node.passive = true stream.dont-remix = true {channels}"
+            description = f"Equalizer for {device['description']}"
+            modules.append(module(description, with_controls(text, values), main, other, source))
+            shape.append((name, text, channels))
+        if device.get("spatial"):
+            order, text = surround()
+            modules.append(module(
+                f"Spatial audio, {device['description']}", text,
+                f"node.name = {quote(SPATIAL + name)} media.class = Audio/Sink priority.session = 1 audio.channels = 8 audio.position = [ {' '.join(order)} ]",
+                f"node.name = {quote(SPATIAL + name + '.device')} node.passive = true audio.channels = 2 audio.position = [ FL FR ] "
+                f"target.object = {quote(name)}"))
+            shape.append((name, "spatial"))
+    text = """# Written by Equalizer (serrebios-equalizer).
+context.properties = { log.level = 0 }
+context.spa-libs = { audio.convert.* = audioconvert/libspa-audioconvert support.* = support/libspa-support }
+context.modules = [
+{ name = libpipewire-module-rt args = { } flags = [ ifexists nofail ] }
+{ name = libpipewire-module-protocol-native }
+{ name = libpipewire-module-client-node }
+{ name = libpipewire-module-adapter }
+""" + "\n".join(modules) + "\n]\n"
+    return text, controls, repr(shape) if modules else ""
+
+
+def run(*command, **options):
+    return subprocess.run(command, capture_output=True, text=True, **{"timeout": 20, **options})
+
+
+def write(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    new = path.with_name(path.name + ".new")
+    new.write_text(text, encoding="utf-8")
+    new.replace(path)
+
+
+class Sound:
+    """The devices, their settings and the running filter."""
+
+    def __init__(self):
+        try:
+            self.devices = json.loads((FOLDER / "devices.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            self.devices = {}
+        self.shape = configuration(self.devices)[2]
+        self.controls = {}
+        self.lock = threading.Lock()
+
+    def find(self):
+        """Add what is connected now. Return the names, the one in use first."""
+        found, default = [], ""
+        for thing in json.loads(run("pw-dump").stdout or "[]"):
+            if thing.get("props", {}).get("metadata.name") == "default":
+                for entry in thing.get("metadata", []):
+                    if entry.get("key") == "default.audio.sink":
+                        default = entry["value"].get("name", "")
+            properties = (thing.get("info") or {}).get("props", {})
+            name, kind = properties.get("node.name", ""), properties.get("media.class", "")
+            if kind not in ("Audio/Sink", "Audio/Source", "Audio/Source/Virtual") or name.startswith((FILTER, SPATIAL)):
+                continue
+            positions = re.findall(r"[A-Z]+\d*", str(properties.get("audio.position", ""))) or ["FL", "FR"]
+            description = properties.get("node.description") or name
+            device = self.devices.setdefault(name, {"text": "", "on": False, "automatic": True})
+            device.update(description=description, microphone=kind != "Audio/Sink", positions=positions[:64])
+            found.append(name)
+        default = default.removeprefix(SPATIAL)
+        remembered = [name for name, device in self.devices.items() if name not in found and (device["text"] or device.get("spatial"))]
+        self.connected = found
+        return sorted(found, key=lambda name: (name != default, self.devices[name]["microphone"])) + remembered
+
+    def apply(self):
+        """Save, then change the running filter, or start it again if its shape is new. Return what went wrong."""
+        with self.lock:
+            text, controls, shape = configuration(self.devices)
+            keep = {name: device for name, device in self.devices.items() if device["text"] or device.get("spatial")}
+            write(FOLDER / "devices.json", json.dumps(keep, indent=1, ensure_ascii=False))
+            write(FOLDER / "pipewire.conf", text)
+            for old in FOLDER.glob("curve-*.wav"):
+                if old.name not in text:
+                    old.unlink()
+            running = run("systemctl", "--user", "is-active", UNIT).stdout.strip() == "active"
+            before, self.controls = self.controls, controls
+            if not shape:
+                self.shape = shape
+                run("systemctl", "--user", "disable", "--now", UNIT)
+                return ""
+            if running and shape == self.shape:
+                for name, values in controls.items():
+                    changed = {key: value for key, value in values.items() if before.get(name, {}).get(key) != value}
+                    if changed and name in self.connected:
+                        values = " ".join(f"{quote(key)} {value:.6f}" for key, value in changed.items())
+                        run("pw-cli", "set-param", FILTER + name, "Props", f"{{ params = [ {values} ] }}")
+                return ""
+            self.shape = shape
+            run("systemctl", "--user", "daemon-reload")
+            run("systemctl", "--user", "enable", UNIT)
+            run("systemctl", "--user", "reset-failed", UNIT)
+            started = run("systemctl", "--user", "restart", UNIT)
+            time.sleep(0.4)
+            if started.returncode or run("systemctl", "--user", "is-active", UNIT).stdout.strip() != "active":
+                return started.stderr.strip() or run("journalctl", "--user", "-u", UNIT, "-n", "3", "-o", "cat").stdout.strip() or "It stopped."
+            return ""
+
+    def spatial(self, name, on):
+        """Make the surround output the default one, or the device itself again."""
+        if not on:
+            run("pactl", "set-default-sink", name)
+        self.devices[name]["spatial"] = on
+        wrong = self.apply()
+        for _ in range(20 if on and not wrong else 0):
+            if SPATIAL + name in run("pactl", "list", "short", "sinks").stdout:
+                run("pactl", "set-default-sink", SPATIAL + name)
+                return ""
+            time.sleep(0.2)
+        return wrong or ("The spatial output did not appear." if on else "")
+
+
+# --- Headsets with settings of their own ---
+
+LEVELS = (("Off", "0"), ("Low", "32"), ("Medium", "64"), ("High", "96"), ("Highest", "128"))
+SWITCH = (("Off", "0"), ("On", "1"))
+MINUTES = (("Never", "0"),) + tuple((f"After {n} minutes", str(n)) for n in (5, 10, 15, 30, 45, 60, 90))
+HEADSET = {  # HeadsetControl's name for what a headset can do: our label, its option and the choices.
+    "CAP_SIDETONE": ("Hear your own voice", "--sidetone", LEVELS),
+    "CAP_HEADSET_VOLUME": ("Volume in the headset", "--volume", LEVELS),
+    "CAP_MICROPHONE_VOLUME": ("Microphone volume", "--microphone-volume", LEVELS),
+    "CAP_NOISE_FILTER": ("Microphone noise filter", "--noise-filter", (("Off", "0"), ("Low", "1"), ("High", "2"))),
+    "CAP_ANC": ("Noise cancelling", "--anc", (("Off", "0"), ("Noise cancelling", "1"), ("Hear your surroundings", "2"))),
+    "CAP_INACTIVE_TIME": ("Turn off when not used", "--inactive-time", MINUTES),
+    "CAP_VOICE_PROMPTS": ("Voice messages", "--voice-prompt", SWITCH),
+    "CAP_ROTATE_TO_MUTE": ("Mute when the microphone is up", "--rotate-to-mute", SWITCH),
+    "CAP_VOLUME_LIMITER": ("Volume limit", "--volume-limiter", SWITCH),
+    "CAP_LIGHTS": ("Lights", "--light", SWITCH),
+    "CAP_MICROPHONE_MUTE_LED_BRIGHTNESS": ("Microphone mute light", "--microphone-mute-led-brightness", (("Off", "0"), ("Low", "1"), ("Medium", "2"), ("High", "3"))),
+    "CAP_BT_WHEN_POWERED_ON": ("Bluetooth when it starts", "--bt-when-powered-on", SWITCH),
+    "CAP_EQUALIZER_PRESET": ("Equalizer in the headset", "--equalizer-preset", ()),
+}
+
+
+class HeadsetControl:
+    """A headset that HeadsetControl knows."""
+
+    def __init__(self, data):
+        self.name = data.get("product") or data["device"]
+        self.id = f"{int(data['id_vendor'], 16):04x}:{int(data['id_product'], 16):04x}"
+        self.test = [] if data["device"] != "HeadsetControl Test device" else ["--test-device"]
+        self.settings = {}
+        for capability in data["capabilities"]:
+            if capability in HEADSET:
+                label, option, choices = HEADSET[capability]
+                if capability == "CAP_EQUALIZER_PRESET":
+                    choices = [(name.capitalize(), str(i)) for i, name in enumerate(data.get("equalizer_presets", {}))]
+                    choices = choices or [(f"Preset {i + 1}", str(i)) for i in range(data.get("equalizer_presets_count", 0))]
+                value = {"CAP_EQUALIZER_PRESET": data.get("equalizer_preset"), "CAP_NOISE_FILTER": data.get("noise_filter")}.get(capability)
+                if choices:
+                    self.settings[option] = (label, choices, None if value is None else str(value))
+        battery = data.get("battery", {})
+        self.battery = {"BATTERY_AVAILABLE": f"Battery {battery.get('level')}%", "BATTERY_CHARGING": f"Charging, {battery.get('level')}%"}.get(
+            battery.get("status"), "") if battery.get("level", -1) >= 0 else ""
+
+    @staticmethod
+    def find():
+        test = ["--test-device"] if os.environ.get("SERREBIOS_TEST_HEADSET") else []
+        try:
+            data = json.loads(run("headsetcontrol", *test, "-o", "json").stdout)
+        except (OSError, ValueError, subprocess.TimeoutExpired):
+            return []
+        return [HeadsetControl(one) for one in data.get("devices", []) if one.get("status") != "failure"]
+
+    def set(self, option, value):
+        done = run("headsetcontrol", *(self.test or ["--device", self.id]), option, value)
+        return "" if done.returncode == 0 else (done.stderr or done.stdout).strip()[-300:] or "The headset did not answer."
+
+
+class Kraken:
+    """The Razer Kraken V3 Pro, through the serial port of its dongle.
+
+    HeadsetControl does not know it. The commands were written down by OmaKraken and immortalbob's Razer protocol
+    reference. The same port also takes firmware, so only the commands here may ever be sent.
+    """
+    name = "Razer Kraken V3 Pro"
+    OPTIONS = {
+        "haptics": ("Vibration", (("Off", "0"), ("Low", "1"), ("Medium", "2"), ("High", "3"))),
+        "sidetone": ("Hear your own voice", (("Off", "0"), ("Lowest", "1"), ("Low", "2"), ("Medium", "3"), ("High", "4"), ("Highest", "5"))),
+        "power": ("Turn off when not used", (("Never", "0"),) + tuple((f"After {n} minutes", str(n)) for n in (15, 30, 45, 60))),
+        "lights": ("Lights", (("Off", "0"), ("On", "255"))),
+    }
+
+    def __init__(self, port):
+        self.port = port
+        self.lock = threading.Lock()
+        battery = self.ask(0x20, 0x24)
+        self.battery = f"{'Charging' if battery[0] & 4 else 'Battery'}{', ' if battery[0] & 4 else ' '}{battery[3]}%"
+        self.settings = {name: (label, choices, self.get(name)) for name, (label, choices) in self.OPTIONS.items()}
+
+    @staticmethod
+    def find():
+        found = []
+        for port in Path("/sys/class/tty").glob("ttyACM*"):
+            try:
+                usb = (port / "device").resolve().parent
+                if (usb / "idVendor").read_text().strip() == "1532" and (usb / "idProduct").read_text().strip() == "052c":
+                    found.append(Kraken(Path("/dev", port.name)))
+            except (OSError, TimeoutError):  # Another device, or a headset that is off.
+                continue
+        return found
+
+    @staticmethod
+    def frame(direction, command, values=()):
+        body = bytes(values).ljust(20, b"\0")
+        return bytes([0x01, 0xF3, 0xFF, 0x18, 0x02, direction, command]) + body + bytes([-sum(body) % 256 if command == 0x40 else 0])
+
+    @staticmethod
+    def reply(data, direction, command, values=()):
+        """Return the values in the answer to a command, or None if it has not arrived."""
+        while data:
+            start = data.find(b"\x04")
+            data = data[start:] if start >= 0 else b""
+            if len(data) < 3 or len(data) < 3 + data[2]:
+                return None
+            packet, rest = data[:3 + data[2]], data[3 + data[2]:]
+            if (packet[1:6] == b"\x0e\x1c\x01\xf3\xff" and packet[7:10] == bytes([2, direction, command])
+                    and (command != 0x40 or packet[10] == values[0])):
+                return packet[10:]
+            data = rest if packet[1] in (0x0E, 0xFF) else data[1:]
+        return None
+
+    def ask(self, direction, command, values=()):
+        with self.lock:
+            port = os.open(self.port, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+            try:
+                fcntl.flock(port, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                tty.setraw(port)
+                termios.tcflush(port, termios.TCIFLUSH)
+                os.write(port, self.frame(direction, command, values))
+                data, end = b"", time.monotonic() + 1.5
+                while (left := end - time.monotonic()) > 0:
+                    if select.select([port], [], [], left)[0]:
+                        data += os.read(port, 4096)
+                        answer = self.reply(data, direction, command, values)
+                        if answer is not None:
+                            return answer
+                raise TimeoutError("The headset did not answer. Is it on?")
+            finally:
+                os.close(port)
+
+    def get(self, name):
+        if name == "haptics":
+            answer = self.ask(0x20, 0x40, [0x8B])
+            return str(answer[4]) if answer[3] else "0"
+        if name == "sidetone":
+            answer = self.ask(0x20, 0x25)
+            return str(answer[1] + 1) if answer[0] else "0"
+        if name == "power":
+            answer = self.ask(0x20, 0x26)
+            return str(int.from_bytes(answer[1:3], "little") // 60) if answer[0] else "0"
+        return None  # Nobody has read the lights back.
+
+    def set(self, name, value):
+        value = int(value)
+        try:
+            if name == "haptics":
+                self.ask(0x21, 0x40, [0x8A, 0, value > 0, value or 2])
+            elif name == "sidetone":
+                self.ask(0x21, 0x25, [value > 0, max(value - 1, 0)])
+            elif name == "power":
+                self.ask(0x21, 0x26, [value > 0, *((value or 15) * 60).to_bytes(2, "little")])
+            else:
+                self.ask(0x21, 0x40, [0x8E, 0, 0, value])
+            for _ in range(5):  # A read right after a change can still give the old value.
+                now = self.get(name)
+                if now in (None, str(value)):
+                    return ""
+                time.sleep(0.3)
+        except (OSError, TimeoutError) as error:
+            return str(error)
+        return "The headset did not take the change. Vibration cannot be changed while it charges."
+
+
+# --- Headphone corrections ---
+
+AUTOEQ = "https://raw.githubusercontent.com/jaakkopasanen/AutoEq/master/results/"
+
+
+def fetch(address):
+    with urllib.request.urlopen(address, timeout=20) as answer:
+        return answer.read(5_000_000).decode("utf-8")
+
+
+def headphones():
+    """The names in AutoEq's list, and where each correction is."""
+    found = re.findall(r"^- \[(.+?)\]\(\./(.+)\)", fetch(AUTOEQ + "README.md"), re.M)
+    return {name: AUTOEQ + path + "/" + urllib.parse.quote(name) + "%20ParametricEQ.txt" for name, path in found}
+
+
+# --- The window ---
+
+def main():
+    import gi
+
+    gi.require_version("Gdk", "3.0")
+    gi.require_version("Gtk", "3.0")
+    from gi.repository import Gdk, GLib, Gtk
+
+    sound = Sound()
+    state = {"filling": False, "items": [], "timer": 0}
+
+    def device():
+        return sound.devices.get(choose_device.get_active_id() or "")
+
+    def message(text, detail="", parent=None):
+        dialog = Gtk.MessageDialog(transient_for=parent or window, modal=True, text=text, buttons=Gtk.ButtonsType.OK)
+        dialog.format_secondary_text(detail)
+        dialog.run()
+        dialog.destroy()
+
+    def background(work, finished):
+        """Run work in a thread, so that the window stays alive, and hand its result over."""
+        def go():
+            try:
+                result = work()
+            except Exception as error:  # noqa: BLE001: whatever it is, the user has to hear it.
+                result = error
+            GLib.idle_add(lambda: finished(result) and False)
+        threading.Thread(target=go, daemon=True).start()
+
+    def applied(wrong):
+        if wrong:
+            message("The equalizer could not start.", f"Your sound still plays, without it.\n{wrong}")
+
+    def changed(now=False):
+        """Save and use the settings, a moment after the last key."""
+        one = device()
+        if one is None:
+            return
+        if one["automatic"]:
+            wanted = headroom(state["items"])
+            preamp = next((item for item in state["items"] if item["kind"] == "preamp" and item["channels"] == ["ALL"]), None)
+            if preamp is None and wanted:
+                preamp = {"kind": "preamp", "on": True, "channels": ["ALL"]}
+                state["items"].insert(0, preamp)
+            if preamp is not None:
+                preamp["gain"] = wanted
+            state["filling"] = True
+            volume.set_value(wanted)
+            state["filling"] = False
+        one["text"] = text_of(state["items"]) if state["items"] else ""
+        if state["timer"]:
+            GLib.source_remove(state["timer"])
+
+        def later():
+            state["timer"] = 0
+            background(sound.apply, applied)
+            return False
+        state["timer"] = GLib.timeout_add(1 if now else 150, later)
+
+    def shown():
+        """The settings in the list. The volume for all channels has a field of its own."""
+        return [item for item in state["items"] if not (item["kind"] == "preamp" and item["channels"] == ["ALL"])]
+
+    def selected():
+        rows, row = view.get_selection().get_selected()
+        items = shown()
+        return items[rows.get_path(row)[0]] if row and rows.get_path(row)[0] < len(items) else None
+
+    def fill_list(select=0):
+        state["filling"] = True
+        model.clear()
+        for item in shown():
+            model.append((describe(item),))
+        state["filling"] = False
+        if len(model):
+            view.set_cursor(min(max(select, 0), len(model) - 1))
+        fill_fields()
+
+    def fill_fields(*_):
+        if state["filling"]:
+            return
+        state["filling"] = True
+        item = selected()
+        fields.set_sensitive(bool(item))
+        for widget in (choose_type, frequency, q):
+            widget.set_sensitive(bool(item) and item["kind"] == "filter")
+        gain.set_sensitive(bool(item) and item["kind"] in ("filter", "preamp") and (item["kind"] == "preamp" or TYPES[item["type"]][2]))
+        if item:
+            use_filter.set_active(item["on"])
+            choose_channel.set_active_id(" ".join(item["channels"]))
+            if choose_channel.get_active_id() != " ".join(item["channels"]):
+                choose_channel.append(" ".join(item["channels"]), " ".join(item["channels"]))
+                choose_channel.set_active_id(" ".join(item["channels"]))
+            if item["kind"] == "filter":
+                choose_type.set_active_id(item["type"])
+                frequency.set_value(item["frequency"])
+                q.set_value(item["q"])
+            if "gain" in item:
+                gain.set_value(item["gain"])
+        state["filling"] = False
+
+    def fill_device(*_):
+        one = device()
+        if one is None or state["filling"]:
+            return
+        state["items"], _ = parse(one["text"])
+        state["filling"] = True
+        on.set_active(one["on"])
+        automatic.set_active(one["automatic"])
+        volume.set_sensitive(not one["automatic"])
+        volume.set_value(sum(item["gain"] for item in state["items"] if item["kind"] == "preamp" and item["channels"] == ["ALL"]))
+        spatial.set_active(bool(one.get("spatial")))
+        spatial.set_visible(not one["microphone"])
+        choose_channel.remove_all()
+        choose_channel.append("ALL", "All")
+        for number, position in enumerate(one["positions"], 1):
+            short, name = CHANNELS.get(position, (str(number), f"channel {number}"))
+            if len(one["positions"]) > 1:
+                choose_channel.append(short, name.capitalize())
+        state["filling"] = False
+        fill_list()
+
+    def switch(*_):
+        one = device()
+        if one is None or state["filling"]:
+            return
+        one["on"] = on.get_active()
+        if one["on"] and not state["items"]:
+            load(BUILT_IN["Flat, 10 bands"])
+        else:
+            changed(True)
+
+    def load(text, folder=None, add=False):
+        one = device()
+        items, unknown = parse(text, folder)
+        if one is None:
+            return unknown
+        state["items"] = state["items"] + items if add else items
+        one["on"] = True
+        state["filling"] = True
+        on.set_active(True)
+        if not one["automatic"]:
+            volume.set_value(sum(item["gain"] for item in state["items"] if item["kind"] == "preamp" and item["channels"] == ["ALL"]))
+        state["filling"] = False
+        fill_list()
+        changed(True)
+        return unknown
+
+    def edited(widget=None):
+        item = selected()
+        if state["filling"] or not item:
+            return
+        item["on"] = use_filter.get_active()
+        item["channels"] = (choose_channel.get_active_id() or "ALL").split()
+        if item["kind"] == "filter":
+            item["type"] = choose_type.get_active_id()
+            item["frequency"], item["q"] = round(frequency.get_value(), 2), round(q.get_value(), 3)
+            if not TYPES[item["type"]][2]:
+                item["gain"] = 0.0
+        if "gain" in item and gain.get_sensitive():
+            item["gain"] = round(gain.get_value(), 2)
+        model[view.get_selection().get_selected()[1]][0] = describe(item)
+        if widget is choose_type:
+            fill_fields()
+        changed()
+
+    def set_volume(*_):
+        if state["filling"] or device() is None:
+            return
+        device()["automatic"] = automatic.get_active()
+        volume.set_sensitive(not automatic.get_active())
+        if not automatic.get_active():
+            state["items"] = [{"kind": "preamp", "on": True, "channels": ["ALL"], "gain": round(volume.get_value(), 2)}] + shown()
+        changed()
+
+    def set_spatial(*_):
+        if not state["filling"] and device():
+            name, active = choose_device.get_active_id(), spatial.get_active()
+            background(lambda: sound.spatial(name, active), applied)
+
+    def add(*_):
+        if device() is None:
+            return
+        state["items"].append({"kind": "filter", "on": True, "type": "PK", "frequency": 1000.0, "gain": 0.0, "q": 1.41, "channels": ["ALL"]})
+        if not device()["on"]:
+            on.set_active(True)
+        fill_list(len(shown()) - 1)
+        changed()
+        choose_type.grab_focus()
+
+    def remove(*_):
+        item = selected()
+        if item:
+            index = shown().index(item)
+            state["items"] = [one for one in state["items"] if one is not item]
+            fill_list(index)
+            changed()
+            view.grab_focus()
+
+    def list_key(_, event):
+        item = selected()
+        step = {Gdk.KEY_Left: -1, Gdk.KEY_Right: 1}.get(event.keyval)
+        if not item:
+            return False
+        if step and gain.get_sensitive():
+            gain.set_value(gain.get_value() + step * (0.1 if event.state & Gdk.ModifierType.SHIFT_MASK else 1))
+            return True
+        if event.keyval == Gdk.KEY_space:
+            use_filter.set_active(not use_filter.get_active())
+            return True
+        if event.keyval == Gdk.KEY_Delete:
+            remove()
+            return True
+        return bool(step)
+
+    def fill_presets():
+        presets.remove_all()
+        for name in BUILT_IN:
+            presets.append_text(name)
+        for path in sorted(PRESETS.glob("*.txt")):
+            presets.append_text(path.stem + ", yours")
+        presets.set_active(0)
+
+    def use_preset(*_):
+        name = presets.get_active_text()
+        if name in BUILT_IN:
+            load(BUILT_IN[name])
+        elif name:
+            try:
+                load(read(PRESETS / (name.removesuffix(", yours") + ".txt")))
+            except OSError as error:
+                message("This preset could not be read.", str(error))
+                return
+        view.grab_focus()
+
+    def save_preset(*_):
+        dialog = Gtk.Dialog(title="Keep as preset", transient_for=window, modal=True)
+        dialog.add_buttons("_Cancel", Gtk.ResponseType.CANCEL, "_Save", Gtk.ResponseType.OK)
+        dialog.set_default_response(Gtk.ResponseType.OK)
+        entry = Gtk.Entry(activates_default=True)
+        dialog.get_content_area().add(Gtk.Label(label="_Name:", use_underline=True, mnemonic_widget=entry, xalign=0))
+        dialog.get_content_area().add(entry)
+        dialog.show_all()
+        name = entry.get_text().strip().replace("/", " ").lstrip(".") if dialog.run() == Gtk.ResponseType.OK else ""
+        dialog.destroy()
+        if name:
+            write(PRESETS / f"{name}.txt", text_of(state["items"]))
+            fill_presets()
+
+    def left_out(unknown):
+        if unknown:
+            message(f"{len(unknown)} lines were left out." if len(unknown) > 1 else "One line was left out.",
+                    "Equalizer does not know these:\n" + "\n".join(unknown[:12]))
+
+    def choose_file(title, action, button, name=""):
+        dialog = Gtk.FileChooserDialog(title=title, transient_for=window, modal=True, action=action)
+        dialog.add_buttons("_Cancel", Gtk.ResponseType.CANCEL, button, Gtk.ResponseType.OK)
+        if name:
+            dialog.set_current_name(name)
+            dialog.set_do_overwrite_confirmation(True)
+        path = dialog.get_filename() if dialog.run() == Gtk.ResponseType.OK else None
+        dialog.destroy()
+        return path
+
+    def import_file(*_):
+        path = choose_file("Open an Equalizer APO file or an impulse response", Gtk.FileChooserAction.OPEN, "_Open")
+        if not path:
+            return
+        if Path(path).suffix.lower() in (".wav", ".flac", ".irs", ".aif", ".aiff"):
+            left_out(load(f"Convolution: {path}", add=True))
+            return
+        try:
+            text = read(path)
+        except OSError as error:
+            message("This file could not be read.", str(error))
+            return
+        if not parse(text, Path(path).parent)[0]:
+            message("This file has no equalizer settings.", "Equalizer opens text files from Equalizer APO, Peace, AutoEq and Squiglink.")
+            return
+        left_out(load(text, Path(path).parent))
+
+    def export_file(*_):
+        path = choose_file("Save as an Equalizer APO file", Gtk.FileChooserAction.SAVE, "_Save", "equalizer.txt")
+        if path:
+            try:
+                Path(path).write_text(text_of(state["items"]), encoding="utf-8")
+            except OSError as error:
+                message("The file could not be saved.", str(error))
+
+    def edit_text(*_):
+        dialog = Gtk.Dialog(title="Edit as text", transient_for=window, modal=True, default_width=600, default_height=400)
+        dialog.add_buttons("_Cancel", Gtk.ResponseType.CANCEL, "_Use", Gtk.ResponseType.OK)
+        editor = Gtk.TextView(accepts_tab=False)
+        editor.get_accessible().set_name("Settings in Equalizer APO's format")
+        editor.get_buffer().set_text(text_of(state["items"]))
+        editor.get_buffer().place_cursor(editor.get_buffer().get_start_iter())
+        scroll = Gtk.ScrolledWindow(vexpand=True)
+        scroll.add(editor)
+        dialog.get_content_area().add(scroll)
+        dialog.show_all()
+        editor.grab_focus()
+        used = dialog.run() == Gtk.ResponseType.OK
+        text = editor.get_buffer().props.text
+        dialog.destroy()
+        if used:
+            left_out(load(text))
+
+    def correct(*_):
+        def got(names):
+            correction.set_sensitive(True)
+            if isinstance(names, Exception):
+                message("The list of headphones could not be downloaded.", str(names))
+                return
+            dialog = Gtk.Dialog(title="Correct headphones", transient_for=window, modal=True, default_width=500, default_height=450)
+            dialog.add_buttons("_Cancel", Gtk.ResponseType.CANCEL, "_Use", Gtk.ResponseType.OK)
+            entry, found = Gtk.Entry(), Gtk.ListStore(str)
+            entry.set_activates_default(True)
+            dialog.set_default_response(Gtk.ResponseType.OK)
+            table = Gtk.TreeView(model=found, enable_search=False, headers_visible=False)
+            table.append_column(Gtk.TreeViewColumn("Headphones", Gtk.CellRendererText(), text=0))
+            table.get_accessible().set_name("Headphones")
+            table.connect("row-activated", lambda *_: dialog.response(Gtk.ResponseType.OK))
+
+            def search(*_):
+                words = entry.get_text().lower().split()
+                found.clear()
+                for name in names:
+                    if all(word in name.lower() for word in words):
+                        found.append((name,))
+                if len(found):
+                    table.set_cursor(0)
+
+            entry.connect("changed", search)
+            area = dialog.get_content_area()
+            area.add(Gtk.Label(label=f"_Search {len(names)} headphones:", use_underline=True, mnemonic_widget=entry, xalign=0))
+            area.add(entry)
+            scroll = Gtk.ScrolledWindow(vexpand=True)
+            scroll.add(table)
+            area.add(scroll)
+            search()
+            dialog.show_all()
+            entry.grab_focus()
+            answer = dialog.run()
+            rows, row = table.get_selection().get_selected()
+            name = rows[row][0] if row and answer == Gtk.ResponseType.OK else None
+            dialog.destroy()
+            if name:
+                background(lambda: fetch(names[name]), lambda text: use(name, text))
+
+        def use(name, text):
+            if isinstance(text, Exception) or not parse(text)[0]:
+                message(f"The correction for {name} could not be downloaded.", str(text)[:200])
+                return
+            load(text)
+            view.grab_focus()
+            message(f"The correction for {name} is on.", "Measured by the AutoEq project. It makes the headphones sound more even.")
+
+        correction.set_sensitive(False)
+        background(headphones, got)
+
+    def show_headset(_, one):
+        dialog = Gtk.Dialog(title=one.name, transient_for=window, modal=True)
+        dialog.add_buttons("_Close", Gtk.ResponseType.CLOSE)
+        area = dialog.get_content_area()
+        area.set_spacing(6)
+        if one.battery:
+            area.add(Gtk.Label(label=one.battery, selectable=True, xalign=0))
+        for option, (label, choices, value) in one.settings.items():
+            combo = Gtk.ComboBoxText()
+            if value not in [choice for _, choice in choices]:
+                combo.append("", "Unknown" if value is None else f"Now {value}")
+            for name, choice in choices:
+                combo.append(choice, name)
+            combo.set_active_id(value if value in [choice for _, choice in choices] else "")
+            combo.connect("changed", lambda combo, option=option, label=label: combo.get_active_id() and background(
+                lambda chosen=combo.get_active_id(): one.set(option, chosen),
+                lambda wrong: wrong and message(f"{label} was not changed.", str(wrong), dialog if dialog.get_visible() else window)))
+            area.add(Gtk.Label(label=label + ":", mnemonic_widget=combo, xalign=0))
+            area.add(combo)
+        dialog.show_all()
+        dialog.run()
+        dialog.destroy()
+
+    def found_headsets(found):
+        if isinstance(found, Exception):
+            return
+        for one in found:
+            button = Gtk.Button(label=f"Settings of {one.name}")
+            button.connect("clicked", show_headset, one)
+            headsets.add(button)
+        headsets.show_all()
+
+    def labelled(text, widget, box):
+        box.add(Gtk.Label(label=text, use_underline=True, mnemonic_widget=widget, xalign=0))
+        box.add(widget)
+
+    def button(text, action, box):
+        one = Gtk.Button(label=text, use_underline=True)
+        one.connect("clicked", action)
+        box.add(one)
+        return one
+
+    def spin(low, high, step, digits, action):
+        one = Gtk.SpinButton.new_with_range(low, high, step)
+        one.set_digits(digits)
+        one.connect("value-changed", action)
+        return one
+
+    window = Gtk.Window(title="Equalizer", default_width=560, default_height=700, border_width=12)
+    window.connect("key-press-event", lambda _, event: event.keyval == Gdk.KEY_Escape and window.close())
+    page = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+    window.add(page)
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+    page.add(box)
+
+    choose_device = Gtk.ComboBoxText()
+    labelled("_Device:", choose_device, box)
+    on = Gtk.CheckButton(label="_Equalizer on", use_underline=True)
+    on.connect("toggled", switch)
+    box.add(on)
+    presets = Gtk.ComboBoxText()
+    labelled("_Preset:", presets, box)
+    button("_Use preset", use_preset, box)
+
+    model = Gtk.ListStore(str)
+    view = Gtk.TreeView(model=model, enable_search=False, headers_visible=False)
+    view.append_column(Gtk.TreeViewColumn("Filters", Gtk.CellRendererText(), text=0))
+    view.get_accessible().set_name("Filters")
+    view.get_accessible().set_description("Left and Right change the gain, Space turns a filter on or off, Delete removes it")
+    view.get_selection().connect("changed", fill_fields)
+    view.connect("key-press-event", list_key)
+    scroll = Gtk.ScrolledWindow(min_content_height=220, vexpand=True)
+    scroll.add(view)
+    box.add(Gtk.Label(label="_Filters:", use_underline=True, mnemonic_widget=view, xalign=0))
+    box.add(scroll)
+
+    fields = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+    box.add(fields)
+    choose_type = Gtk.ComboBoxText()
+    for short, (name, _, _) in TYPES.items():
+        choose_type.append(short, name)
+    choose_type.connect("changed", edited)
+    labelled("_Type:", choose_type, fields)
+    frequency = spin(10, 22000, 10, 1, edited)
+    labelled("F_requency in hertz:", frequency, fields)
+    gain = spin(-40, 40, 0.5, 1, edited)
+    labelled("_Gain in decibels:", gain, fields)
+    q = spin(0.05, 100, 0.1, 2, edited)
+    labelled("_Q, higher is narrower:", q, fields)
+    choose_channel = Gtk.ComboBoxText()
+    choose_channel.connect("changed", edited)
+    labelled("Cha_nnels:", choose_channel, fields)
+    use_filter = Gtk.CheckButton(label="F_ilter on", use_underline=True)
+    use_filter.connect("toggled", edited)
+    fields.add(use_filter)
+
+    button("_Add filter", add, box)
+    button("Re_move filter", remove, box)
+    automatic = Gtk.CheckButton(label="_Lower the volume so that nothing distorts", use_underline=True)
+    automatic.connect("toggled", set_volume)
+    box.add(automatic)
+    volume = spin(-40, 20, 0.5, 1, set_volume)
+    labelled("_Volume in decibels:", volume, box)
+    spatial = Gtk.CheckButton(label="_Spatial audio for headphones", use_underline=True, no_show_all=True)
+    spatial.get_accessible().set_description("Games and films with surround sound play all around you. Leave it off for games made for headphones")
+    spatial.connect("toggled", set_spatial)
+    box.add(spatial)
+    correction = button("Correct _headphones...", correct, box)
+    headsets = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+    box.add(headsets)
+    button("_Open file...", import_file, box)
+    button("_Write to file...", export_file, box)
+    button("_Keep as preset...", save_preset, box)
+    button("Edit as te_xt...", edit_text, box)
+    button("_Close", lambda _: window.close(), box)
+
+    state["filling"] = True
+    try:
+        names = sound.find()
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        names = []
+    for name in names:
+        one = sound.devices[name]
+        extra = ", microphone" if one["microphone"] else ""
+        choose_device.append(name, one["description"] + extra + ("" if name in sound.connected else ", not connected"))
+    choose_device.set_active(0)
+    choose_device.connect("changed", fill_device)
+    state["filling"] = False
+    fill_presets()
+    fill_device()
+
+    def close(*_):
+        if state["timer"]:  # The last change is still waiting.
+            GLib.source_remove(state["timer"])
+            sound.apply()
+        Gtk.main_quit()
+
+    window.connect("destroy", close)
+    window.show_all()
+    if device() and not device()["microphone"]:
+        spatial.show()
+    background(lambda: Kraken.find() + HeadsetControl.find(), found_headsets)
+    if not names:
+        message("No sound devices were found.")
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    main()

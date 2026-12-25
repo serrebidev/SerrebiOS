@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Equalizer
+Comment=Change the bass, treble and every other part of the sound, correct headphones, use spatial audio and set up gaming headsets
+Exec=/usr/local/bin/serrebios-equalizer
+Icon=multimedia-volume-control
+Categories=Settings;AudioVideo;Audio;Mixer;
+Keywords=Equalizer;EQ;Equalizer APO;Peace;AutoEq;Bass;Treble;Sound;Headphones;Headset;HeadsetControl;Razer;Kraken;Haptics;Vibration;Surround;Spatial;Sidetone;Microphone;

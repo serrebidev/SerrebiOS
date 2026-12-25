@@ -195,6 +195,22 @@ For your own servers, press **Alt+S**, type their IP addresses with spaces betwe
 
 Where a network doesn't reach the service you chose, that network's own DNS is used instead.
 
+## Equalizer
+
+Too much bass, or speech that's hard to follow? Press the Windows key, type **Equalizer** and press **Enter**. Choose a speaker, headphones or a microphone, press **Alt+P** for a preset and activate **Use preset**. You hear every change at once. **Alt+E** turns the equalizer off and on, to compare.
+
+The filters are a list. **Up** and **Down** choose a frequency, **Left** and **Right** change it by 1 decibel, or by 0.1 with **Shift**. **Space** turns one off or on, and **Delete** removes it. The fields after the list change its type, frequency, width and channel. With **Lower the volume so that nothing distorts** checked, loud sounds stay clean when you raise something.
+
+- **Correct headphones** has measurements of about 6000 models from [AutoEq](https://github.com/jaakkopasanen/AutoEq). Type yours and press **Enter**. This needs the internet.
+- **Open file** reads the files of Equalizer APO, Peace, AutoEq and Squiglink, and impulse responses in WAV or FLAC. It understands `Preamp`, `Filter`, `GraphicEQ`, `Channel`, `Copy`, `Delay`, `Convolution` and `Include`. If a file has something else in it, such as a VST plug-in, Equalizer tells you which lines it left out.
+- **Edit as text** shows the settings in Equalizer APO's format, and **Write to file** saves them that way.
+- **Keep as preset** saves the settings under a name of your own.
+- **Spatial audio for headphones** gives games and films with 5.1 or 7.1 sound eight speakers around your head. Leave it off for audio games and others that are already made for headphones, or directions get harder to hear. It's SerrebiOS's own, not THX or Dolby.
+
+Every device keeps its own settings, also after a restart.
+
+Got a gaming headset? If it has settings of its own, there's a button with its name. Depending on the model, that's the battery, hearing your own voice, noise cancelling, lights or the time until it turns off. [HeadsetControl](https://github.com/Sapd/HeadsetControl) lists the models. The Razer Kraken V3 Pro works through its wireless dongle, with vibration, hearing your own voice, lights and the time until it turns off. Its vibration can't be changed while it charges.
+
 ## Change boot option
 
 Got Windows on the same computer? Open **Change boot option** from app search, or from the Power menu there. It lists the systems this computer can start, and says which one is running and which one starts by default. No need to catch a boot menu that doesn't talk.

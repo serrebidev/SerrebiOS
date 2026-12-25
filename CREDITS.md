@@ -13,6 +13,10 @@ SerrebiOS is an independent distribution, and I didn't write most of what's in i
 - [whisper.cpp](https://github.com/ggml-org/whisper.cpp) for dictation
 - [OCRdesktop](https://github.com/chrys87/ocrdesktop), which reads the text in the picture of a window
 - [AntiMicroX](https://github.com/AntiMicroX/antimicrox) for playing keyboard games with a gamepad
+- [HeadsetControl](https://github.com/Sapd/HeadsetControl) by Denis Arnst and contributors for the settings of gaming headsets
+- [AutoEq](https://github.com/jaakkopasanen/AutoEq) by Jaakko Pasanen for headphone corrections, which Equalizer downloads
+- The [KEMAR measurements](https://sound.media.mit.edu/resources/KEMAR.html) by Bill Gardner and Keith Martin, Copyright 1994 by the MIT Media Laboratory, for spatial audio
+- [OmaKraken](https://github.com/Dankestrick/OmaKraken) and the [Razer protocol reference](https://github.com/immortalbob/razer-peripherals-protocol) (CC BY 4.0), which wrote down how the Kraken V3 Pro is controlled
 - [umu-launcher](https://github.com/Open-Wine-Components/umu-launcher) for Windows games that need Proton
 - [Civ V Access](https://github.com/rashadnaqeeb/Civ-V-Access) by Rashad Naqeeb for Civilization V
 - [Street Fighter V Access](https://github.com/Kongster90/Street-Fighter-V-Access) by Kongster90 for Street Fighter V. SerrebiOS doesn't include it: the setup downloads it from its own releases

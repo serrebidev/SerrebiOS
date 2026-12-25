@@ -1,0 +1,20 @@
+# Runs the filters that Equalizer writes. The app enables and disables it.
+[Unit]
+Description=Equalizer
+After=pipewire.service wireplumber.service
+BindsTo=pipewire.service
+ConditionPathExists=%E/serrebios-equalizer/pipewire.conf
+
+[Service]
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+NoNewPrivileges=yes
+RestrictNamespaces=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+ExecStart=/usr/bin/pipewire -c %E/serrebios-equalizer/pipewire.conf
+Restart=on-failure
+Slice=session.slice
+
+[Install]
+WantedBy=pipewire.service

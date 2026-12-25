@@ -6,6 +6,9 @@ What's new in each release, newest first. If something here sounds useful, the [
 
 Installed systems already get this with their normal updates.
 
+- **Equalizer**, new in app search, shapes the sound of every output and microphone, like Equalizer APO on Windows. It opens files from Equalizer APO, Peace, AutoEq and Squiglink, has presets, and corrects about 6000 headphones by name. Every change is heard at once, and Linda reads all of it. PipeWire does the work, so nothing else runs. See [Equalizer](docs/user-guide.md#equalizer).
+- **Spatial audio for headphones**, in Equalizer, plays the surround sound of games and films all around you.
+- Settings of gaming headsets, such as battery, hearing your own voice, lights and noise cancelling, are in Equalizer for the 60 or so models that HeadsetControl knows, from Logitech, SteelSeries, Corsair, HyperX, Audeze, Sony and others. SerrebiOS adds the **Razer Kraken V3 Pro** with its vibration. This one is new and has not been tried with a real headset yet.
 - **Forza Motorsport**: the setup no longer stops with "composed prefix module is invalid" if you tried the game with another Proton before.
 
 ## 45.20261224

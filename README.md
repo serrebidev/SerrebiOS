@@ -16,6 +16,7 @@ More serrebi projects: [projects.serrebiradio.com](https://projects.serrebiradio
 - The installer runs in Firefox, so your screen reader works there as on any web page.
 - The Windows key opens app search, with your folders and the power options.
 - [Windows shortcuts](docs/user-guide.md#windows-shortcuts) work, such as Windows+E, Windows+R, Windows+L and Windows+1 to Windows+0.
+- [Equalizer](docs/user-guide.md#equalizer) for every speaker, headphone and microphone. It reads Equalizer APO's files, corrects headphones and sets up gaming headsets.
 - Keys restart speech and switch the sound output. Low battery, Bluetooth codes, volume and brightness are spoken.
 - [Braille displays](docs/user-guide.md#braille) work when you plug them in, on the desktop, at the login screen and in the console.
 - The Serrebi [Add-on Store](docs/user-guide.md#add-ons-for-linda) for Linda.
