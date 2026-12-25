@@ -1,0 +1,40 @@
+#!/bin/bash
+# Make the games of Audiogame Manager speak through Linda, also when they are started from the menu.
+# Runs at login and around Audiogame Manager. Fails when Linda is not running, and then changes nothing.
+set -eu
+info=${XDG_RUNTIME_DIR:-/run/user/$UID}/linda/wine-bridge.json
+pid=$(grep -oE '"pid": *[0-9]+' "$info" 2>/dev/null | tr -dc 0-9) || true
+[ -n "$pid" ] && kill -0 "$pid" 2>/dev/null || exit 1
+shims=$(readlink -f /usr/local/bin/linda)
+shims=${shims%/bin/linda}/lib/linda/wine/bin
+drive=$HOME/.local/wine64/drive_c
+[ -d "$drive" ] || exit 0
+
+# Audiogame Manager gives its games a file that sends their speech to Speech Dispatcher, and puts Linda's in only when it
+# starts the game itself.
+find "$drive" -type f -iname 'nvdaControllerClient*.dll' -exec grep -lZ NVDA2SPEECHD_HOST {} + |
+	while IFS= read -r -d '' dll; do
+		bits=32
+		! file -b "$dll" | grep -qF 'PE32+' || bits=64
+		install -m644 "$shims/nvdaControllerClient$bits.dll" "$dll" # Linda's copy is read-only.
+	done
+
+# Manamon speaks with a Windows voice until its screen reader setting is on. Turn that on once: who turns it off keeps that.
+# The game saves names in base64, then the type 4 and the value.
+for game in "$drive/Program Files (x86)/VGStorm.com/"Manamon*/; do
+	[ -d "$game" ] || continue
+	done=$game.serrebios-linda
+	[ ! -e "$done" ] || continue
+	! pgrep -u $UID -f 'VGStorm\.com.Manamon.*rpg\.exe' >/dev/null || continue # It would save its old settings over this.
+	settings=$drive/users/$USER/AppData/Roaming/Vgstorm.com/$(basename "$game")
+	mkdir -p "$settings"
+	python3 - "$settings/settings.dat" <<'EOF'
+import sys
+from pathlib import Path
+path = Path(sys.argv[1])
+key = b"c2NyZWVuX3JlYWRlcg==\0\x04"  # screen_reader
+data = path.read_bytes() if path.exists() else b""
+path.write_bytes(data.replace(key + b"0\0", key + b"1\0") if key in data else data + key + b"1\0")
+EOF
+	touch "$done"
+done

@@ -20,7 +20,8 @@ Installed systems already get this with their normal updates, except umu-launche
 - Find **Antigravity CLI** from Google in app search, or run `agy`. It downloads on first use, like Claude Code and Codex, and updates daily.
 - **Windows+O** reads the text in the picture of a window that says nothing, with OCRdesktop. See [Windows that say nothing](docs/user-guide.md#windows-that-say-nothing).
 - **AntiMicroX** is included, for playing keyboard games with a gamepad. SerrebiOS's version has a fix: Fedora's crashed or stopped sending keys after the Quick Set window closed. On an installed system, run `sudo dnf install antimicrox`.
-- Games from Audiogame Manager, such as **Manamon**, also speak through Linda when you start them from app search. Until now only games started in Audiogame Manager did, and the others spoke over her.
+- **Manamon** and **Manamon 2** speak through Linda. Until now they spoke over her with a Windows voice, because their own screen reader setting starts turned off. SerrebiOS turns it on once.
+- Other games from Audiogame Manager also speak through Linda when you start them from app search, not only from Audiogame Manager itself.
 - Windows audio games that speak through NVDA now speak through Linda. In a game that asks for a screen reader, choose NVDA. Without Linda they still use Speech Dispatcher.
 - Steam, Lutris, Blender and Godot no longer need a terminal window to stay open while they run. A terminal opens only the first time, to install the program, and you can close it when the program starts.
 

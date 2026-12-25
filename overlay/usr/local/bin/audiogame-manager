@@ -62,7 +62,9 @@ bridge_tools() {
 	sudo dnf5 --refresh install -y $tools || echo "The compiler was not installed, so this game does not start yet. Open Audiogame Manager again to repeat it." >&2
 }
 bridge_tools
+serrebios-games-linda || true
 status=0
 ./audiogame-manager.sh "$@" || status=$?
 bridge_tools
+serrebios-games-linda || true # for a game it has just installed
 exit $status
