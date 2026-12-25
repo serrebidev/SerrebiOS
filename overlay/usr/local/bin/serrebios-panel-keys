@@ -2,7 +2,9 @@
 """Tab and Shift+Tab on the desktop and the panels go around: desktop, Super button, running apps, system tray.
 
 By themselves, Tab on the desktop only drops the selection, and on a panel it stops at places without a name.
-The keys are grabbed on the desktop's and the panels' own windows only, so no other window ever misses a Tab.
+The keys are grabbed on the panels' own windows only, so no other window ever misses a Tab. On the desktop this only
+listens: Linda grabs Tab there herself. If it is taken before her, she waits for it for 250 ms and handles it then,
+which cuts off what she is saying about the new place.
 serrebios-desktop has the moving. It is loaded here once: starting it for every Tab took too long, and lost quick ones.
 The first time, this also puts the Super button on the panel.
 """
@@ -17,6 +19,7 @@ import gi
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib
 from Xlib import X, XK, display, error
+from Xlib.ext import ge, xinput
 
 BUTTON = "serrebios-super"  # Its place and program are defaults in dconf's 50-serrebios-keys.
 
@@ -78,7 +81,8 @@ def main():
     screen = display.Display()
     root = screen.screen().root
     clients, kind = screen.intern_atom("_NET_CLIENT_LIST"), screen.intern_atom("_NET_WM_WINDOW_TYPE")
-    wanted = {screen.intern_atom("_NET_WM_WINDOW_TYPE_" + name) for name in ("DESKTOP", "DOCK")}
+    desktop_type, dock_type = (screen.intern_atom("_NET_WM_WINDOW_TYPE_" + name) for name in ("DESKTOP", "DOCK"))
+    screen.xinput_query_version()
     tab = screen.keysym_to_keycode(XK.XK_Tab)
     grabbed, place, moved = set(), None, 0
 
@@ -92,7 +96,10 @@ def main():
                 types = window.get_full_property(kind, X.AnyPropertyType)
             except error.XError:  # It closed meanwhile.
                 continue
-            if types and wanted & set(types.value):
+            if types and desktop_type in types.value:
+                for target in [window, *window.query_tree().children]:  # GTK takes the keys in a small one inside.
+                    target.xinput_select_events([(xinput.AllMasterDevices, xinput.KeyPressMask)])
+            elif types and dock_type in types.value:
                 for lock in (0, X.LockMask, X.Mod2Mask, X.LockMask | X.Mod2Mask):  # Caps Lock and Num Lock
                     for shift in (0, X.ShiftMask):
                         window.grab_key(tab, lock | shift, False, X.GrabModeAsync, X.GrabModeAsync,
@@ -106,12 +113,20 @@ def main():
             event = screen.next_event()
             if event.type == X.PropertyNotify and event.atom == clients:
                 grab()
-            elif event.type == X.KeyPress and event.detail == tab and (desktop := desktop or load_desktop()):
+                continue
+            if event.type == X.KeyPress:
+                key, state = event.detail, event.state
+            elif event.type == ge.GenericEventCode and event.evtype == xinput.KeyPress:
+                key, state = event.data.detail, event.data.mods.effective_mods
+            else:
+                continue
+            # With Ctrl, Alt or Windows it is another shortcut.
+            if key == tab and not state & (X.ControlMask | X.Mod1Mask | X.Mod4Mask) and (desktop := desktop or load_desktop()):
                 desktop.everything, desktop.active = desktop.screen.get_windows(), desktop.screen.get_active_window()
                 # Right after a Tab, the window manager may not have moved the focus yet.
                 quick = time.monotonic() - moved < 0.7
                 try:
-                    place = desktop.tab(-1 if event.state & X.ShiftMask else 1, place if quick else None)
+                    place = desktop.tab(-1 if state & X.ShiftMask else 1, place if quick else None)
                 except GLib.Error:  # The panel is starting again.
                     place = None
                 desktop.Gdk.Display.get_default().flush()
