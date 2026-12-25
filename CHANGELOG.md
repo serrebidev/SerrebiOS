@@ -2,7 +2,7 @@
 
 What's new in each release, newest first. If something here sounds useful, the [user guide](docs/user-guide.md) explains how to use it.
 
-## Next image
+## 45.20261224
 
 Installed systems already get this with their normal updates, except Civilization V Access, Street Fighter V Access, Forza Motorsport, Shadow Rine, Magic: The Gathering Arena and MewPark, which you install yourself.
 
