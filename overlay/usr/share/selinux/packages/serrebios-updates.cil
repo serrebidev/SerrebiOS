@@ -1,0 +1,4 @@
+; After an update, systemd restarts the user services that changed. When a service runs dnf, as the
+; daily update does, systemd is handed dnf's output pipe for that. Fedora's policy forbids it, and systemd
+; then says "Failed to set unit properties: Bad message" and restarts nothing.
+(allow init_t rpm_t (fifo_file (append)))

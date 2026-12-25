@@ -137,7 +137,7 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	dconf update
 	rm -f /var/cache/akmods/*/*.rpm
 
-	semodule -n -i /usr/share/selinux/packages/serrebios-brltty.cil
+	semodule -n -i /usr/share/selinux/packages/serrebios-brltty.cil /usr/share/selinux/packages/serrebios-updates.cil
 	# The first account and the login screen need no polkit check to use braille. BRLTTY leaks memory on each.
 	echo 'api-parameters Auth=keyfile:/etc/brlapi.key+user:1000+user:lightdm+polkit' >>/etc/brltty.conf
 	systemctl enable nix-daemon.socket dnf5-automatic.timer linda-update.timer serrebios-programs-update.timer \

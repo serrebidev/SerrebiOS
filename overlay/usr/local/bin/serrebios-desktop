@@ -1,7 +1,8 @@
 #!/usr/bin/python3
 """Windows' keys for the desktop, its windows and the panels. The shortcuts are in dconf's serrebios-keys.
 
-show, minimize, restore, others, down, number N [new], taskbar [back], tray, tab [back], windows, security
+show, minimize, restore, others, down, number N [new], taskbar [back], tray, windows, security
+serrebios-panel-keys also loads this, to move with Tab.
 """
 import os
 import subprocess
@@ -199,22 +200,27 @@ def focus_panel(applet, step):
     return True
 
 
-def tab(step):
-    """From the desktop to the Super button, the running apps, the system tray and the desktop again."""
-    stops = ["", "Super", "window-list", "notification-area"]
-    place = 0
-    if active and active.get_window_type() == Wnck.WindowType.DOCK:
-        applets = {name: panel_applet(name) for name in stops[1:]}
-        on = [name for name, (node, panel) in applets.items() if panel == active.get_name()]
-        focused = [name for name in on if any(focus for _, focus in panel_buttons(applets[name][0]))]
-        place = stops.index((focused or on or [""])[-1])
-    for _ in stops:  # Without open windows there are no running apps to stop at.
-        place = (place + step) % len(stops)
+STOPS = ["", "Super", "window-list", "notification-area"]
+
+
+def tab(step, place=None):
+    """From the desktop to the Super button, the running apps, the system tray and the desktop again.
+
+    Return the new place. Without one, start from where the focus is."""
+    if place is None:
+        place = 0
+        if active and active.get_window_type() == Wnck.WindowType.DOCK:
+            applets = {name: panel_applet(name) for name in STOPS[1:]}
+            on = [name for name, (node, panel) in applets.items() if panel == active.get_name()]
+            focused = [name for name in on if any(focus for _, focus in panel_buttons(applets[name][0]))]
+            place = STOPS.index((focused or on or [""])[-1])
+    for _ in STOPS:  # Without open windows there are no running apps to stop at.
+        place = (place + step) % len(STOPS)
         if not place:
             focus_type(Wnck.WindowType.DESKTOP)
-            return
-        if focus_panel(stops[place], 0):
-            return
+        if not place or focus_panel(STOPS[place], 0):
+            break
+    return place
 
 
 def choose_window():
@@ -269,7 +275,7 @@ def security():
 
 actions = {"show": show, "minimize": minimize, "restore": restore, "others": others, "down": down, "number": number,
            "taskbar": lambda back="": focus_panel("window-list", -1 if back else 1),
-           "tray": lambda: focus_panel("notification-area", 1), "windows": choose_window,
-           "tab": lambda back="": tab(-1 if back else 1), "security": security}
-actions[sys.argv[1]](*sys.argv[2:])
-Gdk.Display.get_default().sync()
+           "tray": lambda: focus_panel("notification-area", 1), "windows": choose_window, "security": security}
+if __name__ == "__main__":
+    actions[sys.argv[1]](*sys.argv[2:])
+    Gdk.Display.get_default().sync()
