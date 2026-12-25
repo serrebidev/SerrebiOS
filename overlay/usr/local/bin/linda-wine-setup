@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 # Run at login: prepare ~/.wine for Linda as Linda's docs/wine.md describes
 # ("linda --setup-wine": controller DLL shims plus the bridge started by Wine's
 # services.exe). Runs again only after Linda itself changed, because an update can
@@ -21,3 +21,22 @@ if [ "$(cat "$stamp" 2>/dev/null)" != "$linda_build" ]; then
 fi
 # The OpenEVV voices, for Windows programs that speak through SAPI.
 openevv-wine-setup "${WINEPREFIX:-$HOME/.wine}" >>"$state/wine-setup.log" 2>&1
+# Audiogame Manager gives its games a file that sends their speech to Speech Dispatcher, and puts Linda's in only when it
+# starts the game itself. A game started from the menu kept the other file and spoke over Linda.
+games=$HOME/.local/wine64/drive_c
+[ -d "$games" ] || exit 0
+info=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/linda/wine-bridge.json
+for _ in $(seq 60); do
+	pid=$(grep -oE '"pid": *[0-9]+' "$info" 2>/dev/null | tr -dc 0-9) || true
+	[ -z "$pid" ] || ! kill -0 "$pid" 2>/dev/null || break
+	pid=
+	sleep 1
+done
+[ -n "$pid" ] || exit 0
+shims=${linda_build%/bin/linda}/lib/linda/wine/bin
+find "$games" -type f -iname 'nvdaControllerClient*.dll' -exec grep -lZ NVDA2SPEECHD_HOST {} + |
+	while IFS= read -r -d '' dll; do
+		bits=32
+		! file -b "$dll" | grep -qF 'PE32+' || bits=64
+		install -m644 "$shims/nvdaControllerClient$bits.dll" "$dll" # Linda's copy is read-only.
+	done
