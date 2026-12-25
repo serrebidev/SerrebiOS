@@ -79,6 +79,7 @@ def main() -> None:
     reg.unlink()
     full_volume(prefix)
     stamp.write_text(build)
+    subprocess.run(["serrebios-linda-speech-sync"])  # Linda's speed, pitch and voice
 
 
 if __name__ == "__main__":

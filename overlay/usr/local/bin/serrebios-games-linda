@@ -1,13 +1,22 @@
 #!/bin/bash
 # Make the games of Audiogame Manager speak through Linda, also when they are started from the menu.
-# Runs at login and around Audiogame Manager. Fails when Linda is not running, and then changes nothing.
+# Runs at login and around Audiogame Manager. Fails when Linda is not running, and then leaves the games' speech as it is.
 set -eu
+drive=$HOME/.local/wine64/drive_c
+
+# RS Games Client cannot read the description of Wine's SAPI, and ends when it starts. Without SAPI it speaks as it does to
+# NVDA. This is needed without Linda too.
+if [ -e "$drive/Program Files/RS Games Client/rsg.exe" ] &&
+	! grep -qF 'AppDefaults\\rsg.exe\\DllOverrides]' "$HOME/.local/wine64/user.reg"; then
+	WINEPREFIX=$HOME/.local/wine64 WINEDEBUG=-all timeout 60 \
+		wine reg add 'HKCU\Software\Wine\AppDefaults\rsg.exe\DllOverrides' /v sapi /d '' /f >/dev/null 2>&1 || true
+fi
+
 info=${XDG_RUNTIME_DIR:-/run/user/$UID}/linda/wine-bridge.json
 pid=$(grep -oE '"pid": *[0-9]+' "$info" 2>/dev/null | tr -dc 0-9) || true
 [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null || exit 1
 shims=$(readlink -f /usr/local/bin/linda)
 shims=${shims%/bin/linda}/lib/linda/wine/bin
-drive=$HOME/.local/wine64/drive_c
 [ -d "$drive" ] || exit 0
 
 # Audiogame Manager gives its games a file that sends their speech to Speech Dispatcher, and puts Linda's in only when it

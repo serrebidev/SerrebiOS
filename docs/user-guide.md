@@ -80,7 +80,7 @@ Linda starts with ReLoq C for new users. Press Linda+Ctrl+S to choose another sy
 
 Only Linda speaks in your session. Orca speaks only at the login screen, and nothing starts it once you're signed in, so you never get two voices reading the same program at once. That goes for programs in the Debian, Ubuntu and Arch containers too: they get no screen reader of their own, because Linda reads them.
 
-- Programs that don't choose their own voice or speed, including those in the Debian, Ubuntu and Arch containers, use Linda's speech settings. Change Linda's and theirs follow.
+- Programs that don't choose their own voice or speed, including those in the Debian, Ubuntu and Arch containers, use Linda's speech settings. Change Linda's and theirs follow. So do Windows programs with a voice of their own (SAPI), in the default Wine folder and in Audiogame Manager's. This works while Linda uses ReLoq C, her usual synthesizer.
 - Lost speech? **Ctrl+Alt+N** starts Linda, or restarts it if it stopped talking.
 - Sound coming out of the wrong place? **Ctrl+Alt+S** moves speech and other sound to the next sound output and says its name.
 - If the desktop's accessibility service stops, it's started again together with your screen reader.

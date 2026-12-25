@@ -12,6 +12,14 @@
 # whenever Linda's settings file changes, and it runs once at login, so this
 # speech follows changes to Linda's settings on its own.
 #
+# Windows programs that speak through SAPI get the same settings: this script
+# also writes the settings of the OpenEVV voices in the user's Wine folders.
+# OpenEVV is the same engine with the same numbers, reads its settings again
+# before every utterance, and speaks at the speed written here when a program
+# asks for SAPI's normal rate. Linda's voice becomes the default SAPI voice and
+# gets her pitch, inflection, head size, roughness and breathiness. Speed and
+# volume go to every voice, because some programs choose one themselves.
+#
 # It only ever reads Linda's file. If anything in the file cannot be
 # understood, it changes nothing, so the last working configuration stays in
 # place. Programs that choose their own settings, as Linda and Fenrir do,
@@ -23,7 +31,8 @@
 #   engine speed with round(percent / 100 * 110 + 40). On speech-
 #   dispatcher's -100 to 100 scale, engine speed 95, which is Linda's rate
 #   of 50, is 22: the equivalence Fenrir's settings in this image record.
-#   The engine's slowest speed, 40, is -100. Other speeds fall on the line
+#   With rate boost she goes up to 250, which speech-dispatcher's scale
+#   does not reach. The engine's slowest speed, 40, is -100. Other speeds fall on the line
 #   between those two points and are held to the ends of the scale.
 # - Pitch and pitch range (Linda's inflection): the module works relative
 #   to the selected voice preset, so these become the offset in percent
@@ -44,6 +53,7 @@
 #   the language. For American English that is Reed, the voice Linda uses.
 
 import os
+import pwd
 import re
 import subprocess
 import sys
@@ -129,7 +139,11 @@ def convert(speech, synth):
     sample_index = setting(synth, "samplerate", 5, 0, 6)
     if None in (rate, pitch, inflection, volume, pause_mode, sample_index):
         return None
-    speed = round(rate / 100 * 110 + 40)
+    boost = synth.get("rateboost", "").lower() == "true"
+    if boost:
+        speed = min(250, (8 * (40 + (116 * rate + 50) // 100) + 2) // 5)
+    else:
+        speed = round(rate / 100 * 110 + 40)
     spd_rate = round(-100 + (speed - 40) * 122 / 55)
     spd_rate = max(-100, min(100, spd_rate))
     spd_pitch = round(100 * (pitch - preset_pitch) / preset_pitch)
@@ -153,7 +167,62 @@ def convert(speech, synth):
             "PauseMode": str(pause_mode),
             "Debug": "0",
         },
+        "openevv": {
+            "tag": language.replace("-", "").lower(),
+            "voice": synth.get("voice", "1"),
+            "General": {"SampleRate": str(sample_index), "PauseMode": str(pause_mode)},
+            "all": {"Speed": str(speed), "Volume": str(volume)},
+            # What Linda's file does not name is as the voice has it.
+            "own": {key: synth[key.lower()] for key in ("Pitch", "Inflection", "HeadSize", "Roughness", "Breathiness")
+                    if setting(synth, key.lower(), None, 0, 100) is not None},
+        },
     }
+
+
+def openevv_settings(text, tags, values):
+    """OpenEVV's settings.ini with Linda's settings. Everything else in it stays."""
+    sections = {}
+    current = None
+    for line in text.lstrip("\ufeff").splitlines():
+        line = line.strip()
+        if line.startswith("["):
+            current = sections.setdefault(line.strip("[]"), {})
+        elif "=" in line and current is not None and not line.startswith((";", "#")):
+            key, _, value = line.partition("=")
+            current[key.strip()] = value.strip()
+    sections.setdefault("General", {}).update(values["General"])
+    for tag in tags:
+        for number in range(1, 9):
+            voice = sections.setdefault(f"Voice.{tag}.{number}", {})
+            voice.update(values["all"])
+            if str(number) == values["voice"]:
+                for key in ("Pitch", "Inflection", "HeadSize", "Roughness", "Breathiness"):
+                    voice.pop(key, None)
+                voice.update(values["own"])
+    return "\n".join(f"[{name}]\n" + "".join(f"{key}={value}\n" for key, value in section.items())
+                     for name, section in sections.items())
+
+
+def sync_wine(home, values):
+    """Give the OpenEVV voices in the user's Wine folders Linda's settings."""
+    for prefix in (home / ".wine", *sorted((home / ".local").glob("wine*"))):
+        tags = sorted(path.parent.name for path in
+                      prefix.glob("drive_c/Program Files/OpenEVV SAPI5/languages/*/language.ini"))
+        profile = prefix / "drive_c/users" / pwd.getpwuid(os.getuid()).pw_name  # as Wine names it
+        if not tags or not profile.is_dir():
+            continue
+        path = profile / "AppData/Roaming/OpenEVV/settings.ini"
+        text = path.read_text(encoding="utf-8") if path.exists() else ""
+        write_if_changed(path, openevv_settings(text, tags, values))
+        # Programs that do not choose a voice use this one.
+        token = "OpenEVV-%(tag)s-%(voice)s" % values
+        if (values["tag"] not in tags or values["voice"] not in list("12345678")
+                or f'\\{token}"' in (prefix / "user.reg").read_text(encoding="utf-8", errors="replace")):
+            continue
+        subprocess.run(["wine", "reg", "add", r"HKCU\Software\Microsoft\Speech\Voices", "/v", "DefaultTokenId", "/d",
+                        rf"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Speech\Voices\Tokens\{token}", "/f"],
+                       env={**os.environ, "WINEPREFIX": str(prefix), "WINEDEBUG": "-all"},
+                       check=False, capture_output=True, timeout=60)
 
 
 def render(template, values):
@@ -233,6 +302,7 @@ def main():
         subprocess.run(["systemctl", "--user", "try-restart",
                         "speech-dispatcher.service"],
                        check=False, capture_output=True)
+    sync_wine(home, values["openevv"])
     return 0
 
 
