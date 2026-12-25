@@ -17,6 +17,7 @@ SerrebiOS is an independent distribution, and I didn't write most of what's in i
 - [Civ V Access](https://github.com/rashadnaqeeb/Civ-V-Access) by Rashad Naqeeb for Civilization V
 - [Street Fighter V Access](https://github.com/Kongster90/Street-Fighter-V-Access) by Kongster90 for Street Fighter V. SerrebiOS doesn't include it: the setup downloads it from its own releases
 - [Accessible Arena](https://github.com/JeanStiletto/AccessibleArena) by JeanStiletto for Magic: The Gathering Arena, with Linux support by borys22blinddev. SerrebiOS doesn't include it or the game: the setup downloads both from their makers.
+- [OSARA](https://github.com/jcsteh/osara) by James Teh and contributors, in the [Linux version](https://github.com/churst90/osara-linux) by Cody Thurst and RealAmethyst. License: GPL version 2.
 - [forza-motorsport-linux](https://github.com/volcmen/forza-motorsport-linux) for Forza Motorsport from Steam
 - [Vantage](https://github.com/kush4gra/Vantage) for the settings of Lenovo laptops
 - [UxPlay](https://github.com/FDH2/UxPlay) and [scrcpy](https://github.com/Genymobile/scrcpy) for showing a phone's screen

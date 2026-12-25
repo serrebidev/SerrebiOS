@@ -30,7 +30,7 @@ DEVELOPERS = {
         ("onj-*", "trypsynth-*", "brynify-*", "chase-*", "getlinda-linda", "serrebi-facebook-cli", "serrebi-hearthstone-access",
          "serrebi-hearthstone-stage", "serrebi-reloq-c", "serrebi-scrcpy", "serrebi-teamtalk",
          "serrebi-united-minecraft", "serrebi-whatsnap", "serrebios-civ5-access", "serrebios-fauxdacious", "serrebios-fenrir", "serrebios-forza-motorsport",
-         "serrebios-antimicrox", "serrebios-mtg-arena", "serrebios-ocrdesktop", "serrebios-openevv", "serrebios-sfv-access", "serrebios-shadow-rine", "serrebios-steam-access", "serrebios-umu-launcher", "serrebios-vantage", "serrebios-whisper"), ()),
+         "serrebios-antimicrox", "serrebios-mtg-arena", "serrebios-ocrdesktop", "serrebios-openevv", "serrebios-osara", "serrebios-sfv-access", "serrebios-shadow-rine", "serrebios-steam-access", "serrebios-umu-launcher", "serrebios-vantage", "serrebios-whisper"), ()),
 }
 # Every app has one topic. The apps from DEVELOPERS come first in it. No wildcards here:
 # they limit the listing to the SerrebiOS repository.
@@ -72,7 +72,7 @@ CATEGORIES = {
     "Graphics and scanning": (("simple-scan", "gimp", "inkscape", "krita", "blender"),
                               ("org.gnome.SimpleScan", "org.gimp.GIMP", "org.inkscape.Inkscape", "org.kde.krita")),
     "Money and accounts": (("gnucash", "homebank", "kmymoney"), ("org.gnucash.GnuCash", "org.kde.kmymoney")),
-    "Music, radio and podcasts": (("serrebi-blindradio", "mason-fastplay", "serrebios-fauxdacious",
+    "Music, radio and podcasts": (("serrebi-blindradio", "mason-fastplay", "serrebios-fauxdacious", "serrebios-osara",
                                    "chase-sona-media-center", "trypsynth-podfeed", "rhythmbox", "strawberry",
                                    "audacious", "lollypop", "cmus", "gpodder"),
                                   ("org.gnome.Rhythmbox3", "org.strawberrymusicplayer.strawberry",

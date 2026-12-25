@@ -506,6 +506,18 @@ I tested the installation, the start, the first forms and the help with Linda. I
 
 Newer images include it. On an older installation, find **serrebios-mtg-arena** in App Store or run `sudo dnf install mtg-arena`. `mtg-arena remove` deletes the game and the mod. Your cards stay in your Wizards account. Audiogame Manager offers the game too, but that is a separate copy. Use the entry described here, because it connects the mod to Linda.
 
+## REAPER with OSARA
+
+[OSARA](https://github.com/jcsteh/osara) makes the audio editor REAPER speak. SerrebiOS includes its [Linux version](https://github.com/churst90/osara-linux), which is a preview, and connects it to REAPER by itself, with OSARA's keys. REAPER isn't included. Download it for Linux x86_64 from [reaper.fm](https://www.reaper.fm/download.php), extract the file, open a terminal in the extracted folder and run:
+
+`./install-reaper.sh --install ~/opt --integrate-user-desktop`
+
+Then open REAPER from app search while Linda runs. The first time, OSARA asks whether to set REAPER up for screen readers. Choose **Yes**. REAPER closes after that, so open it again. Control+T adds a track and asks for its name, Up and Down move between tracks, Alt+F opens the File menu, Control+P the preferences, and F the effects for the track. If you have changed REAPER's keys before, OSARA leaves them as they are. To get its keys, import `/usr/share/osara/reaper-kb.ini` in the preferences, under Keyboard/Multitouch, Keyboard shortcuts.
+
+I tested tracks, volume, mute and solo, playback, menus, the preferences and the window for adding effects with Linda. Some parts still say less than on Windows, for example the names of tabs.
+
+Newer images include OSARA. On an older installation, find **serrebios-osara** in App Store or run `sudo dnf install osara`. Then log out and in, because REAPER gets it at login.
+
 ## Steam, Lutris and Battle.net
 
 Steam and Lutris are in app search, but not in the image, so you only download them if you want them. The first time you start one, a terminal installs its package and asks for your password. Then the program opens, and you can close the terminal. After that it opens directly, without a terminal. This first start needs an internet connection and an installed system, not the live session. Blender and Godot work the same way. Games you buy or install are yours to download, and each game still has to work on Linux, on its own or through Steam's or Lutris's compatibility tools.
