@@ -2,6 +2,12 @@
 
 What's new in each release, newest first. If something here sounds useful, the [user guide](docs/user-guide.md) explains how to use it.
 
+## Next image
+
+Installed systems already get this with their normal updates.
+
+- **Forza Motorsport**: the setup no longer stops with "composed prefix module is invalid" if you tried the game with another Proton before.
+
 ## 45.20261224
 
 Installed systems already get this with their normal updates, except Civilization V Access, Street Fighter V Access, Forza Motorsport, Shadow Rine and Magic: The Gathering Arena, which you install yourself.
