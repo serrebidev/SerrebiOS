@@ -65,7 +65,7 @@ CATEGORIES = {
                             ("org.gnome.Evolution", "org.mozilla.thunderbird", "org.gnome.Calendar")),
     "Games": (("orinks-freight-fate", "orinks-freight-fate-dispatch", "orinks-freight-fate-testing",
                "orinks-saltwake", "orinks-saltwake-testing", "orinks-waning", "orinks-wickets",
-               "orinks-wickets-testing", "brynify-agnow", "chase-sona-mud", "serrebi-hearthstone-access",
+               "orinks-wickets-testing", "brynify-agnow", "brynify-mewpark", "chase-sona-mud", "serrebi-hearthstone-access",
                "serrebi-hearthstone-stage", "serrebi-united-minecraft", "serrebios-umu-launcher", "steam", "serrebios-civ5-access", "serrebios-sfv-access", "serrebios-forza-motorsport", "serrebios-shadow-rine", "serrebios-mtg-arena", "lutris", "serrebios-antimicrox", "frotz", "nethack",
                "gnuchess", "gnome-chess", "dosbox-staging", "scummvm"),
               ("org.gnome.Chess", "io.github.dosbox-staging", "org.scummvm.ScummVM")),

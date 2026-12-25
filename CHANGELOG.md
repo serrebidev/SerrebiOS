@@ -4,7 +4,7 @@ What's new in each release, newest first. If something here sounds useful, the [
 
 ## Next image
 
-Installed systems already get this with their normal updates, except umu-launcher, Civilization V Access, Street Fighter V Access, Forza Motorsport, Shadow Rine and Magic: The Gathering Arena, which you install yourself.
+Installed systems already get this with their normal updates, except umu-launcher, Civilization V Access, Street Fighter V Access, Forza Motorsport, Shadow Rine, Magic: The Gathering Arena and MewPark, which you install yourself.
 
 - **pCloud** is a cloud provider now, next to SeaDrive, Dropbox and OneDrive. Press Shift+F10 in Caja and choose **Cloud storage**, **pCloud**, or open pCloud from app search. The first time, it downloads pCloud's own app, always the newest version. **Share link** on a file or folder in your pCloud copies a link to it. See [Cloud storage](docs/user-guide.md#cloud-storage).
 - pCloud works with Linda. Started the way pCloud does it, its windows are silent, so SerrebiOS starts it with accessibility turned on, also at login.
@@ -21,6 +21,7 @@ Installed systems already get this with their normal updates, except umu-launche
 - **Windows+O** reads the text in the picture of a window that says nothing, with OCRdesktop. See [Windows that say nothing](docs/user-guide.md#windows-that-say-nothing).
 - **AntiMicroX** is included, for playing keyboard games with a gamepad. SerrebiOS's version has a fix: Fedora's crashed or stopped sending keys after the Quick Set window closed. On an installed system, run `sudo dnf install antimicrox`.
 - **Manamon** and **Manamon 2** speak through Linda. Until now they spoke over her with a Windows voice, because their own screen reader setting starts turned off. SerrebiOS turns it on once.
+- **MewPark** by Brynify is included. It's an amusement park and water park you visit online with other people, and play by ear. It speaks through Linda. You need a free Brynify account, which you can create in the game. On an installed system, find it in App Store or run `sudo dnf install mewpark`.
 - **RS Games Client** starts, and speaks through Linda. Until now it closed again at once.
 - Windows programs with a voice of their own use your Linda settings: her voice, speed, pitch, inflection, volume and sample rate. They follow when you change them in Linda. This works while she uses ReLoq C, her usual synthesizer.
 - Other games from Audiogame Manager also speak through Linda when you start them from app search, not only from Audiogame Manager itself.

@@ -474,6 +474,7 @@ These come from [Sona Linux](https://sona-linux.sourceforge.io/), by chasecichor
 - **Sona Media Center** plays radio, podcasts, music, audiobooks and CDs.
 - **Postroom** is a mail program. Evolution still opens mail links.
 - **Sona MUD** plays text adventures on MUD servers.
+- **MewPark** is an online amusement park and water park you play by ear. It needs a free Brynify account, which you can create in the game.
 
 No Sona games are included. Linux Game Manager and Audiogame Manager install games when you ask for them.
 
