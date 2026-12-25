@@ -2,7 +2,7 @@
 
 What's new in each release, newest first. If something here sounds useful, the [user guide](docs/user-guide.md) explains how to use it.
 
-## Next image
+## 45.20261225
 
 Installed systems already get this with their normal updates.
 
