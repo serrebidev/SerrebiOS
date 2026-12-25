@@ -1072,7 +1072,7 @@ exec(text[start:text.index("\\n}\\n", text.index("CATEGORIES = {")) + 3], space)
 makers = [name for names, _ in space["DEVELOPERS"].values() for name in names]
 topics = [name for group, both in space["CATEGORIES"].items() if group not in space["DEVELOPERS"] for names in both for name in names]
 ours = subprocess.run(["dnf5", "-q", "--repo=serrebios", "repoquery", "--qf", "%{name}\\n"], capture_output=True, text=True).stdout.split()
-prefixes = ("serrebi-", "serrebios-", "mason-", "orinks-", "trypsynth-", "brynify-", "getlinda-", "chase-", "onj-", "ashu-")
+prefixes = ("serrebi-", "serrebios-", "mason-", "orinks-", "trypsynth-", "brynify-", "getlinda-", "chase-", "onj-", "ashu-", "nick-")
 helpers = {"serrebios-desktop", "serrebi-hearthstone-deps", "getlinda-linda-keyd"}
 wrong = [name for name in {*ours} - helpers if name.startswith(prefixes)
          and (topics.count(name) != 1 or sum(fnmatch.fnmatch(name, x) for x in makers) != 1)]
