@@ -485,6 +485,8 @@ No games are included, but getting them is easy. **Linux Game Manager** installs
 
 Windows audio games that speak through NVDA speak through Linda. If a game asks which screen reader to use, choose NVDA. Start Linda before the game. If she isn't running when you start Audiogame Manager, the games use Speech Dispatcher instead.
 
+**A Hero's Call** needs .NET Framework and other files from Microsoft, which SerrebiOS doesn't include. Audiogame Manager tells you about them and asks before it downloads them. In the game, Alt+O switches between Linda, a Windows voice and no speech. The installation takes a few minutes, and a beep every two seconds means it is still working.
+
 **Arcadelux** and **Tekken 3** compile their speech when they first start, and need a compiler for that. After you install one of them, Audiogame Manager's window asks for your password and downloads the compiler. Both speak through Linda.
 
 To play a keyboard game with a gamepad, open **AntiMicroX** from app search and activate **Quick Set**. Press the keyboard key first, then the gamepad button that should press it. Repeat that for each button, press Alt+C to close the window, and leave AntiMicroX running while you play. To use Space, choose it in the window's keyboard instead: the Space key itself changes the check box you are on. Don't use it for games that support gamepads themselves, or each press counts twice. On an older installation, install it with `sudo dnf install antimicrox`.

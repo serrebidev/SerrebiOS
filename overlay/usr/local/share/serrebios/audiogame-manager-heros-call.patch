@@ -1,0 +1,39 @@
+diff --git a/.install/A Hero's Call.sh b/.install/A Hero's Call.sh
+index 6eac878..cd636af 100644
+--- a/.install/A Hero's Call.sh	
++++ b/.install/A Hero's Call.sh	
+@@ -4,6 +4,10 @@ export game="A Hero's Call"
+ herosCallGameId="a-heros-call"
+ herosCallPath="c:\\Program Files\\a-heros-call\\A Hero's Call.exe"
+ 
++if ! agm_yesno "A Hero's Call" "A Hero's Call" "A Hero's Call needs free files from Microsoft: .NET Framework 4.0, the Speech SDK and fonts. They are not part of this system. If you agree, they are downloaded and installed for this game only: .NET from Microsoft, the Speech SDK from web.archive.org and the fonts from GitHub.\n\nMicrosoft's license for .NET Framework says you may use it with a licensed copy of Windows. Whether that fits you is your decision.\n\nThe installation takes about three minutes, plus the downloads. A beep every two seconds means it is still working." "Download and install" "Cancel"; then
++    exit 0
++fi
++
+ download "https://blindgamers.com/downloads/a-heros-call-freeware.zip" \
+     "https://stormgames.wolfe.casa/downloads/nvdaControllerClient32.dll"
+ 
+@@ -16,8 +20,7 @@ alert "A Hero's Call" "A Hero's Call" "If you hear a window open during installa
+     echo "# Installing A Hero's Call dependencies..."
+     WINETRICKS_FORCE=1 install_proton_winetricks_verb speechsdk
+     install_proton_winetricks_verb corefonts
+-    install_proton_winetricks_verb dotnet462
+-    install_proton_winetricks_verb xna40
++    install_proton_winetricks_verb dotnet40
+     install_proton_winetricks_verb win7
+ 
+     echo "# Extracting game files..."
+@@ -34,6 +37,13 @@ if [[ ! -f "${herosCallInstallDir}/A Hero's Call.exe" ]]; then
+     exit 1
+ fi
+ 
++for herosCallPart in speechsdk dotnet40; do
++    if ! grep -qx "$herosCallPart" "${WINEPREFIX}/winetricks.log"; then
++        agm_msgbox "A Hero's Call" "A Hero's Call" "A part from Microsoft could not be installed: ${herosCallPart}. The game does not start without it. Check your internet connection, then install A Hero's Call again."
++        exit 1
++    fi
++done
++
+ cp "${cache}/nvdaControllerClient32.dll" "${herosCallInstallDir}/nvdaControllerClient32.dll"
+ mkdir -p "${herosCallInstallDir}/lib/Tolk"
+ cp "${cache}/nvdaControllerClient32.dll" "${herosCallInstallDir}/lib/Tolk/nvdaControllerClient32.dll"

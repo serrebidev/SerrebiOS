@@ -28,6 +28,16 @@ find "$drive" -type f -iname 'nvdaControllerClient*.dll' -exec grep -lZ NVDA2SPE
 		install -m644 "$shims/nvdaControllerClient$bits.dll" "$dll" # Linda's copy is read-only.
 	done
 
+# A Hero's Call starts with a Windows voice, until you press Alt+O. This is the settings file it saves after that, for a
+# game that has none yet.
+settings="${XDG_DATA_HOME:-$HOME/.local/share}/audiogame-manager/protonBottles/a-heros-call/drive_c/Program Files/a-heros-call/Data for RPG/Settings"
+if [ -d "${settings%/*}" ] && [ ! -e "$settings/User Settings.dat" ]; then
+	mkdir -p "$settings"
+	base64 -d >"$settings/User Settings.dat" <<'EOF'
+ACsqKiopKSkpKyoqKioqKioMLCoqKjp8enFWSoCPnJ2TmZhnW1haWFpYWlZKbZ+Wnp+cj2eYj5+enIuWVkp6n4yWk411j6N+mZWPmGeYn5aWBSsqKioVc4uYWH1ufHpxf52PnH2Pnp6TmJGdMioqKgeAj5ydk5mYBW+Xi5OWCHqLnZ2hmZyOCm2Zl5qfno+cc24Tdoudnn2fjY2PnZ2Qn5Z2mZGTmBZrjY2Zn5iebJmYn516j5yXk52dk5mYCn2aj4+NkneZjo8PcZyLmpKTjZ1vmIuMlo+OAAEBAQEDAQAIDH2jnZ6Pl1hzmJ5dXAEsKioqKyoqKgYtKioqH2tybXCcj4+hi5yPanmfnnmQfZORkp5xi5ePnViNmZcGLioqKgxrcm1wnI+PoYucj1sKCggIKioqKgYvKioqIp2NnI+PmEqcj4uOj5xKnZ+ampmcnkqekpyZn5GSSn6ZlpUrCw==
+EOF
+fi
+
 # Manamon speaks with a Windows voice until its screen reader setting is on. Turn that on once: who turns it off keeps that.
 # The game saves names in base64, then the type 4 and the value.
 for game in "$drive/Program Files (x86)/VGStorm.com/"Manamon*/; do

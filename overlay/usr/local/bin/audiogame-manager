@@ -21,12 +21,16 @@ if [ ! -d "$app/.git" ]; then
 	mv "$app.new" "$app"
 fi
 cd "$app"
-# Our patch makes Arcadelux and Tekken 3 speak through Linda. Take it out for the update, and skip it once upstream has it.
-patch=/usr/local/share/serrebios/audiogame-manager-orca.patch
-git checkout -q -- .includes/prism-wine.sh || true
+# Our patches: Arcadelux and Tekken 3 speak through Linda, and A Hero's Call asks before it downloads .NET, in the
+# version it needs. Take them out for the update, and skip each one once upstream has it.
+patches=/usr/local/share/serrebios/audiogame-manager
+git checkout -q -- .includes/prism-wine.sh ".install/A Hero's Call.sh" || true
 timeout 30 git pull -q --ff-only || echo "Audiogame Manager could not be updated; starting the copy at hand." >&2
-git apply "$patch" 2>/dev/null || git apply --reverse --check "$patch" 2>/dev/null ||
-	echo "Arcadelux and Tekken 3 may speak through Speech Dispatcher instead of Linda." >&2
+fix() {
+	git apply "$patches-$1.patch" 2>/dev/null || git apply --reverse --check "$patches-$1.patch" 2>/dev/null || echo "$2" >&2
+}
+fix orca "Arcadelux and Tekken 3 may speak through Speech Dispatcher instead of Linda."
+fix heros-call "Installing A Hero's Call may take much longer."
 
 # agmNoLaunch: build the Wine prefix if there is none, and stop there.
 agmNoLaunch=true ./audiogame-manager.sh
