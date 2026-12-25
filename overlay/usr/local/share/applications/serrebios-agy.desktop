@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Antigravity CLI
+Comment=Open Antigravity CLI in a terminal. First use needs an internet connection.
+Exec=/usr/local/bin/agy
+Terminal=true
+Categories=Development;

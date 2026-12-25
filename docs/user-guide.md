@@ -258,6 +258,7 @@ SerrebiOS is vibe-coded, so of course the tools for that are here. Press the Win
 
 - **Claude Code** uses `claude`.
 - **OpenAI Codex** uses `codex`.
+- **Antigravity CLI** from Google uses `agy`.
 - **Muse Code** from Meta uses `muse`.
 - **muse.ai** uses `muse-cli` or `musecli`. It is a separate service from Muse Code.
 

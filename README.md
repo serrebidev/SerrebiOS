@@ -28,7 +28,7 @@ More serrebi projects: [projects.serrebiradio.com](https://projects.serrebiradio
 - [NextDNS](docs/user-guide.md#nextdns) blocks ads, trackers and malicious sites in every program. [DNS Configuration](docs/user-guide.md#dns-configuration) switches to Cloudflare, Google, Quad9, OpenDNS, AdGuard and others, or your own servers.
 - [Search](docs/user-guide.md#search-the-web) finds things on the web and reads the results as a plain list, with no web page in the way.
 - Firefox, Brave, Chrome, Tor Browser, Evolution and Telegram are included. First-start downloads include Zoom, Bitwarden, Discord, Edge, Signal and Portal for Teams.
-- [Developer tools](docs/user-guide.md#developer-tools) include launchers for Claude Code, OpenAI Codex, Muse Code and muse.ai. Each downloads on first use.
+- [Developer tools](docs/user-guide.md#developer-tools) include launchers for Claude Code, OpenAI Codex, Antigravity CLI, Muse Code and muse.ai. Each downloads on first use.
 - WhatSnap, Paperback and AGNow are included. Blender, Godot, Steam and Lutris install themselves the first time you open them.
 - Windows programs run through Wine, and Audiogame Manager installs Windows audio games.
 - [Linux Game Manager and Audiogame Manager](docs/user-guide.md#audio-games) install audio games, and a client for MUDs is included.

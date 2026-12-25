@@ -32,6 +32,9 @@ case "$tool" in
         # windows only with this option, so that has to be this command and not pCloud's own file.
         export APPIMAGE=/usr/local/bin/pcloud
         [[ ${1:-} == --serrebios-update ]] || set -- --force-renderer-accessibility "$@" ;;
+    agy)
+        # The address in Google's own installer, which would also edit the shell's startup files.
+        latest=https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_amd64.json ;;
     claudio)
         repo=ctoth/claudio asset=claudio-linux-amd64 ;;
     rtk)
@@ -61,7 +64,8 @@ new = json.load(sys.stdin)
 if "assets" in new:
     print(*next((a["digest"].removeprefix("sha256:"), a["browser_download_url"]) for a in new["assets"] if a["name"] == sys.argv[1]))
 else:
-    print(new["files"][0]["sha512"], new["files"][0]["url"])' "${asset:-}")
+    new = new.get("files", [new])[0]
+    print(new["sha512"], new["url"])' "${asset:-}")
     read -r digest url <<<"$found"
     if [[ ${1:-} == --serrebios-update ]]; then
         [[ $digest != "$(cat "$dir/digest" 2>/dev/null)" ]] || exit 0
@@ -85,6 +89,7 @@ if [[ ! -x $dir/$tool || ${1:-} == --serrebios-update ]]; then
     }
     case "$tool" in
         minecraft-launcher) tar -xOzf "$work/download" minecraft-launcher/minecraft-launcher >"$work/bin" ;;
+        agy) tar -xOzf "$work/download" antigravity >"$work/bin" ;;
         rtk) tar -xOzf "$work/download" rtk >"$work/bin" ;;
         pcloud)
             chmod 755 "$work/download"

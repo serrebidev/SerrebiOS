@@ -78,7 +78,7 @@ if not root:
     run("rustup", "update")
     if (home / ".nix-profile/manifest.json").exists():
         run("nix", "profile", "upgrade", "--all")
-    for tool in ("claudio", "rtk", "muse", "minecraft-launcher", "pcloud"):
+    for tool in ("agy", "claudio", "rtk", "muse", "minecraft-launcher", "pcloud"):
         if (tools / tool / tool).exists():
             run(f"/usr/local/bin/{tool}", "--serrebios-update")
 sys.exit(failed)

@@ -505,11 +505,11 @@ probe = run(f"rpm -q serrebi-united-minecraft java-25-openjdk && test -x /usr/lo
             f"echo {prism} | base64 -d | {U} python3 && echo prism-ok")
 spoken = wait_for(f"grep 'Speaking .*United Minecraft' {LOG} | tail -1", "United Minecraft", 10)
 check("United Minecraft speaks through Linda", "prism-ok" in probe and "United Minecraft" in spoken, probe + spoken)
-tools = run("for cmd in claude codex muse muse-cli; do test -x /usr/local/bin/$cmd && "
+tools = run("for cmd in claude codex agy muse muse-cli; do test -x /usr/local/bin/$cmd && "
             "test -s /usr/local/share/applications/serrebios-$cmd.desktop && echo ready-$cmd; done; "
             "test -x /usr/local/bin/minecraft-launcher && test -x /usr/local/bin/pcloud && test -x /usr/local/bin/serrebi-hearthstone-stage && "
             "test -x /usr/local/bin/serrebi-hearthstone-access && echo games-ready")
-check("AI tools and game setup launchers installed", tools.count("ready-") == 4 and "games-ready" in tools, tools)
+check("AI tools and game setup launchers installed", tools.count("ready-") == 5 and "games-ready" in tools, tools)
 
 run(f"{U} xdotool key Super_L")
 launcher = wait_for(f"{U} xdotool getactivewindow getwindowname", "Applications", 60)
