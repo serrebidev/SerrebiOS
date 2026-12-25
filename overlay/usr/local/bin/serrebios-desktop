@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Windows' keys for the desktop, its windows and the panels. The shortcuts are in dconf's serrebios-keys.
 
-show, minimize, restore, others, down, number N [new], taskbar [back], tray, windows, security
+show, minimize, restore, others, down, number N [new], taskbar [back], tray, tab [back], windows, security
 """
 import os
 import subprocess
@@ -95,6 +95,8 @@ def panel_programs():
     panel = Gio.Settings.new("org.mate.panel")
     found = []
     for name in panel.get_strv("object-id-list"):
+        if name == "serrebios-super":  # Windows+1 stays the first program.
+            continue
         item = Gio.Settings.new_with_path("org.mate.panel.object", f"/org/mate/panel/objects/{name}/")
         if item.get_string("object-type") == "launcher":
             place = item.get_string("launcher-location")
@@ -136,6 +138,10 @@ def number(place, new=""):
         group[0].activate(now())
 
 
+# What Fedora's own panel calls them. SerrebiOS's panel gives them an ID and no name, so that Linda says less.
+FEDORA_NAMES = {"window-list": "Window List", "notification-area": "Panel Notification Area"}
+
+
 def panel_applet(applet):
     """The applet's AT-SPI node, and the panel window that holds it."""
     gi.require_version("Atspi", "2.0")
@@ -145,9 +151,9 @@ def panel_applet(applet):
     todo = [app for app in todo if app and app.get_name() == "mate-panel"]
     while todo:
         node = todo.pop(0)
-        if node.get_name() == applet:
+        if applet in (node.get_name(), node.get_accessible_id()) or node.get_name() == FEDORA_NAMES.get(applet):
             panel = node
-            while panel and (panel.get_name() or "") not in ("Top Panel", "Bottom Panel"):
+            while panel and panel.get_role() != Atspi.Role.FRAME:  # Its name can be changed in the panel's properties.
                 panel = panel.get_parent()
             return node, panel.get_name() if panel else ""
         todo += [child for child in (node.get_child_at_index(i) for i in range(node.get_child_count())) if child]
@@ -160,7 +166,7 @@ def panel_buttons(node):
     from gi.repository import Atspi
     if node is None:
         return []
-    children = [child for child in (node.get_child_at_index(i) for i in range(node.get_child_count())) if child]
+    children = [node]  # The Super button is one itself.
     found = []
     while children:
         child = children.pop(0)
@@ -172,9 +178,10 @@ def panel_buttons(node):
 
 
 def focus_panel(applet, step):
+    """Move to the applet's next item, or with 0 to its first. Return whether it has any."""
     node, panel = panel_applet(applet)
-    if node is None:
-        return
+    if not panel_buttons(node):
+        return False
     # The panel window must hold the keyboard focus first. Stale focused flags otherwise
     # make grab_focus move only the screen-reader focus: keys still go to the old window,
     # and Linda says nothing new.
@@ -182,15 +189,32 @@ def focus_panel(applet, step):
     if dock:
         dock[0].activate(now())
     else:
-        focus_type(Wnck.WindowType.DOCK, last=applet == "Window List")
+        focus_type(Wnck.WindowType.DOCK, last=applet == "window-list")
     Gdk.Display.get_default().sync()
     buttons = panel_buttons(node)
-    if not buttons:
-        return
     focused = [place for place, (_, focus) in enumerate(buttons) if focus]
     # Several items can carry a stale focused flag at once; step from the last one.
-    place = (focused[-1] + step) % len(buttons) if focused else (0 if step > 0 else -1)
+    place = 0 if not step else (focused[-1] + step) % len(buttons) if focused else (0 if step > 0 else -1)
     buttons[place][0].grab_focus()
+    return True
+
+
+def tab(step):
+    """From the desktop to the Super button, the running apps, the system tray and the desktop again."""
+    stops = ["", "Super", "window-list", "notification-area"]
+    place = 0
+    if active and active.get_window_type() == Wnck.WindowType.DOCK:
+        applets = {name: panel_applet(name) for name in stops[1:]}
+        on = [name for name, (node, panel) in applets.items() if panel == active.get_name()]
+        focused = [name for name in on if any(focus for _, focus in panel_buttons(applets[name][0]))]
+        place = stops.index((focused or on or [""])[-1])
+    for _ in stops:  # Without open windows there are no running apps to stop at.
+        place = (place + step) % len(stops)
+        if not place:
+            focus_type(Wnck.WindowType.DESKTOP)
+            return
+        if focus_panel(stops[place], 0):
+            return
 
 
 def choose_window():
@@ -244,7 +268,8 @@ def security():
 
 
 actions = {"show": show, "minimize": minimize, "restore": restore, "others": others, "down": down, "number": number,
-           "taskbar": lambda back="": focus_panel("Window List", -1 if back else 1),
-           "tray": lambda: focus_panel("Panel Notification Area", 1), "windows": choose_window, "security": security}
+           "taskbar": lambda back="": focus_panel("window-list", -1 if back else 1),
+           "tray": lambda: focus_panel("notification-area", 1), "windows": choose_window,
+           "tab": lambda back="": tab(-1 if back else 1), "security": security}
 actions[sys.argv[1]](*sys.argv[2:])
 Gdk.Display.get_default().sync()

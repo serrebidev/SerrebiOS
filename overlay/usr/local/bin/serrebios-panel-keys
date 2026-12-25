@@ -1,0 +1,81 @@
+#!/usr/bin/python3
+"""Tab and Shift+Tab on the desktop and the panels go around: desktop, Super button, running apps, system tray.
+
+By themselves, Tab on the desktop only drops the selection, and on a panel it stops at places without a name.
+The keys are grabbed on the desktop's and the panels' own windows only, so no other window ever misses a Tab.
+serrebios-desktop does the moving. The first time, this also puts the Super button on the panel.
+"""
+import subprocess
+from pathlib import Path
+
+import gi
+
+gi.require_version("Gio", "2.0")
+from gi.repository import Gio, GLib
+from Xlib import X, XK, display, error
+
+BUTTON = "serrebios-super"  # Its place and program are defaults in dconf's 50-serrebios-keys.
+
+
+def add_button(panel, marker):
+    """Once for every user. Who takes the button off the panel later is not given it again."""
+    names = panel.get_strv("object-id-list")
+    if marker.exists() or not names:  # Without names, the panel is still setting itself up for a new user.
+        return marker.exists()
+    if BUTTON not in names:
+        panel.set_strv("object-id-list", [*names, BUTTON])
+        Gio.Settings.sync()
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    marker.touch()
+    return True
+
+
+def main():
+    panel = Gio.Settings.new("org.mate.panel")
+    marker = Path(GLib.get_user_data_dir(), "serrebios", "super-button")
+    GLib.timeout_add_seconds(3, lambda: not add_button(panel, marker))
+
+    screen = display.Display()
+    root = screen.screen().root
+    clients, kind = screen.intern_atom("_NET_CLIENT_LIST"), screen.intern_atom("_NET_WM_WINDOW_TYPE")
+    wanted = {screen.intern_atom("_NET_WM_WINDOW_TYPE_" + name) for name in ("DESKTOP", "DOCK")}
+    tab = screen.keysym_to_keycode(XK.XK_Tab)
+    grabbed, moving = set(), None
+
+    def grab():
+        nonlocal grabbed
+        value = root.get_full_property(clients, X.AnyPropertyType)
+        windows = set(value.value) if value else set()
+        for number in windows - grabbed:
+            window = screen.create_resource_object("window", number)
+            try:
+                types = window.get_full_property(kind, X.AnyPropertyType)
+            except error.XError:  # It closed meanwhile.
+                continue
+            if types and wanted & set(types.value):
+                for lock in (0, X.LockMask, X.Mod2Mask, X.LockMask | X.Mod2Mask):  # Caps Lock and Num Lock
+                    for shift in (0, X.ShiftMask):
+                        window.grab_key(tab, lock | shift, False, X.GrabModeAsync, X.GrabModeAsync,
+                                        onerror=error.CatchError())
+        grabbed = windows
+        screen.flush()
+
+    def events(*_):
+        nonlocal moving
+        while screen.pending_events():
+            event = screen.next_event()
+            if event.type == X.PropertyNotify and event.atom == clients:
+                grab()
+            elif event.type == X.KeyPress and event.detail == tab and (moving is None or moving.poll() is not None):
+                moving = subprocess.Popen(["serrebios-desktop", "tab", *(["back"] if event.state & X.ShiftMask else [])])
+        return True
+
+    root.change_attributes(event_mask=X.PropertyChangeMask)
+    grab()
+    GLib.io_add_watch(screen.fileno(), GLib.PRIORITY_DEFAULT, GLib.IO_IN, events)
+    GLib.timeout_add(500, events)  # A reply can bring events along, which the socket then no longer announces.
+    GLib.MainLoop().run()
+
+
+if __name__ == "__main__":
+    main()

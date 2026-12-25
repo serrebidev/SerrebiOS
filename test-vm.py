@@ -1124,8 +1124,8 @@ mate-screensaver-command -d; sleep 2; echo "keys done $(w)"
 """).decode()
 pressed = run(f"echo {KEYS} | base64 -d >/tmp/keys.sh; {U} HOME=/home/liveuser bash /tmp/keys.sh 2>&1", 300)
 check("The Windows shortcuts work", "BAD" not in pressed and "keys done" in pressed, pressed)
-panel = hear("super+t", "toggle button", 8) + "\n--\n" + hear("shift+super+t", "toggle button", 8) + "\n--\n" + hear("super+b", "icon|frame", 8)
-check("Windows+T and Windows+B move to the panel and Linda reads it", panel.count("toggle button") > 1
+panel = hear("super+t", "button", 8) + "\n--\n" + hear("shift+super+t", "button", 8) + "\n--\n" + hear("super+b", "icon|frame", 8)
+check("Windows+T and Windows+B move to the panel and Linda reads it", panel.count("button") > 1
       and re.search("SELinux|network|Bluetooth|icon", panel.split("--")[-1]) is not None, panel)
 
 # The add-on store, and a braille display that is plugged in now.

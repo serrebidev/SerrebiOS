@@ -181,3 +181,17 @@ action='caster --cast-window'
 name='Dictate'
 binding='<Shift><Alt>d'
 action='serrebios-dictate'
+
+# The panels' names, which the screen reader says, and the button that serrebios-panel-keys adds.
+[org/mate/panel/toplevels/top]
+name='System tray'
+
+[org/mate/panel/toplevels/bottom]
+name='Running apps'
+
+[org/mate/panel/objects/serrebios-super]
+object-type='launcher'
+launcher-location='/usr/local/share/applications/serrebios-super.desktop'
+toplevel-id='bottom'
+position=0
+locked=true

@@ -9,7 +9,9 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.request
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeout
+from fnmatch import fnmatch
 from pathlib import Path
 
 import gi
@@ -32,9 +34,11 @@ DEVELOPERS = {
          "serrebi-united-minecraft", "serrebi-whatsnap", "serrebios-civ5-access", "serrebios-fauxdacious", "serrebios-fenrir", "serrebios-forza-motorsport",
          "serrebios-antimicrox", "serrebios-mtg-arena", "serrebios-ocrdesktop", "serrebios-openevv", "serrebios-osara", "serrebios-sfv-access", "serrebios-shadow-rine", "serrebios-steam-access", "serrebios-umu-launcher", "serrebios-vantage", "serrebios-whisper"), ()),
 }
+RECENT = ((), ())  # recent() fills it in.
 # Every app has one topic. The apps from DEVELOPERS come first in it. No wildcards here:
 # they limit the listing to the SerrebiOS repository.
 CATEGORIES = {
+    "Recently added": RECENT,
     "Accessibility": (("getlinda-linda", "serrebi-orca-remote", "serrebios-fenrir", "serrebi-reloq-c", "serrebios-openevv",
                        "serrebios-ocrdesktop", "mason-phonon-linux", "serrebios-whisper", "chase-sona-tools",
                        "orca", "brltty", "speech-dispatcher", "espeak-ng", "tesseract"),
@@ -108,6 +112,16 @@ CATEGORIES = {
                                 ("org.mozilla.firefox", "com.brave.Browser", "com.microsoft.Edge",
                                  "com.vivaldi.Vivaldi")),
 }
+
+
+def recent():
+    """The 20 newest apps from DEVELOPERS, newest first."""
+    version = GLib.get_os_info("VERSION_ID")
+    url = f"https://dnf.serrebiradio.com/github/fedora/{version}/x86_64/repodata/added.txt"
+    with urllib.request.urlopen(url, timeout=30) as response:
+        names = [line.split()[1] for line in response.read().decode().splitlines()]
+    known = [name for apps, _ in DEVELOPERS.values() for name in apps]
+    return tuple(name for name in names if any(fnmatch(name, pattern) for pattern in known))[:20]
 
 
 def run(command):
@@ -737,6 +751,8 @@ def collect(page, term, sources, rows, counts, errors):
     # so a flagship or a channel row is never dropped behind its own
     # satellites, and the counts line reports each source's true total.
     order = {name: index for index, name in enumerate(SOURCE_ORDER)}
+    if term is RECENT:
+        term, sources = (recent(), ()), [name for name in sources if name == "System"]
 
     def relevance(row):
         key, detail, source = row

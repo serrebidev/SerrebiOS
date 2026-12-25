@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Tab on the desktop and the panels
+Comment=Move with Tab between the desktop, the Super button, the running apps and the system tray
+Exec=serrebios-panel-keys
+OnlyShowIn=MATE;
+NoDisplay=true

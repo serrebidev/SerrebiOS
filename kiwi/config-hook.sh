@@ -54,6 +54,8 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	# Use the same app selection as the in-place upgrade, with Fedora enabled for Java.
 	mapfile -t image_apps </usr/local/share/serrebios/image-apps
 	dnf -y install serrebios-desktop "${image_apps[@]}"
+	# The panel with labels for Linda, from the same repository.
+	dnf -y upgrade mate-panel mate-panel-libs libwnck3 mate-media
 	/usr/libexec/serrebios-linda-install
 	# Linda's voice is SerrebiOS's voice: speech that does not choose a module or a
 	# speed gets ReLoq C at Linda's rate (22 is her speed on speech-dispatcher's

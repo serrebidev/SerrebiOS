@@ -22,6 +22,9 @@ Installed systems already get this with their normal updates, except Civilizatio
 - **AntiMicroX** is included, for playing keyboard games with a gamepad. SerrebiOS's version has a fix: Fedora's crashed or stopped sending keys after the Quick Set window closed. On an installed system, run `sudo dnf install antimicrox`.
 - **Manamon** and **Manamon 2** speak through Linda. Until now they spoke over her with a Windows voice, because their own screen reader setting starts turned off. SerrebiOS turns it on once.
 - **MewPark** by Brynify is included. It's an amusement park and water park you visit online with other people, and play by ear. It speaks through Linda. You need a free Brynify account, which you can create in the game. On an installed system, find it in App Store or run `sudo dnf install mewpark`.
+- **Tab** goes around the desktop: from the desktop to the new **Super** button, then the running apps, the system tray and the desktop again. Shift+Tab goes the other way. See [Windows shortcuts](docs/user-guide.md#windows-shortcuts).
+- The panels are named **System tray** and **Running apps**, and every part of them has a label. Linda says only the name of a window and whether it's minimized. Before, she said "unknown", or read long descriptions.
+- App Store has **Recently added** first under Browse: the 20 newest apps in the SerrebiOS repository, newest first.
 - **RS Games Client** starts, and speaks through Linda. Until now it closed again at once.
 - Windows programs with a voice of their own use your Linda settings: her voice, speed, pitch, inflection, volume and sample rate. They follow when you change them in Linda. This works while she uses ReLoq C, her usual synthesizer.
 - Other games from Audiogame Manager also speak through Linda when you start them from app search, not only from Audiogame Manager itself.
