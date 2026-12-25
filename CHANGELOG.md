@@ -4,7 +4,7 @@ What's new in each release, newest first. If something here sounds useful, the [
 
 ## 45.20261224
 
-Installed systems already get this with their normal updates, except Civilization V Access, Street Fighter V Access, Forza Motorsport, Shadow Rine, Magic: The Gathering Arena and MewPark, which you install yourself.
+Installed systems already get this with their normal updates, except Civilization V Access, Street Fighter V Access, Forza Motorsport, Shadow Rine and Magic: The Gathering Arena, which you install yourself.
 
 - **pCloud** is a cloud provider now, next to SeaDrive, Dropbox and OneDrive. Press Shift+F10 in Caja and choose **Cloud storage**, **pCloud**, or open pCloud from app search. The first time, it downloads pCloud's own app, always the newest version. **Share link** on a file or folder in your pCloud copies a link to it. See [Cloud storage](docs/user-guide.md#cloud-storage).
 - pCloud works with Linda. Started the way pCloud does it, its windows are silent, so SerrebiOS starts it with accessibility turned on, also at login.
@@ -23,7 +23,7 @@ Installed systems already get this with their normal updates, except Civilizatio
 - **AntiMicroX** is included, for playing keyboard games with a gamepad. SerrebiOS's version has a fix: Fedora's crashed or stopped sending keys after the Quick Set window closed. On an installed system, run `sudo dnf install antimicrox`.
 - **Skullgirls 2nd Encore** from Steam: SerrebiOS chooses its Windows version, whose menus speak through your screen reader. Its Linux version is silent. Nobody has tried it on SerrebiOS yet. The launch option `linda --wine-exec %command%`, which keeps Steam games from opening, is taken out by itself.
 - **Manamon** and **Manamon 2** speak through Linda. Until now they spoke over her with a Windows voice, because their own screen reader setting starts turned off. SerrebiOS turns it on once.
-- **MewPark** by Brynify is included. It's an amusement park and water park you visit online with other people, and play by ear. It speaks through Linda. You need a free Brynify account, which you can create in the game. On an installed system, find it in App Store or run `sudo dnf install mewpark`.
+- **MewPark** by Brynify is new in the SerrebiOS repository. It's an amusement park and water park you visit online with other people, and play by ear. It speaks through Linda. You need a free Brynify account, which you can create in the game. It isn't in the image: find it in App Store or run `sudo dnf install mewpark`.
 - **Tab** goes around the desktop: from the desktop to the new **Super** button, then the running apps, the system tray and the desktop again. Shift+Tab goes the other way. See [Windows shortcuts](docs/user-guide.md#windows-shortcuts).
 - Background services that belong to your account restart after the daily update when they changed. Before, systemd said `Failed to set unit properties: Bad message` and left the old ones running.
 - The panels are named **System tray** and **Running apps**, and every part of them has a label. Linda says only the name of a window and whether it's minimized. Before, she said "unknown", or read long descriptions.
