@@ -154,9 +154,11 @@ def panel_applet(applet):
         node = todo.pop(0)
         if applet in (node.get_name(), node.get_accessible_id()) or node.get_name() == FEDORA_NAMES.get(applet):
             panel = node
-            while panel and panel.get_role() != Atspi.Role.FRAME:  # Its name can be changed in the panel's properties.
-                panel = panel.get_parent()
-            return node, panel.get_name() if panel else ""
+            while (above := panel.get_parent()) and above.get_role() != Atspi.Role.APPLICATION:
+                panel = above
+            # Its name can be changed in the panel's properties. The one with the running apps has it as its ID,
+            # because its list says the name: the Super button is on that panel too.
+            return node, panel.get_accessible_id() or panel.get_name()
         todo += [child for child in (node.get_child_at_index(i) for i in range(node.get_child_count())) if child]
     return None, ""
 
