@@ -638,21 +638,41 @@ Newer images include it. On an older installation, find **serrebios-sfv-access**
 
 ### Games that speak through Prism
 
-Prism is what many new accessibility mods speak through. In 64-bit Windows games that you start from Steam, it reaches Linda by itself.
+Prism is what many new accessibility mods speak through. In Windows games that you start from Steam, it reaches Linda by itself.
 
 These games have an entry in app search that installs and starts them with their mod. You need the game in your Steam account. Killer Instinct is free there.
 
 - **Cook, Serve, Delicious!**, **Cook, Serve, Delicious! 2!!** and **Cook, Serve, Delicious! 3?!** with Access Delicious. Alt+A opens the settings of the mod in the first two games. In the third they are in the game's options, under Gameplay, Accessibility.
 - **Killer Instinct** with the [Killer Instinct Accessibility Mod](https://github.com/skluttrell/killer-instinct-accessibility-mod), about 53 GB. The mod is a test version. For about ten seconds after the first screen, the game ignores keys.
 - **Dragon Ball Z: Kakarot** with [KakarotAccess](https://github.com/Ali-Bueno/dbz-kakarot-access), about 66 GB. Use a game controller. F1 repeats, F2 reads the controls on the screen. This mod doesn't accept launch options of your own for the game.
+- **Final Fantasy I**, **II**, **III**, **IV**, **V** and **VI Pixel Remaster** with the [Core Screen Reader](https://github.com/bladestorm360/FFPRCore-Screen-Reader), about 1 GB each.
+- **Final Fantasy VII**, the edition of 2026, with the [Final Fantasy VII Accessibility mod](https://github.com/skluttrell/Final_Fantasy_VII_Accessibility), about 5 GB. The setup adds [FFNx](https://github.com/julianxhokaxhiu/FFNx), a graphics driver that the mod needs, and starts the game without its launcher.
+- **Final Fantasy VIII**, the edition of 2013 and not the Remaster, in English, with the [FF8 Accessibility Mod](https://github.com/ampage87/FFVIII-Accessibility-Mod), about 4 GB, also with FFNx and without the launcher. The mod is a test version made for Windows' own voice. SerrebiOS hands what it says to Linda, so her speed and volume count, not the mod's keys for them.
+- **Final Fantasy X HD Remaster** with the [FFX Screen Reader](https://github.com/bladestorm360/FFX-X2-Screen-Reader), about 40 GB. It starts Final Fantasy X without the launcher. The mod doesn't read Final Fantasy X-2.
+- **Final Fantasy XII The Zodiac Age** with its [Screen Reader](https://github.com/bladestorm360/FFXII-Screen-Reader), about 31 GB.
+- **Final Fantasy Resonance** with [FFRSAccess](https://github.com/derbruedi/ffrs-accessibility), about 15 GB. The mod is a test version. Its audio description of the films isn't included.
 - **Hogwarts Legacy** with [Wandsong](https://github.com/matalvernaz/wandsong), about 90 GB.
 - **Soulcalibur VI** with [Soul Guide](https://github.com/buu420/soul-guide), about 20 GB. Keep the game in English. F8 repeats. The mod is a test version and needs .NET from Microsoft. The setup asks you before it downloads that.
 
 Start Linda, open the entry and wait. It installs Steam if you don't have it, and Steam asks you to sign in. Then it chooses Proton for the game, downloads the game to a Steam folder with enough room, installs the mod and starts the game. The first time, Steam may ask you to accept the game's license. After that, start the game from the same entry or from Steam. The mods update themselves when the game starts. If a mod can't be installed, a notification says why, and the game starts without it.
 
-I don't own these games. I tested the setup with each mod in Proton, with a small Windows program in place of the game, and Killer Instinct's and Soul Guide's mods loaded there. Nobody has confirmed yet that they read the real games on SerrebiOS. A mod fits certain versions of its game, so after an update of the game it can be silent until its maker updates it.
+I don't own these games. I tested the setup with each mod in Proton, with a small Windows program in place of the game, and the mods of Killer Instinct, Soulcalibur VI and Final Fantasy loaded there. Each speech library of the Final Fantasy mods spoke through Linda. Nobody has confirmed yet that they read the real games on SerrebiOS. A mod fits certain versions of its game, so after an update of the game it can be silent until its maker updates it.
 
-Newer images include them. On an older installation, find **serrebios-game-access** in App Store or run `sudo dnf install game-access`. To take a mod out, run the game's command with `remove`: `csd1-access remove`, `csd2-access remove`, `csd3-access remove`, `ki-access remove`, `kakarot-access remove`, `sc6-access remove` or `hogwarts-access remove`.
+Final Fantasy IX and XIV have no mod that can be installed this way.
+
+Newer images include them. On an older installation, find **serrebios-game-access** in App Store or run `sudo dnf install game-access`. To take a mod out, run the game's command with `remove`: `ff1-access remove` to `ff8-access remove`, `ff10-access remove`, `ff12-access remove`, `ff-resonance-access remove`, `csd1-access remove`, `csd2-access remove`, `csd3-access remove`, `ki-access remove`, `kakarot-access remove`, `sc6-access remove` or `hogwarts-access remove`.
+
+### MelonLoader for other games
+
+Many accessibility mods for games made with Unity need MelonLoader, which loads them into the game. Install the game in Steam, then open **MelonLoader for Steam games** from app search and type the number of your game. It installs the newest MelonLoader when the game starts through Steam, connects it to Proton, and opens the game's folder. Most mods go into the folder **Mods** there. The mod's own guide says what goes where.
+
+MelonLoader doesn't make a game speak by itself: you need a mod for that game. Some games need .NET 6 from Microsoft, and the setup asks you before it downloads that. If a mod needs a certain older version of MelonLoader, copy that into the game first. The setup leaves it alone.
+
+In a terminal, `steam-melonloader` does the same, and `steam-melonloader remove` takes it out. I tested it with Daggerfall Unity and a small mod, in Proton. It's in the same package as the games above.
+
+### Steam Big Picture
+
+If Steam's normal windows are hard to use, open **Steam Big Picture** from app search. It shows Steam in one window, made for the arrow keys, Enter and Escape, or a game controller. The setups of games then open Steam in Big Picture too, until you open Steam the normal way again. I have not tested how well Linda reads it. The screen reader that Valve built into Big Picture is only in SteamOS.
 
 ### Browser games
 

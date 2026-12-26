@@ -2,6 +2,17 @@
 
 What's new in each release, newest first. If something here sounds useful, the [user guide](docs/user-guide.md) explains how to use it.
 
+## 45.20261226.2
+
+Installed systems already get this with their normal updates.
+
+- **Eleven Final Fantasy games** are new in app search: **I** to **VI Pixel Remaster**, **VII**, **VIII**, **X**, **XII** and **Resonance**. Each entry installs the game from your Steam account with its accessibility mod, and starts it. The mods speak through Linda, also the one for VIII, which was made for Windows' own voice. Nobody has tried them with the real games on SerrebiOS yet. See [Games that speak through Prism](docs/user-guide.md#games-that-speak-through-prism).
+- **MelonLoader for Steam games**, new in app search, prepares any Unity game from Steam for its accessibility mod. See [MelonLoader](docs/user-guide.md#melonloader-for-other-games).
+- **32-bit games** that speak through Prism reach Linda now, not only 64-bit ones.
+- **Steam Big Picture**, new in app search, opens Steam in one window for the arrow keys or a controller. The setups of games follow it. See [Steam Big Picture](docs/user-guide.md#steam-big-picture).
+- **Game sound** should stutter less on slow computers when a program speaks through Speech Dispatcher. Speech made PipeWire work in very short steps, for the game too. This helps after the next login.
+- When a game's mod can't be updated without internet, the notification says so instead of showing a broken message.
+
 ## 45.20261226
 
 Installed systems already get this with their normal updates, except the seven Steam games, the browser games, Sona Telegram and the other programs from Sona, which you install yourself.
@@ -20,7 +31,7 @@ Installed systems already get this with their normal updates, except the seven S
 - **Plex**, **Emby**, **Sonarr**, **Radarr**, **Prowlarr** and **Jackett** are in App Store. They aren't installed until you choose them. See [Media servers](docs/user-guide.md#media-servers).
 - Ten programs from matalvernaz are in App Store, such as genericMud, PlayPalace, Ficary and Audiobook Converter. See [Programs from matalvernaz](docs/user-guide.md#programs-from-matalvernaz).
 - The repositories of **Visual Studio Code** and **Tailscale** are set up, and stay off until you turn them on. See [Repositories you can turn on](docs/user-guide.md#repositories-you-can-turn-on).
-- **NextDNS** comes back by itself after it was out of reach for a moment. Before, one short network problem at startup left you with the network's own DNS until you connected again. The ISO gets this with its first update.
+- **NextDNS** comes back by itself after it was out of reach for a moment. Before, one short network problem at startup left you with the network's own DNS until you connected again.
 - **Forza Motorsport**: the setup no longer stops with "composed prefix module is invalid" if you tried the game with another Proton before.
 
 ## 45.20261224
