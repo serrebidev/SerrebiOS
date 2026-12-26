@@ -10,6 +10,8 @@ SerrebiOS is an independent distribution, and I didn't write most of what's in i
 - [Linda](https://github.com/getlinda/linda), [Fenrir](https://git.stormux.org/storm/fenrir), [ReLoq C](https://github.com/hozosch/reloq-c) and [OpenEVV](https://github.com/Mudb0y/openevv)
 - [Serrebi applications](https://git.serrebiradio.com/serrebi), [Fast applications](https://github.com/masonasons), [Fauxdacious](https://github.com/wildstar84/fauxdacious), [Audiogame Manager](https://git.stormux.org/storm/audiogame-manager) and [Linux Game Manager](https://git.stormux.org/storm/linux-game-manager)
 - [Sona Linux](https://github.com/sona-linux) and its programs and games. `/usr/local/bin/source-app-update` lists the source address of each one
+- [Programs, browser games and the Hogwarts Legacy mod](https://github.com/matalvernaz) by matalvernaz
+- [Sonarr](https://github.com/Sonarr/Sonarr), [Radarr](https://github.com/Radarr/Radarr), [Prowlarr](https://github.com/Prowlarr/Prowlarr) and [Jackett](https://github.com/Jackett/Jackett)
 - [whisper.cpp](https://github.com/ggml-org/whisper.cpp) for dictation
 - [OCRdesktop](https://github.com/chrys87/ocrdesktop), which reads the text in the picture of a window
 - [AntiMicroX](https://github.com/AntiMicroX/antimicrox) for playing keyboard games with a gamepad

@@ -1,0 +1,8 @@
+# Tailscale. Off until you turn it on: sudo dnf5 config-manager setopt tailscale-stable.enabled=1
+[tailscale-stable]
+name=Tailscale stable
+baseurl=https://pkgs.tailscale.com/stable/fedora/$basearch
+skip_if_unavailable=1
+enabled=0
+gpgcheck=1
+gpgkey=https://pkgs.tailscale.com/stable/fedora/repo.gpg

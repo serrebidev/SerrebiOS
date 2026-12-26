@@ -1,0 +1,8 @@
+# Visual Studio Code, from Microsoft. Off until you turn it on: sudo dnf5 config-manager setopt code.enabled=1
+[code]
+name=Visual Studio Code
+baseurl=https://packages.microsoft.com/yumrepos/vscode
+skip_if_unavailable=1
+enabled=0
+gpgcheck=1
+gpgkey=https://packages.microsoft.com/keys/microsoft.asc

@@ -809,6 +809,8 @@ check("Snap programs are ready and on",
 
 # Beta sources: the Flathub Beta system remote, and Mozilla's repository
 # limited to the Firefox channel packages (plain firefox stays Fedora's).
+optional = run("dnf5 repo list --all | grep -E '^(code|tailscale-stable) '")
+check("The repositories of VS Code and Tailscale are there and off", optional.count("disabled") == 2, optional)
 beta = run("flatpak --system remotes; cat /etc/yum.repos.d/mozilla.repo; ls /etc/pki/rpm-gpg/")
 check("Beta sources are set up: Flathub Beta and the Mozilla channel repository",
       "flathub-beta" in beta and "packages.mozilla.org/rpm/firefox" in beta
@@ -1065,11 +1067,11 @@ SONA = ("sona-bt-pair")
 there = run(f"for app in {SONA}; do test -s /opt/$app/.revision && systemctl is-enabled -q source-app-update@$app.timer && "
             "! find /opt/$app -type f \\( -name '*.so*' -o -perm -111 \\) -exec ldd {} + 2>/dev/null | grep 'not found' && echo ready $app; done", 120)
 check("The added programs are installed, complete and updated daily", there.count("ready ") == len(SONA.split()), there)
-packaged = run("rpm -q serrebios-fenrir serrebios-fastroute serrebios-whisper serrebios-fauxdacious serrebios-openevv serrebios-ocrdesktop serrebios-antimicrox serrebios-umu-launcher serrebios-forza-motorsport serrebios-steam-access serrebios-civ5-access serrebios-sfv-access serrebios-game-access serrebios-prism-bridge serrebios-shadow-rine serrebios-mtg-arena serrebios-osara >/dev/null && test \"$(readlink -f $(command -v steam))\" = /usr/local/bin/steam && umu-run --version && test -s /usr/share/forza-motorsport-linux/downloads && "
+packaged = run("rpm -q serrebios-fenrir serrebios-fastroute serrebios-whisper serrebios-fauxdacious serrebios-openevv serrebios-ocrdesktop serrebios-antimicrox serrebios-umu-launcher serrebios-forza-motorsport serrebios-steam-access serrebios-civ5-access serrebios-sfv-access serrebios-game-access serrebios-browser-games serrebios-prism-bridge serrebios-shadow-rine serrebios-mtg-arena serrebios-osara >/dev/null && test \"$(readlink -f $(command -v steam))\" = /usr/local/bin/steam && umu-run --version && test -s /usr/share/forza-motorsport-linux/downloads && "
                "test -x /opt/fenrir/fenrir && test -x /opt/fastroute/FastRoute && test -x /opt/whisper/lib/whisper-cli && "
                "test -x /opt/fauxdacious/bin/fauxdacious && test -x /usr/lib64/speech-dispatcher-modules/sd_openevv && "
                "! rpm -q --quiet gcc && ! rpm -q --quiet golang && ! rpm -q --quiet cmake && echo packaged-ok")
-check("Fenrir, FastRoute, Whisper, Fauxdacious, OpenEVV, umu-launcher, Forza Motorsport, Steam access, Civilization V Access, Street Fighter V Access, the six games of game-access, Shadow Rine, MTG Arena and OSARA are packages, with no build toolchain", "packaged-ok" in packaged, packaged)
+check("Fenrir, FastRoute, Whisper, Fauxdacious, OpenEVV, umu-launcher, Forza Motorsport, Steam access, Civilization V Access, Street Fighter V Access, the seven games of game-access, the browser games, Shadow Rine, MTG Arena and OSARA are packages, with no build toolchain", "packaged-ok" in packaged, packaged)
 sona = run("rpm -q chase-sona-tools chase-sona-media-center chase-sona-mud chase-postroom chase-sona-telegram >/dev/null && "
            "test -x /usr/local/bin/sona-media-center && test -x /usr/local/bin/sona-mud && test -x /usr/bin/postroom && test -x /usr/bin/sona-telegram && "
            "test -s /opt/sona-tools/lib/dictate-worker.py && "

@@ -312,6 +312,39 @@ MATE Terminal asks for your administrator password if it's needed. Read the prop
 
 On the live USB you can browse, but not change packages. Install SerrebiOS and restart for that. What updates by itself, and when, is under [Automatic updates](#automatic-updates).
 
+### Repositories you can turn on
+
+The repositories of **Visual Studio Code** and **Tailscale** are set up, but off. Nothing comes from them until you turn one on in MATE Terminal:
+
+- Visual Studio Code: `sudo dnf5 config-manager setopt code.enabled=1`, then `sudo dnf install code`
+- Tailscale: `sudo dnf5 config-manager setopt tailscale-stable.enabled=1`, then `sudo dnf install tailscale`
+
+End the first command with `0` in place of `1` to turn it off again.
+
+## Media servers
+
+None of these is included. Find them in App Store, or run `sudo dnf install` and the name in brackets.
+
+- **Plex Media Server** (`serrebios-plex`) and **Emby Server** (`serrebios-emby`). Their makers don't let others distribute them, so the package downloads the server from its maker, starts it and updates it every day. That begins right after the installation and takes a few minutes. Then open **Plex Media Server** or **Emby Server** from app search to set it up in your browser. To remove one completely, remove its server too: `sudo dnf remove serrebios-plex plexmediaserver` or `sudo dnf remove serrebios-emby emby-server`.
+- **Jellyfin** (`jellyfin`) comes from RPM Fusion.
+- **Sonarr** (`serrebios-sonarr`) for series, **Radarr** (`serrebios-radarr`) for films, **Prowlarr** (`serrebios-prowlarr`) and **Jackett** (`serrebios-jackett`) for search sites. Open one from app search: it starts in your account, now and at every login, and its page opens in your browser. To turn one off, for example Sonarr: `systemctl --user disable --now sonarr`
+- **qBittorrent** (`qbittorrent`) and **Transmission** (`transmission-gtk`) come from Fedora.
+
+## Programs from matalvernaz
+
+These come from [matalvernaz](https://github.com/matalvernaz) on GitHub, and aren't included either. The names in brackets work in App Store and with `sudo dnf install`.
+
+- **genericMud** (`matalvernaz-genericmud`) plays text adventures on MUD servers, with speech.
+- **PlayPalace** (`matalvernaz-playpalace`) has online games for people who use screen readers.
+- **Ficary** (`matalvernaz-ficary`) downloads fan fiction, reads it and makes audiobooks of it.
+- **Audiobook Converter** (`matalvernaz-audiobook-converter`) makes one audiobook with chapters from a folder of audio files.
+- **describealaign** (`matalvernaz-describealaign`) puts an audio description into a video. **describarr** (`matalvernaz-describarr`) does that for what Sonarr and Radarr download.
+- **Nextup** (`matalvernaz-nextup`) is a page where people ask your Jellyfin server for films, series and music.
+- **buskarr** (`matalvernaz-buskarr`) finds and downloads the songs missing from your music library.
+- **Claude Web** (`matalvernaz-claude-web`) opens Claude Code in the web browser. **claude-ha** (`matalvernaz-claude-ha`) continues a conversation of Claude Code on another account.
+
+describarr, Nextup and buskarr have no window. Their settings and commands are in their READMEs on GitHub.
+
 ## Remove Applications
 
 Open **Remove Applications** from the MATE menu when you want something gone. It lists what's installed from every source the App Store knows: system packages, Flatpaks, Debian, Ubuntu, Arch, the Arch AUR, and Snap. Each line names its source.
@@ -604,13 +637,25 @@ These games have an entry in app search that installs and starts them with their
 - **Cook, Serve, Delicious!**, **Cook, Serve, Delicious! 2!!** and **Cook, Serve, Delicious! 3?!** with Access Delicious. Alt+A opens the settings of the mod in the first two games. In the third they are in the game's options, under Gameplay, Accessibility.
 - **Killer Instinct** with the [Killer Instinct Accessibility Mod](https://github.com/skluttrell/killer-instinct-accessibility-mod), about 53 GB. The mod is a test version. For about ten seconds after the first screen, the game ignores keys.
 - **Dragon Ball Z: Kakarot** with [KakarotAccess](https://github.com/Ali-Bueno/dbz-kakarot-access), about 66 GB. Use a game controller. F1 repeats, F2 reads the controls on the screen. This mod doesn't accept launch options of your own for the game.
+- **Hogwarts Legacy** with [Wandsong](https://github.com/matalvernaz/wandsong), about 90 GB.
 - **Soulcalibur VI** with [Soul Guide](https://github.com/buu420/soul-guide), about 20 GB. Keep the game in English. F8 repeats. The mod is a test version and needs .NET from Microsoft. The setup asks you before it downloads that.
 
 Start Linda, open the entry and wait. It installs Steam if you don't have it, and Steam asks you to sign in. Then it chooses Proton for the game, downloads the game to a Steam folder with enough room, installs the mod and starts the game. The first time, Steam may ask you to accept the game's license. After that, start the game from the same entry or from Steam. The mods update themselves when the game starts. If a mod can't be installed, a notification says why, and the game starts without it.
 
 I don't own these games. I tested the setup with each mod in Proton, with a small Windows program in place of the game, and Killer Instinct's and Soul Guide's mods loaded there. Nobody has confirmed yet that they read the real games on SerrebiOS. A mod fits certain versions of its game, so after an update of the game it can be silent until its maker updates it.
 
-Newer images include them. On an older installation, find **serrebios-game-access** in App Store or run `sudo dnf install game-access`. To take a mod out, run the game's command with `remove`: `csd1-access remove`, `csd2-access remove`, `csd3-access remove`, `ki-access remove`, `kakarot-access remove` or `sc6-access remove`.
+Newer images include them. On an older installation, find **serrebios-game-access** in App Store or run `sudo dnf install game-access`. To take a mod out, run the game's command with `remove`: `csd1-access remove`, `csd2-access remove`, `csd3-access remove`, `ki-access remove`, `kakarot-access remove`, `sc6-access remove` or `hogwarts-access remove`.
+
+### Browser games
+
+These games have entries in app search and open in windows of their own, in Chrome, Chromium or Brave. Most of them were made accessible by [matalvernaz](https://github.com/matalvernaz).
+
+- **Cookie Clicker Access** is Cookie Clicker with its accessibility mod. The command downloads the mod from its newest release.
+- **Trimps**, and **Trimps with AutoTrimps**, which plays the same saved game for you
+- **DodecaDragons**
+- **Festerwood**, **Goblin Inc.**, **MagicTap**, **Space Company** and **Swarm Simulator** open from the internet.
+
+Your saved games stay in `~/.local/share/serrebios-browser-games`, apart from your normal browser. Newer images include these games. On an older installation, find **serrebios-browser-games** in App Store or run `sudo dnf install browser-games`.
 
 ### Forza Motorsport
 
