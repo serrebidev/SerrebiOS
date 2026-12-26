@@ -15,8 +15,8 @@ Installed systems already get this with their normal updates.
 - **TeamTalk** is in the menu once again. Systems from an older ISO kept its old entry next to the new one. The same is fixed for Godot and Lutris.
 - **FastPlay, FastGH, FastEdit, FastSMRW, Postroom, Sona Media Center, Sona MUD and Sona Tools** update again on systems from an older ISO. That ISO installed them without a package. The daily update now replaces such copies with the packages by itself. Your settings stay.
 - **Forza Motorsport**: the setup no longer stops with "composed host or Prepare plan changed" after you restart the computer in the middle of it, or after you install the game again or move it. If you delete the game's Windows folder, the setup makes it again. Open Forza Motorsport again to go on where it stopped. If you start the game from Steam before the setup is finished, a notification says so. Before, the game started without Xbox.
-- **Linda** says a Windows game's title once. She repeated it whenever the game reported its window again, as in Killer Instinct.
-- **Dragon Ball Z: Kakarot** should no longer crash when its accessibility mod starts. The same fix is in **Final Fantasy VIII**, **XII** and **Resonance** and in **Hogwarts Legacy**, whose mods could crash in the same way.
+- **Linda** says a Windows game's title once. She repeated it whenever the game reported its window again. This works after the next login.
+- **Dragon Ball Z: Kakarot** no longer crashes when its accessibility mod starts. The same fix is in **Final Fantasy VIII**, **XII** and **Resonance** and in **Hogwarts Legacy**, whose mods could crash in the same way.
 - When a game's mod can't be updated without internet, the notification says so instead of showing a broken message.
 
 ## 45.20261226
