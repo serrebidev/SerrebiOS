@@ -1000,7 +1000,9 @@ evv = run(f"{U} spd-say -O; ls /usr/local/share/openevv/ /opt/audiogame-manager/
 check("OpenEVV and audiogame-manager present", all(x in evv for x in ("\nopenevv", "Setup.exe", "manager.sh", "bin/yad", "bin/winetricks")), evv)
 games = run("! rpm -q --quiet steam && ! rpm -q --quiet lutris && ! rpm -q --quiet blender && ! rpm -q --quiet godot && "
             "! rpm -q --quiet serrebi-hearthstone-deps && test -x /usr/local/bin/serrebios-first-use && "
-            "for f in steam lutris blender godot; do grep -qx Terminal=false /usr/local/share/applications/$f.desktop || echo missing-$f; done; echo games-ok")
+            "for f in steam net.lutris.Lutris blender org.godotengine.Godot; do grep -qx Terminal=false /usr/local/share/applications/$f.desktop || echo missing-$f; done; echo games-ok")
+one = run("grep -lx 'Name=TeamTalk 5' /usr/share/applications/*.desktop /usr/local/share/applications/*.desktop | wc -l; echo counted")
+check("TeamTalk is in the menu once", re.search(r"^1\s*$", one, re.M) is not None, one)
 check("Steam, Lutris, Blender and Godot wait for their first start", "games-ok" in games and "missing-" not in games, games)
 rq = run(f"{U} spd-say -o reloq -w 'ReLoq speech test' && "
          f"{U} test -r /home/liveuser/.config/linda/addons/reloqC/synthDrivers/reloqC/libreloq_eci.so && echo reloq-ok")

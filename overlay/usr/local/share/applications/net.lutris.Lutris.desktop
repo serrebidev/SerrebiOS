@@ -2,7 +2,8 @@
 Type=Application
 Name=Lutris
 Comment=Play games from other stores and with Wine. The first start downloads Lutris.
-Exec=/usr/local/bin/serrebios-first-use lutris
+Exec=/usr/local/bin/serrebios-first-use lutris %U
 Terminal=false
 Icon=lutris
 Categories=Game;
+MimeType=x-scheme-handler/lutris;application/x-lutris;
