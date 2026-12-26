@@ -25,5 +25,9 @@ enable serrebios-install-speech.path
 disable live-sound-report.timer
 enable akmods.service
 enable brltty.service
+# Fenrir cannot read a console that Fedora's kmscon draws.
+enable fenrir.service
+enable getty@.service
+disable kmsconvt@.service
 enable tailscaled.service
 enable snapd.socket

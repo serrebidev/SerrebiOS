@@ -2,3 +2,7 @@
 ; daily update does, systemd is handed dnf's output pipe for that. Fedora's policy forbids it, and systemd
 ; then says "Failed to set unit properties: Bad message" and restarts nothing.
 (allow init_t rpm_t (fifo_file (append)))
+
+; On text consoles, Fenrir's service starts the ReLoq C and OpenEVV voices. They try a low memory address
+; first and speak without it too, so this needs no permission, only no alert.
+(dontaudit unconfined_service_t self (memprotect (mmap_zero)))

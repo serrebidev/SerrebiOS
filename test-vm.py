@@ -782,6 +782,13 @@ fenrir = run(f"{U} fenrir -write-config /tmp/fenrir-live.toml; grep -E '^(module
              f"{U} systemd-run --user --quiet --pipe --wait spd-say -O")
 check("Fenrir uses ReLoq C at Linda's speed", "module = 'reloq'" in fenrir and "rate = 22" in fenrir and "\nreloq" in fenrir.replace("\r", ""), fenrir)
 
+console = run("systemctl is-enabled fenrir.service; chvt 3; sleep 7; pgrep -f '^/opt/fenrir/fenri[r]' && echo reads; "
+              "grep -c 'Start of playback on ALSA' /run/fenrir/speech-dispatcher.log; chvt 7; sleep 4; "
+              "pgrep -f '^/opt/fenrir/fenri[r]' || echo desktop-again; ausearch -m avc -ts recent 2>/dev/null | grep -aE 'kmscon|sd_reloq'")
+check("Fenrir speaks at the login prompt of a text console and leaves the desktop alone",
+      all(part in console for part in ("enabled", "reads", "desktop-again")) and bool(re.search(r"(?m)^[1-9]\d*\s*$", console.split("reads")[-1]))
+      and "denied" not in console, console)
+
 # The container itself needs a download of about 400 MB, so this stops at the live session's message.
 debian = run(f"rpm -q podman distrobox; grep liveuser /etc/subuid; readlink /usr/local/bin/apt-get; {U} apt-get update; "
              f"{U} gio mime application/vnd.debian.binary-package | head -1")

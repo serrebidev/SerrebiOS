@@ -488,6 +488,14 @@ Your Windows drives open in Caja like any other folder, and you can read and wri
 
 That's convenient, but it also means anyone sitting at your unlocked session can open those drives. Lock the computer with Windows+L when you walk away.
 
+## Text consoles
+
+Fenrir reads the text consoles, from the login prompt on. Press Ctrl+Alt+F3 to go to one, and type your user name and password. Ctrl+Alt+F7 brings you back to the desktop, where Linda carries on. Fenrir runs only while a text console is in front.
+
+Its keys are those of [Fenrir Terminal](#fenrir-terminal). Fenrir+Q silences it until you switch to a console again. To turn it off for good: `sudo systemctl disable --now fenrir`
+
+On any other Fedora 45, [add the SerrebiOS repository](https://github.com/serrebidev/SerrebiOS-Repo-DNF#readme) and run `sudo dnf install serrebios-fenrir`, then restart. Fedora draws its text consoles with kmscon, which no screen reader can read, so the package switches them to the Linux kernel's own console.
+
 ## Fenrir Terminal
 
 **Fenrir Terminal**, in app search, is a terminal with a screen reader of its own, made for text programs. It uses ReLoq C at the speed Linda starts with. Insert or keypad 0 is the Fenrir key: Fenrir+H is help, Fenrir+F is the menu and Fenrir+Q quits. With NumLock off, the keypad reads by line with 7, 8 and 9, by word with 4, 5 and 6, and by character with 1, 2 and 3.
