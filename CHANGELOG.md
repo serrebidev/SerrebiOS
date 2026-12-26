@@ -2,6 +2,13 @@
 
 What's new in each release, newest first. If something here sounds useful, the [user guide](docs/user-guide.md) explains how to use it.
 
+## Unreleased
+
+Installed systems already get this with their normal updates.
+
+- **Games from Steam** no longer hang at "Running install script", as Forza Motorsport did. A helper of Linda's could stay behind after a game closed, and Steam waited for it forever. The same is fixed for games outside Steam that use umu-launcher. Restart the computer once after the update.
+- The setups of games say when they wait for Steam to finish an installation. Before, they said nothing for up to five minutes.
+
 ## 45.20261226.2
 
 Installed systems already get this with their normal updates.
