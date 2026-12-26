@@ -11,7 +11,8 @@ Installed systems already get this with their normal updates.
 - **32-bit games** that speak through Prism reach Linda now, not only 64-bit ones.
 - **Steam Big Picture**, new in app search, opens Steam in one window for the arrow keys or a controller. The setups of games follow it. See [Steam Big Picture](docs/user-guide.md#steam-big-picture).
 - **Game sound** should stutter less on slow computers when a program speaks through Speech Dispatcher. Speech made PipeWire work in very short steps, for the game too. This helps after the next login.
-- **TeamTalk** is in the menu once again. Systems from an older ISO kept its old entry next to the new one. The same is fixed for FastPlay, FastGH, FastEdit, FastSMRW, Godot and Lutris.
+- **TeamTalk** is in the menu once again. Systems from an older ISO kept its old entry next to the new one. The same is fixed for Godot and Lutris.
+- **FastPlay, FastGH, FastEdit, FastSMRW, Postroom, Sona Media Center, Sona MUD and Sona Tools** update again on systems from an older ISO. That ISO installed them without a package. The daily update now replaces such copies with the packages by itself. Your settings stay.
 - When a game's mod can't be updated without internet, the notification says so instead of showing a broken message.
 
 ## 45.20261226

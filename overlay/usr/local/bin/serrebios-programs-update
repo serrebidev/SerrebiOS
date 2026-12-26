@@ -1,7 +1,8 @@
 #!/usr/bin/python3
 """Update the programs that no system package covers: Flatpaks, and what npm, pip, uv, pipx, rustup and Nix installed.
 
-Root updates what is installed for everyone, anyone else their own account. Each step runs even if another fails.
+Root updates what is installed for everyone, anyone else their own account. Root also hands programs that
+older ISOs installed without a package to their packages. Each step runs even if another fails.
 """
 from importlib.metadata import distributions
 import json
@@ -64,6 +65,31 @@ def pip():
             *([] if root else ["--user"]), *names)
 
 
+def adopt():
+    """Nothing updates these copies from older ISOs any more. The files named below are from their installer."""
+    packages = {"teamtalk": "serrebi-teamtalk", "postroom": "chase-postroom",
+                **{name: f"mason-{name}" for name in ("fastedit", "fastgh", "fastplay", "fastsmrw")},
+                **{name: f"chase-{name}" for name in ("sona-media-center", "sona-mud", "sona-tools")}}
+
+    def left_over(path):
+        return os.path.lexists(path) and subprocess.run(["rpm", "-qf", path], capture_output=True).returncode != 0
+
+    for name, package in packages.items():
+        marks = [m for m in (Path("/opt", name, ".release-tag"), Path("/opt", name, ".revision")) if left_over(m)]
+        if not marks:
+            continue
+        run("dnf5", "--assumeyes", "install", package)
+        if subprocess.run(["rpm", "-q", "--quiet", package]).returncode != 0:
+            continue
+        menu = "io.github.postroom.Postroom" if name == "postroom" else name
+        # The marks go last: they make the next run finish what this one could not. Without them, a removed package stays removed.
+        for old in (Path("/usr/local/share/applications", f"{menu}.desktop"), Path("/usr/local/bin", name), *marks):
+            if left_over(old):
+                old.unlink()
+
+
+if root:
+    adopt()
 run("flatpak", "update", "--system" if root else "--user", "--assumeyes", "--noninteractive")
 if shutil.which("npm"):
     prefixes = {Path("/usr/local")} if root else {home / ".local", *tools.glob("*")}
