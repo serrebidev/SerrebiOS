@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Steam Big Picture
+Comment=Steam in one window, for the arrow keys or a game controller. The first start downloads Steam.
+Exec=/usr/local/bin/serrebios-first-use steam steam://open/bigpicture
+Terminal=false
+Icon=steam
+Categories=Game;
