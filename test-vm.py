@@ -1065,13 +1065,13 @@ SONA = ("sona-bt-pair")
 there = run(f"for app in {SONA}; do test -s /opt/$app/.revision && systemctl is-enabled -q source-app-update@$app.timer && "
             "! find /opt/$app -type f \\( -name '*.so*' -o -perm -111 \\) -exec ldd {} + 2>/dev/null | grep 'not found' && echo ready $app; done", 120)
 check("The added programs are installed, complete and updated daily", there.count("ready ") == len(SONA.split()), there)
-packaged = run("rpm -q serrebios-fenrir serrebios-fastroute serrebios-whisper serrebios-fauxdacious serrebios-openevv serrebios-ocrdesktop serrebios-antimicrox serrebios-umu-launcher serrebios-forza-motorsport serrebios-steam-access serrebios-civ5-access serrebios-sfv-access serrebios-shadow-rine serrebios-mtg-arena serrebios-osara >/dev/null && test \"$(readlink -f $(command -v steam))\" = /usr/local/bin/steam && umu-run --version && test -s /usr/share/forza-motorsport-linux/downloads && "
+packaged = run("rpm -q serrebios-fenrir serrebios-fastroute serrebios-whisper serrebios-fauxdacious serrebios-openevv serrebios-ocrdesktop serrebios-antimicrox serrebios-umu-launcher serrebios-forza-motorsport serrebios-steam-access serrebios-civ5-access serrebios-sfv-access serrebios-game-access serrebios-prism-bridge serrebios-shadow-rine serrebios-mtg-arena serrebios-osara >/dev/null && test \"$(readlink -f $(command -v steam))\" = /usr/local/bin/steam && umu-run --version && test -s /usr/share/forza-motorsport-linux/downloads && "
                "test -x /opt/fenrir/fenrir && test -x /opt/fastroute/FastRoute && test -x /opt/whisper/lib/whisper-cli && "
                "test -x /opt/fauxdacious/bin/fauxdacious && test -x /usr/lib64/speech-dispatcher-modules/sd_openevv && "
                "! rpm -q --quiet gcc && ! rpm -q --quiet golang && ! rpm -q --quiet cmake && echo packaged-ok")
-check("Fenrir, FastRoute, Whisper, Fauxdacious, OpenEVV, umu-launcher, Forza Motorsport, Steam access, Civilization V Access, Street Fighter V Access, Shadow Rine, MTG Arena and OSARA are packages, with no build toolchain", "packaged-ok" in packaged, packaged)
-sona = run("rpm -q chase-sona-tools chase-sona-media-center chase-sona-mud chase-postroom >/dev/null && "
-           "test -x /usr/local/bin/sona-media-center && test -x /usr/local/bin/sona-mud && test -x /usr/bin/postroom && "
+check("Fenrir, FastRoute, Whisper, Fauxdacious, OpenEVV, umu-launcher, Forza Motorsport, Steam access, Civilization V Access, Street Fighter V Access, the six games of game-access, Shadow Rine, MTG Arena and OSARA are packages, with no build toolchain", "packaged-ok" in packaged, packaged)
+sona = run("rpm -q chase-sona-tools chase-sona-media-center chase-sona-mud chase-postroom chase-sona-telegram >/dev/null && "
+           "test -x /usr/local/bin/sona-media-center && test -x /usr/local/bin/sona-mud && test -x /usr/bin/postroom && test -x /usr/bin/sona-telegram && "
            "test -s /opt/sona-tools/lib/dictate-worker.py && "
            "for t in sona-tools postroom sona-media-center sona-mud; do systemctl is-enabled -q source-app-update@$t.timer && echo timer-on-$t; done; echo sona-ok")
 check("The Sona programs are DNF packages, with no source update timers", "sona-ok" in sona and "timer-on-" not in sona, sona)

@@ -486,14 +486,32 @@ Apple doesn't make iCloud for Linux, but you can still get at most of it:
 
 ## Programs from Sona
 
-These come from [Sona Linux](https://sona-linux.sourceforge.io/), by chasecichorz on GitHub. They're packages in the SerrebiOS DNF repository, so **Software Updates** keeps them current like the other apps. Open them from app search.
+These come from [Sona Linux](https://github.com/sona-linux), by chasecichorz on GitHub. They're packages in the SerrebiOS DNF repository, so **Software Updates** keeps them current like the other apps. Open them from app search.
 
 - **Sona Media Center** plays radio, podcasts, music, audiobooks and CDs.
 - **Postroom** is a mail program. Evolution still opens mail links.
 - **Sona MUD** plays text adventures on MUD servers.
+- **Sona Telegram** is a Telegram client laid out like Unigram on Windows, with its keys. Press F1 in it for help. Once you have signed in, it starts with your desktop and tells you about new messages. You can turn that off in its settings. It gets the ID that Telegram asks every client for from Sona's website, the first time you open it. On an older installation, find it in App Store or run `sudo dnf install sona-telegram`.
 - **MewPark** is an online amusement park and water park you play by ear. It isn't included: install it from App Store. It needs a free Brynify account, which you can create in the game.
 
-No Sona games are included. Linux Game Manager and Audiogame Manager install games when you ask for them.
+These are not included. Find them in App Store, or run `sudo dnf install` and the name in brackets:
+
+- **Sona Chat** (`sona-chat`) is for Mumble voice chat.
+- **SonoBus** (`sona-sonobus`) is for playing music and talking together online with very little delay.
+- **Sona Jukebox** (`sona-jukebox`) plays the same music queue on all computers in your home.
+- **Sona Studio** (`sona-studio`) makes music by ear and with the keyboard. **Sona Sound Editor** comes with it. Together with the Surge XT synthesizer it needs, it is a large download. Sona's other instruments don't come with it.
+- **Station** (`station`) broadcasts radio from the terminal.
+- **Virtual Cables** (`virtual-cables`) sends sound from one program to another.
+- **AudioVault** (`audiovault-desktop`) finds and downloads from AudioVault's catalog.
+- **Talking Maps** (`talking-maps`) has weather, places nearby and directions.
+- **Fun with Language** (`fun-with-language`) is a talking dictionary and thesaurus with word games.
+- **Space Battles** (`space-battles`) is an audio space combat game. Wear headphones.
+- **Sona Magnifier** (`sona-magnifier`) magnifies the screen for people with low vision.
+- **Sona Virtual Machines** (`sona-virtual-machines`) runs other systems with QEMU and KVM.
+- **Codex Access** (`codex-access`) gives OpenAI Codex speech and an accessible window.
+- **Alt+F4 Closer** (`alt-f4-closer`) is for desktops where Alt+F4 does nothing. SerrebiOS doesn't need it.
+
+Linux Game Manager and Audiogame Manager install games when you ask for them.
 
 ## Audio games
 
@@ -576,6 +594,23 @@ Problems that players have reported on Linux:
 - If a fight stick doesn't work, open the game's properties in Steam, and turn off Steam Input under Controller.
 
 Newer images include it. On an older installation, find **serrebios-sfv-access** in App Store or run `sudo dnf install sfv-access`. `sfv-access remove` takes the mod away. The mod doesn't change the game's files.
+
+### Games that speak through Prism
+
+Prism is what many new accessibility mods speak through. In 64-bit Windows games that you start from Steam, it reaches Linda by itself.
+
+These games have an entry in app search that installs and starts them with their mod. You need the game in your Steam account. Killer Instinct is free there.
+
+- **Cook, Serve, Delicious!**, **Cook, Serve, Delicious! 2!!** and **Cook, Serve, Delicious! 3?!** with Access Delicious. Alt+A opens the settings of the mod in the first two games. In the third they are in the game's options, under Gameplay, Accessibility.
+- **Killer Instinct** with the [Killer Instinct Accessibility Mod](https://github.com/skluttrell/killer-instinct-accessibility-mod), about 53 GB. The mod is a test version. For about ten seconds after the first screen, the game ignores keys.
+- **Dragon Ball Z: Kakarot** with [KakarotAccess](https://github.com/Ali-Bueno/dbz-kakarot-access), about 66 GB. Use a game controller. F1 repeats, F2 reads the controls on the screen. This mod doesn't accept launch options of your own for the game.
+- **Soulcalibur VI** with [Soul Guide](https://github.com/buu420/soul-guide), about 20 GB. Keep the game in English. F8 repeats. The mod is a test version and needs .NET from Microsoft. The setup asks you before it downloads that.
+
+Start Linda, open the entry and wait. It installs Steam if you don't have it, and Steam asks you to sign in. Then it chooses Proton for the game, downloads the game to a Steam folder with enough room, installs the mod and starts the game. The first time, Steam may ask you to accept the game's license. After that, start the game from the same entry or from Steam. The mods update themselves when the game starts. If a mod can't be installed, a notification says why, and the game starts without it.
+
+I don't own these games. I tested the setup with each mod in Proton, with a small Windows program in place of the game, and Killer Instinct's and Soul Guide's mods loaded there. Nobody has confirmed yet that they read the real games on SerrebiOS. A mod fits certain versions of its game, so after an update of the game it can be silent until its maker updates it.
+
+Newer images include them. On an older installation, find **serrebios-game-access** in App Store or run `sudo dnf install game-access`. To take a mod out, run the game's command with `remove`: `csd1-access remove`, `csd2-access remove`, `csd3-access remove`, `ki-access remove`, `kakarot-access remove` or `sc6-access remove`.
 
 ### Forza Motorsport
 

@@ -9,7 +9,7 @@ SerrebiOS is an independent distribution, and I didn't write most of what's in i
 - [xcape 1.2 source](https://deb.debian.org/debian/pool/main/x/xcape/xcape_1.2.orig.tar.gz) for Windows key taps
 - [Linda](https://github.com/getlinda/linda), [Fenrir](https://git.stormux.org/storm/fenrir), [ReLoq C](https://github.com/hozosch/reloq-c) and [OpenEVV](https://github.com/Mudb0y/openevv)
 - [Serrebi applications](https://git.serrebiradio.com/serrebi), [Fast applications](https://github.com/masonasons), [Fauxdacious](https://github.com/wildstar84/fauxdacious), [Audiogame Manager](https://git.stormux.org/storm/audiogame-manager) and [Linux Game Manager](https://git.stormux.org/storm/linux-game-manager)
-- [Sona Linux](https://github.com/chasecichorz/Sona) and its programs and games. `/usr/local/bin/source-app-update` lists the source address of each one
+- [Sona Linux](https://github.com/sona-linux) and its programs and games. `/usr/local/bin/source-app-update` lists the source address of each one
 - [whisper.cpp](https://github.com/ggml-org/whisper.cpp) for dictation
 - [OCRdesktop](https://github.com/chrys87/ocrdesktop), which reads the text in the picture of a window
 - [AntiMicroX](https://github.com/AntiMicroX/antimicrox) for playing keyboard games with a gamepad
@@ -19,6 +19,8 @@ SerrebiOS is an independent distribution, and I didn't write most of what's in i
 - [OmaKraken](https://github.com/Dankestrick/OmaKraken) and the [Razer protocol reference](https://github.com/immortalbob/razer-peripherals-protocol) (CC BY 4.0), which wrote down how the Kraken V3 Pro is controlled
 - [umu-launcher](https://github.com/Open-Wine-Components/umu-launcher) for Windows games that need Proton
 - [Civ V Access](https://github.com/rashadnaqeeb/Civ-V-Access) by Rashad Naqeeb for Civilization V
+- [Prism](https://github.com/ethindp/prism) by ethindp, whose bridge lets Windows games speak through Linda
+- Access Delicious for the Cook, Serve, Delicious! games, the [Killer Instinct Accessibility Mod](https://github.com/skluttrell/killer-instinct-accessibility-mod) by skluttrell, [KakarotAccess](https://github.com/Ali-Bueno/dbz-kakarot-access) by Ali-Bueno and [Soul Guide](https://github.com/buu420/soul-guide) by buu420. SerrebiOS doesn't include them: the setup downloads them from their makers
 - [Street Fighter V Access](https://github.com/Kongster90/Street-Fighter-V-Access) by Kongster90 for Street Fighter V. SerrebiOS doesn't include it: the setup downloads it from its own releases
 - [Accessible Arena](https://github.com/JeanStiletto/AccessibleArena) by JeanStiletto for Magic: The Gathering Arena, with Linux support by borys22blinddev. SerrebiOS doesn't include it or the game: the setup downloads both from their makers.
 - [OSARA](https://github.com/jcsteh/osara) by James Teh and contributors, in the [Linux version](https://github.com/churst90/osara-linux) by Cody Thurst and RealAmethyst. License: GPL version 2.

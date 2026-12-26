@@ -2,13 +2,17 @@
 
 What's new in each release, newest first. If something here sounds useful, the [user guide](docs/user-guide.md) explains how to use it.
 
-## 45.20261225
+## 45.20261226
 
-Installed systems already get this with their normal updates.
+Installed systems already get this with their normal updates, except the six Steam games, Sona Telegram and the other programs from Sona, which you install yourself.
 
 - **Equalizer**, new in app search, shapes the sound of every output and microphone, like Equalizer APO on Windows. It opens files from Equalizer APO, Peace, AutoEq and Squiglink, has presets, and corrects about 6000 headphones by name. Every change is heard at once, and Linda reads all of it. PipeWire does the work inside each device, so changing a setting never disconnects the sound. See [Equalizer](docs/user-guide.md#equalizer).
 - **Spatial audio for headphones**, in Equalizer, plays the surround sound of games and films all around you.
 - Settings of gaming headsets, such as battery, hearing your own voice, lights and noise cancelling, are in Equalizer for the 60 or so models that HeadsetControl knows, from Logitech, SteelSeries, Corsair, HyperX, Audeze, Sony and others. SerrebiOS adds the **Razer Kraken V3 Pro** with its vibration. This one is new and has not been tried with a real headset yet.
+- **Six more Steam games with speech** are included: **Cook, Serve, Delicious!** 1, 2 and 3, **Killer Instinct**, **Dragon Ball Z: Kakarot** and **Soulcalibur VI**. Each has its own entry in app search, which installs the game from your Steam account with its accessibility mod, and starts it. Nobody has tried them with the real games on SerrebiOS yet. On an installed system, find **serrebios-game-access** in App Store or run `sudo dnf install game-access`. See [Games that speak through Prism](docs/user-guide.md#games-that-speak-through-prism).
+- **Games and mods that speak through Prism** now speak through Linda, in Steam and in umu-launcher. Before, most of them were silent.
+- **Sona Telegram** is included, a Telegram client made for screen readers and laid out like Unigram on Windows. On an installed system, find it in App Store or run `sudo dnf install sona-telegram`.
+- More programs from Sona are in App Store: Sona Chat for Mumble, SonoBus, Sona Jukebox, Sona Studio, Station, Virtual Cables, AudioVault, Talking Maps, Fun with Language, Space Battles, Sona Magnifier, Sona Virtual Machines, Codex Access and Alt+F4 Closer. See [Programs from Sona](docs/user-guide.md#programs-from-sona).
 - **Forza Motorsport**: the setup no longer stops with "composed prefix module is invalid" if you tried the game with another Proton before.
 
 ## 45.20261224
