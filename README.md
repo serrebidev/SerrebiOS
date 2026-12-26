@@ -10,38 +10,89 @@ A vibe-coded Linux system for blind people, built on Fedora 45 with the MATE des
 
 More serrebi projects: [projects.serrebiradio.com](https://projects.serrebiradio.com)
 
+## Download
+
+SerrebiOS is free. Download it from SourceForge:
+
+- [SerrebiOS 45.20261224, live ISO, 7.15 GB](https://sourceforge.net/projects/serrebios/files/45.20261224/SerrebiOS-45.20261224.x86_64.iso/download)
+- [SHA-256 checksum](https://sourceforge.net/projects/serrebios/files/45.20261224/SerrebiOS-45.20261224.x86_64.iso.sha256/download), to check the download
+- [All files on SourceForge](https://sourceforge.net/projects/serrebios/files/), with release notes
+- [SerrebiOS project page on SourceForge](https://sourceforge.net/projects/serrebios/)
+
+The steps are under [Install](#install).
+
+## What SerrebiOS is
+
+- **For whom:** blind people who want a computer that talks from the first start, without sighted help. Braille works too.
+- **Base:** Fedora 45 with the MATE desktop, Fedora's own packages, SELinux and signed startup files.
+- **Live and installable:** try it from a USB drive without changing your disks, then install it with the screen reader. It can go next to Windows.
+- **Screen readers:** Linda on the desktop, Orca at the login screen, Fenrir in the console.
+- **Always current:** an installed system updates itself, with new apps too. You don't download a new ISO for that.
+- **Vibe-coded:** I build it with AI tools and test it with a screen reader. The source is all here.
+
+**You need** a 64-bit Intel or AMD (x86-64) computer and a USB drive of at least 16 GB. Drivers and the first-start downloads need an internet connection. It doesn't run on ARM computers or Macs with Apple chips.
+
 ## Features
 
+### Speech and braille
+
 - Linda reads the desktop and Orca reads the login screen. ReLoq C, OpenEVV and other voices are included.
-- The installer runs in Firefox, so your screen reader works there as on any web page.
-- The Windows key opens app search, with your folders and the power options.
-- [Windows shortcuts](docs/user-guide.md#windows-shortcuts) work, such as Windows+E, Windows+R, Windows+L and Windows+1 to Windows+0.
-- [Equalizer](docs/user-guide.md#equalizer) for every speaker, headphone and microphone. It reads Equalizer APO's files, corrects headphones and sets up gaming headsets.
-- Keys restart speech and switch the sound output. Low battery, Bluetooth codes, volume and brightness are spoken.
+- Keys restart speech and switch the sound output. Low battery, Bluetooth codes, volume and brightness are [spoken](docs/user-guide.md#speech-and-spoken-messages).
 - [Braille displays](docs/user-guide.md#braille) work when you plug them in, on the desktop, at the login screen and in the console.
 - The Serrebi [Add-on Store](docs/user-guide.md#add-ons-for-linda) for Linda.
 - [Dictation](docs/user-guide.md#dictation) types what you say and works offline.
-- [WiFi Settings](docs/user-guide.md#wifi-settings), an [App Store](docs/user-guide.md#app-store-and-software-updates) and a [Drivers](docs/user-guide.md#drivers) list, all made for the keyboard.
-- The installer detects your hardware and downloads drivers, including NVIDIA's.
-- `apt-get` and [Debian programs](docs/user-guide.md#debian-programs) work next to Fedora packages and Flatpak apps, and so do [Ubuntu programs](docs/user-guide.md#ubuntu-programs) and [Arch programs](docs/user-guide.md#arch-programs) from Arch and the AUR. [Snap programs](docs/user-guide.md#snap-programs) from the Snap Store work too.
-- [Cloud storage](docs/user-guide.md#cloud-storage) for SeaDrive, Dropbox, OneDrive, pCloud and Rclone Manager from the context menu in Caja.
-- iCloud in the browser, and its mail, calendars and contacts in Evolution.
-- [NextDNS](docs/user-guide.md#nextdns) blocks ads, trackers and malicious sites in every program. [DNS Configuration](docs/user-guide.md#dns-configuration) switches to Cloudflare, Google, Quad9, OpenDNS, AdGuard and others, or your own servers.
-- [Search](docs/user-guide.md#search-the-web) finds things on the web and reads the results as a plain list, with no web page in the way.
-- Firefox, Brave, Chrome, Tor Browser, Evolution and Telegram are included. First-start downloads include Zoom, Bitwarden, Discord, Edge, Signal and Portal for Teams.
-- [Developer tools](docs/user-guide.md#developer-tools) include launchers for Claude Code, OpenAI Codex, Antigravity CLI, Muse Code and muse.ai. Each downloads on first use.
-- WhatSnap, Paperback and AGNow are included. Blender, Godot, Steam and Lutris install themselves the first time you open them.
-- Windows programs run through Wine, and Audiogame Manager installs Windows audio games.
-- [Linux Game Manager and Audiogame Manager](docs/user-guide.md#audio-games) install audio games, and a client for MUDs is included.
-- The [Minecraft](docs/minecraft.md) launcher shortcut, United Minecraft mod and [Hearthstone helpers](docs/hearthstone.md) are included. Download the games separately.
-- Accessible apps for media and more: BlindRSS, BlindRadio, Accessible IPTV Client, blindDL, SerrebiTorrent, BlindPilot, BlindFB, FastGH, FastPlay, FastSMRW, TeamTalk, Fauxdacious and Sona Media Center.
+- Windows+O [reads the text in the picture](docs/user-guide.md#windows-that-say-nothing) of a window that says nothing.
 - [Fenrir Terminal](docs/user-guide.md#fenrir-terminal) is a terminal with a screen reader of its own.
+
+### Desktop and keyboard
+
+- The Windows key opens [app search](docs/user-guide.md#app-search-and-power), with your folders and the power options.
+- [Windows shortcuts](docs/user-guide.md#windows-shortcuts) work, such as Windows+E, Windows+R, Windows+L and Windows+1 to Windows+0.
+- Tab goes around the desktop: the icons, the Super button, the running apps and the system tray.
+- [WiFi Settings](docs/user-guide.md#wifi-settings), an [App Store](docs/user-guide.md#app-store-and-software-updates), [Remove Applications](docs/user-guide.md#remove-applications) and a [Drivers](docs/user-guide.md#drivers) list, all made for the keyboard.
+- [Search](docs/user-guide.md#search-the-web) finds things on the web and reads the results as a plain list, with no web page in the way.
+
+### Sound, casting and Bluetooth
+
+- [Equalizer](docs/user-guide.md#equalizer) for every speaker, headphone and microphone. It reads Equalizer APO's files, corrects headphones and sets up gaming headsets. Installed systems get it with their updates, and the next ISO has it.
 - [Casting](docs/user-guide.md#casting): Windows+C sends the whole computer to a Chromecast, DLNA, UPnP or AirPlay device, and Windows+W sends one window. AirPlay carries sound only.
 - [Bluetooth pairing](docs/user-guide.md#bluetooth) in a window you can actually read, with the code spoken. It also shows an iPhone's or Android phone's screen here.
-- [Change boot option](docs/user-guide.md#change-boot-option) restarts into Windows without a boot menu that doesn't talk.
-- Laptops run at full speed on the charger and [save power on battery](docs/user-guide.md#laptops-and-battery).
+- [OSARA](docs/user-guide.md#reaper-with-osara) is included, so the audio editor REAPER speaks. Install REAPER from its website.
+
+### Apps
+
+- **Web and mail:** Firefox, Brave, Chrome, [Tor Browser](docs/user-guide.md#tor-browser), and Evolution for [mail and calendars](docs/user-guide.md#mail-and-calendars).
+- **Chat:** Telegram and WhatSnap are included. [Zoom, Discord, Signal and Portal for Teams](docs/user-guide.md#telegram-zoom-and-bitwarden) download at the first start, and so do Bitwarden and Edge.
+- **Media:** BlindRSS, BlindRadio, Accessible IPTV Client, FastPlay, Fauxdacious and [Sona Media Center](docs/user-guide.md#programs-from-sona).
+- **More [accessible apps](docs/user-guide.md#serrebi-apps):** blindDL, SerrebiTorrent, BlindPilot, BlindFB, FastGH, FastSMRW, TeamTalk and Paperback.
+- **[Cloud storage](docs/user-guide.md#cloud-storage):** SeaDrive, Dropbox, OneDrive, pCloud and Rclone Manager from the context menu in Caja. [iCloud](docs/user-guide.md#icloud) works in the browser, with its mail, calendars and contacts in Evolution.
+- **[Developer tools](docs/user-guide.md#developer-tools):** launchers for Claude Code, OpenAI Codex, Antigravity CLI, Muse Code and muse.ai. Each downloads on first use.
+
+### Programs from other systems
+
+- `apt-get` and [Debian programs](docs/user-guide.md#debian-programs) work next to Fedora packages and Flatpak apps, and so do [Ubuntu programs](docs/user-guide.md#ubuntu-programs) and [Arch programs](docs/user-guide.md#arch-programs) from Arch and the AUR.
+- [Snap programs](docs/user-guide.md#snap-programs) from the Snap Store work too.
+- [Windows programs](docs/user-guide.md#windows-programs) run through Wine.
+
+### Games
+
+The games themselves aren't included. SerrebiOS installs and connects them, and you bring your own copy of the ones that cost money.
+
+- [Linux Game Manager and Audiogame Manager](docs/user-guide.md#audio-games) install audio games for Linux and Windows, among them [Shadow Rine](docs/user-guide.md#shadow-rine). AGNow and a client for MUDs are included.
+- [Steam](docs/user-guide.md#steam-lutris-and-battlenet) installs itself the first time you open it. Windows games that speak through NVDA speak through Linda, without launch options.
+- One command each installs the game with its accessibility mod: [Civilization V](docs/user-guide.md#civilization-v), [Street Fighter V](docs/user-guide.md#street-fighter-v) and [Magic: The Gathering Arena](docs/user-guide.md#magic-the-gathering-arena).
+- [Forza Motorsport](docs/user-guide.md#forza-motorsport) has a setup too. It is experimental. The guide says for each game what has been tested.
+- The [Minecraft](docs/minecraft.md) launcher shortcut with the United Minecraft mod, and [Hearthstone helpers](docs/hearthstone.md).
+- AntiMicroX plays keyboard games with a gamepad. Lutris, Blender and Godot install themselves the first time you open them.
+
+### Hardware, network and updates
+
+- The installer runs in Firefox, so your screen reader works there as on any web page. It detects your hardware and downloads [drivers](docs/user-guide.md#drivers), including NVIDIA's.
 - Support for the [Sound Blaster AE-9](docs/user-guide.md#sound-blaster-ae-9) and for Broadcom Wi-Fi in older Intel Macs.
-- The system, Linda and most other apps [update themselves](docs/user-guide.md#automatic-updates).
+- Laptops run at full speed on the charger and [save power on battery](docs/user-guide.md#laptops-and-battery).
+- [Change boot option](docs/user-guide.md#change-boot-option) restarts into Windows without a boot menu that doesn't talk.
+- [NextDNS](docs/user-guide.md#nextdns) blocks ads, trackers and malicious sites in every program. [DNS Configuration](docs/user-guide.md#dns-configuration) switches to Cloudflare, Google, Quad9, OpenDNS, AdGuard and others, or your own servers.
+- The system, Linda and most other apps [update themselves](docs/user-guide.md#automatic-updates). It never restarts on its own.
 
 ## Help
 
@@ -49,11 +100,11 @@ This README is a mix of user and contributor material, and only a summary. The [
 
 Two games have guides of their own. The [Minecraft guide](docs/minecraft.md) sets up United Minecraft, and the [Hearthstone guide](docs/hearthstone.md) walks through Battle.net, the game and the Hearthstone Access patch. For a version-by-version history, see the [changelog](CHANGELOG.md).
 
-## Download and install
+## Install
 
 Already running SerrebiOS 45? [Upgrade through DNF](docs/user-guide.md#upgrade-an-existing-installation) — no reinstall required. The full app selection is optional.
 
-You need an x86-64 computer and a USB drive of at least 16 GB. Writing the image erases that drive.
+Writing the image erases the USB drive.
 
 1. Download the [live ISO (7.15 GB)](https://sourceforge.net/projects/serrebios/files/45.20261224/SerrebiOS-45.20261224.x86_64.iso/download) and its [SHA-256 checksum](https://sourceforge.net/projects/serrebios/files/45.20261224/SerrebiOS-45.20261224.x86_64.iso.sha256/download).
 2. Check the ISO against the checksum.
@@ -63,7 +114,7 @@ You need an x86-64 computer and a USB drive of at least 16 GB. Writing the image
 
 Planning to keep Windows? Read [Boot and install](docs/user-guide.md#boot-and-install) before you install next to it.
 
-The [SourceForge files page](https://sourceforge.net/projects/serrebios/files/) has the newest releases with their notes. Older ones are on the [Internet Archive](https://archive.org/search?query=serrebios).
+The [SourceForge files page](https://sourceforge.net/projects/serrebios/files/) has the newest releases with their notes.
 
 **Previous release**
 
@@ -96,7 +147,7 @@ Before a release, also run `python3 test-media.py /absolute/path/to/image.iso` o
 
 ## Contributing
 
-Pull requests are welcome on [GitHub](https://github.com/serrebidev/SerrebiOS). If SerrebiOS has been useful to you, open a PR with a fix or feature and I'll review it. [SourceForge](https://sourceforge.net/p/serrebios/code/) has the same source. Releases are on the Internet Archive and SourceForge.
+Pull requests are welcome on [GitHub](https://github.com/serrebidev/SerrebiOS). If SerrebiOS has been useful to you, open a PR with a fix or feature and I'll review it. [SourceForge](https://sourceforge.net/p/serrebios/code/) has the same source. Releases are on [SourceForge](https://sourceforge.net/projects/serrebios/files/).
 
 The source contains the image configuration, application updaters and tests. The system keeps Fedora package identifiers and signed EFI paths for compatibility.
 
