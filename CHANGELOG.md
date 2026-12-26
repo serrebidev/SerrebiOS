@@ -20,6 +20,7 @@ Installed systems already get this with their normal updates, except the seven S
 - **Plex**, **Emby**, **Sonarr**, **Radarr**, **Prowlarr** and **Jackett** are in App Store. They aren't installed until you choose them. See [Media servers](docs/user-guide.md#media-servers).
 - Ten programs from matalvernaz are in App Store, such as genericMud, PlayPalace, Ficary and Audiobook Converter. See [Programs from matalvernaz](docs/user-guide.md#programs-from-matalvernaz).
 - The repositories of **Visual Studio Code** and **Tailscale** are set up, and stay off until you turn them on. See [Repositories you can turn on](docs/user-guide.md#repositories-you-can-turn-on).
+- **NextDNS** comes back by itself after it was out of reach for a moment. Before, one short network problem at startup left you with the network's own DNS until you connected again. The ISO gets this with its first update.
 - **Forza Motorsport**: the setup no longer stops with "composed prefix module is invalid" if you tried the game with another Proton before.
 
 ## 45.20261224

@@ -6,7 +6,8 @@ off=/run/systemd/resolved.conf.d/50-nextdns.conf
 conf=/usr/local/lib/systemd/resolved.conf.d/50-nextdns.conf
 [ -f $conf ] || conf=/usr/lib/systemd/resolved.conf.d/50-nextdns.conf
 reached=
-if [ "${CONNECTIVITY_STATE:-}" != PORTAL ]; then
+state=${CONNECTIVITY_STATE:-$(LC_ALL=C nmcli -g CONNECTIVITY general)}
+if [ "${state^^}" != PORTAL ]; then
 	for server in $(sed -n 's/^DNS=\(.\)/\1/p' $conf | tr ' ' '\n' | head -n 2); do
 		case $server in *#*) port=853 ;; *) port=53 ;; esac
 		timeout 5 bash -c "</dev/tcp/${server%%#*}/$port" 2>/dev/null && reached=1 && break
@@ -19,5 +20,8 @@ else
 	[ ! -L $off ] || exit 0
 	mkdir -p "${off%/*}"
 	ln -s /dev/null $off
+	# NetworkManager says nothing when only NextDNS was out of reach for a moment, so ask again. The name lets only one run.
+	systemd-run --quiet --collect --unit=serrebios-nextdns-retry \
+		bash -c "while [ -L $off ]; do sleep 20; $0 '' up; done" 2>/dev/null
 fi
 systemctl try-reload-or-restart systemd-resolved
