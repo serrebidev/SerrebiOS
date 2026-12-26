@@ -2,12 +2,6 @@
 
 What's new in each release, newest first. If something here sounds useful, the [user guide](docs/user-guide.md) explains how to use it.
 
-## Updates since 45.20261226.2
-
-Installed systems get this with their normal updates, also those installed from the 45.20261226.2 ISO.
-
-- **Dragon Ball Z: Kakarot** no longer crashes when its accessibility mod starts. The same fix is in **Final Fantasy VIII**, **XII** and **Resonance** and in **Hogwarts Legacy**, whose mods could crash in the same way.
-
 ## 45.20261226.2
 
 Installed systems already get this with their normal updates.
@@ -22,6 +16,7 @@ Installed systems already get this with their normal updates.
 - **FastPlay, FastGH, FastEdit, FastSMRW, Postroom, Sona Media Center, Sona MUD and Sona Tools** update again on systems from an older ISO. That ISO installed them without a package. The daily update now replaces such copies with the packages by itself. Your settings stay.
 - **Forza Motorsport**: the setup no longer stops with "composed host or Prepare plan changed" after you restart the computer in the middle of it. Open Forza Motorsport again to go on where it stopped. If you start the game from Steam before the setup is finished, a notification says so. Before, the game started without Xbox.
 - **Linda** says a Windows game's title once. She repeated it whenever the game reported its window again, as in Killer Instinct.
+- **Dragon Ball Z: Kakarot** should no longer crash when its accessibility mod starts. The same fix is in **Final Fantasy VIII**, **XII** and **Resonance** and in **Hogwarts Legacy**, whose mods could crash in the same way.
 - When a game's mod can't be updated without internet, the notification says so instead of showing a broken message.
 
 ## 45.20261226
