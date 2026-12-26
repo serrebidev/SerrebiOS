@@ -4,7 +4,7 @@ A vibe-coded Linux system for blind people, built on Fedora 45 with the MATE des
 
 [![Join SerrebiProjects on Telegram](https://img.shields.io/badge/Telegram-SerrebiProjects-2CA5E0?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/SerrebiProjects)
 
-**[Download the latest release, SerrebiOS 45.20261224 (ISO, 7.15 GB)](https://sourceforge.net/projects/serrebios/files/45.20261224/SerrebiOS-45.20261224.x86_64.iso/download)**
+**[Download the latest release, SerrebiOS 45.20261226 (ISO, 7.25 GB)](https://sourceforge.net/projects/serrebios/files/45.20261226/SerrebiOS-45.20261226.x86_64.iso/download)**
 
 **Questions, bugs, or release news?** Join the [SerrebiProjects Telegram group](https://t.me/SerrebiProjects), the fastest place to get help.
 
@@ -14,8 +14,8 @@ More serrebi projects: [projects.serrebiradio.com](https://projects.serrebiradio
 
 SerrebiOS is free. Download it from SourceForge:
 
-- [SerrebiOS 45.20261224, live ISO, 7.15 GB](https://sourceforge.net/projects/serrebios/files/45.20261224/SerrebiOS-45.20261224.x86_64.iso/download)
-- [SHA-256 checksum](https://sourceforge.net/projects/serrebios/files/45.20261224/SerrebiOS-45.20261224.x86_64.iso.sha256/download), to check the download
+- [SerrebiOS 45.20261226, live ISO, 7.25 GB](https://sourceforge.net/projects/serrebios/files/45.20261226/SerrebiOS-45.20261226.x86_64.iso/download)
+- [SHA-256 checksum](https://sourceforge.net/projects/serrebios/files/45.20261226/SerrebiOS-45.20261226.x86_64.iso.sha256/download), to check the download
 - [All files on SourceForge](https://sourceforge.net/projects/serrebios/files/), with release notes
 - [SerrebiOS project page on SourceForge](https://sourceforge.net/projects/serrebios/)
 
@@ -63,6 +63,9 @@ The steps are under [Install](#install).
 
 - **Web and mail:** Firefox, Brave, Chrome, [Tor Browser](docs/user-guide.md#tor-browser), and Evolution for [mail and calendars](docs/user-guide.md#mail-and-calendars).
 - **Chat:** Telegram and WhatSnap are included. [Zoom, Discord, Signal and Portal for Teams](docs/user-guide.md#telegram-zoom-and-bitwarden) download at the first start, and so do Bitwarden and Edge.
+- **[More from Sona](docs/user-guide.md#programs-from-sona):** Sona Telegram and 14 other programs are in App Store, such as a talking dictionary, Mumble chat and a music studio.
+- **[Media servers](docs/user-guide.md#media-servers):** Plex, Emby, Jellyfin, Sonarr, Radarr, Prowlarr and Jackett are in App Store.
+- **[Programs from matalvernaz](docs/user-guide.md#programs-from-matalvernaz):** genericMud, PlayPalace, Ficary and seven others are in App Store.
 - **Media:** BlindRSS, BlindRadio, Accessible IPTV Client, FastPlay, Fauxdacious and [Sona Media Center](docs/user-guide.md#programs-from-sona).
 - **More [accessible apps](docs/user-guide.md#serrebi-apps):** blindDL, SerrebiTorrent, BlindPilot, BlindFB, FastGH, FastSMRW, TeamTalk and Paperback.
 - **[Cloud storage](docs/user-guide.md#cloud-storage):** SeaDrive, Dropbox, OneDrive, pCloud and Rclone Manager from the context menu in Caja. [iCloud](docs/user-guide.md#icloud) works in the browser, with its mail, calendars and contacts in Evolution.
@@ -81,6 +84,8 @@ The games themselves aren't included. SerrebiOS installs and connects them, and 
 - [Linux Game Manager and Audiogame Manager](docs/user-guide.md#audio-games) install audio games for Linux and Windows, among them [Shadow Rine](docs/user-guide.md#shadow-rine). AGNow and a client for MUDs are included.
 - [Steam](docs/user-guide.md#steam-lutris-and-battlenet) installs itself the first time you open it. Windows games that speak through NVDA speak through Linda, without launch options.
 - One command each installs the game with its accessibility mod: [Civilization V](docs/user-guide.md#civilization-v), [Street Fighter V](docs/user-guide.md#street-fighter-v) and [Magic: The Gathering Arena](docs/user-guide.md#magic-the-gathering-arena).
+- The same for [seven games whose mods speak through Prism](docs/user-guide.md#games-that-speak-through-prism): Cook, Serve, Delicious! 1, 2 and 3, Killer Instinct, Dragon Ball Z: Kakarot, Soulcalibur VI and Hogwarts Legacy.
+- [Accessible browser games](docs/user-guide.md#browser-games), such as Cookie Clicker and Trimps, open in windows of their own.
 - [Forza Motorsport](docs/user-guide.md#forza-motorsport) has a setup too. It is experimental. The guide says for each game what has been tested.
 - The [Minecraft](docs/minecraft.md) launcher shortcut with the United Minecraft mod, and [Hearthstone helpers](docs/hearthstone.md).
 - AntiMicroX plays keyboard games with a gamepad. Lutris, Blender and Godot install themselves the first time you open them.
@@ -106,7 +111,7 @@ Already running SerrebiOS 45? [Upgrade through DNF](docs/user-guide.md#upgrade-a
 
 Writing the image erases the USB drive.
 
-1. Download the [live ISO (7.15 GB)](https://sourceforge.net/projects/serrebios/files/45.20261224/SerrebiOS-45.20261224.x86_64.iso/download) and its [SHA-256 checksum](https://sourceforge.net/projects/serrebios/files/45.20261224/SerrebiOS-45.20261224.x86_64.iso.sha256/download).
+1. Download the [live ISO (7.25 GB)](https://sourceforge.net/projects/serrebios/files/45.20261226/SerrebiOS-45.20261226.x86_64.iso/download) and its [SHA-256 checksum](https://sourceforge.net/projects/serrebios/files/45.20261226/SerrebiOS-45.20261226.x86_64.iso.sha256/download).
 2. Check the ISO against the checksum.
 3. Write the ISO to the USB drive in raw or DD mode, or copy it to a Ventoy stick. [Which tool to use](docs/user-guide.md#boot-and-install)
 4. Start the computer from the drive. SerrebiOS starts by itself after ten seconds and speaks. It doesn't change your internal disks, so try it first.
@@ -118,7 +123,7 @@ The [SourceForge files page](https://sourceforge.net/projects/serrebios/files/) 
 
 **Previous release**
 
-SerrebiOS 45.20261223.2: [live ISO (7.15 GB)](https://sourceforge.net/projects/serrebios/files/45.20261223.2/SerrebiOS-45.20261223.2.x86_64.iso/download), [SHA-256 checksum](https://sourceforge.net/projects/serrebios/files/45.20261223.2/SerrebiOS-45.20261223.2.x86_64.iso.sha256/download) and [release page](https://sourceforge.net/projects/serrebios/files/45.20261223.2/).
+SerrebiOS 45.20261224: [live ISO (7.15 GB)](https://sourceforge.net/projects/serrebios/files/45.20261224/SerrebiOS-45.20261224.x86_64.iso/download), [SHA-256 checksum](https://sourceforge.net/projects/serrebios/files/45.20261224/SerrebiOS-45.20261224.x86_64.iso.sha256/download) and [release page](https://sourceforge.net/projects/serrebios/files/45.20261224/).
 
 ## Privacy policy
 
