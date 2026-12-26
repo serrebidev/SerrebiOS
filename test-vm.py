@@ -731,12 +731,14 @@ spoken = hear("Return", "Equalizer on", 5) + hear("alt+e", "checked", 6)
 check("App search opens Equalizer and Linda reads it", "'Equalizer'" in spoken and "Equalizer on" in spoken, spoken)
 spoken = hear("alt+f", "hertz") + hear("Down", "63 hertz") + hear("Right", "[+]1 decibels")
 time.sleep(1)
-EQ = f"{U} systemctl --user is-active serrebios-equalizer; {U} cat /home/liveuser/.config/serrebios-equalizer/devices.json"
+# Its filters run inside the sound device, so ask the devices for them.
+EQ = (f"{U} systemctl --user is-active serrebios-equalizer; for n in $({U} pw-cli ls Node | grep -oP '^\\s*id \\K[0-9]+'); do "
+      f"{U} pw-cli enum-params $n Props; done | grep -c level0:Gain; {U} cat /home/liveuser/.config/serrebios-equalizer/devices.json")
 used = run(EQ)
-check("Equalizer changes a filter with the arrow keys", "+1 decibels" in spoken and used.startswith("active") and "Fc 63 Hz Gain 1 dB" in used, spoken + used)
+check("Equalizer changes a filter with the arrow keys", "+1 decibels" in spoken and bool(re.match(r"\s*active\s+[1-9]", used)) and "Fc 63 Hz Gain 1 dB" in used, spoken + used)
 spoken = hear("alt+e", "not checked")
 off = run("sleep 1; " + EQ)
-check("Equalizer turns off again", off.startswith("inactive"), spoken + off)
+check("Equalizer turns off again", bool(re.match(r"\s*inactive\s", off)), spoken + off)
 run(f"{U} xdotool key Escape; sleep 1; rm -rf /home/liveuser/.config/serrebios-equalizer; command -v headsetcontrol")
 
 # DNS Configuration: the listed services, servers of your own, and the way back.
