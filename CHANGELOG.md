@@ -2,6 +2,12 @@
 
 What's new in each release, newest first. If something here sounds useful, the [user guide](docs/user-guide.md) explains how to use it.
 
+## Updates since 45.20261226.2
+
+Installed systems get this with their normal updates, also those installed from the 45.20261226.2 ISO.
+
+- **Dragon Ball Z: Kakarot** no longer crashes when its accessibility mod starts. The same fix is in **Final Fantasy VIII**, **XII** and **Resonance** and in **Hogwarts Legacy**, whose mods could crash in the same way.
+
 ## 45.20261226.2
 
 Installed systems already get this with their normal updates.
