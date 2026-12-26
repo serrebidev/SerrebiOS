@@ -52,7 +52,7 @@ with open(ISO, "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as 
 open(f"{WORK}/grub.cfg", "wb").write(sectors)
 subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", "-F", "raw", "-b", os.path.abspath(ISO), f"{WORK}/usb.qcow2"], check=True)
 subprocess.run(["qemu-io", "-c", f"write -s {WORK}/grub.cfg {at} {size}", f"{WORK}/usb.qcow2"], check=True, stdout=subprocess.DEVNULL)
-shutil.copy("/usr/share/OVMF/OVMF_VARS_4M.ms.fd", f"{WORK}/vars.fd")
+shutil.copy("/usr/share/edk2/ovmf/OVMF_VARS_4M.secboot.qcow2", f"{WORK}/vars.qcow2")
 
 # An internal NVMe disk with a Windows partition. Nothing may write to it before someone installs.
 DISK = f"{WORK}/windows.img"
@@ -71,8 +71,8 @@ untouched = None if INSTALL else disk_hash()
 QEMU = [
     "qemu-system-x86_64", "-enable-kvm", "-cpu", "host", "-m", "4096", "-smp", "4", "-machine", "q35,smm=on",
     "-global", "driver=cfi.pflash01,property=secure,value=on", "-global", "ICH9-LPC.disable_s3=1",
-    "-drive", "if=pflash,format=raw,unit=0,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.secboot.fd",
-    "-drive", f"if=pflash,format=raw,unit=1,file={WORK}/vars.fd",
+    "-drive", "if=pflash,format=qcow2,unit=0,readonly=on,file=/usr/share/edk2/ovmf/OVMF_CODE_4M.secboot.qcow2",
+    "-drive", f"if=pflash,format=qcow2,unit=1,file={WORK}/vars.qcow2",
     "-drive", f"if=none,id=win,format=raw,cache=unsafe,file={DISK}", "-device", "nvme,drive=win,serial=windows",
     "-display", "none", "-vga", "virtio",
     # The sound card plays into a WAV file, so the test hears what the session plays.
