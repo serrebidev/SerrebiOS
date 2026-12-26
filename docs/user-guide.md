@@ -500,7 +500,7 @@ These are not included. Find them in App Store, or run `sudo dnf install` and th
 - **SonoBus** (`sona-sonobus`) is for playing music and talking together online with very little delay.
 - **Sona Jukebox** (`sona-jukebox`) plays the same music queue on all computers in your home.
 - **Sona Studio** (`sona-studio`) makes music by ear and with the keyboard. **Sona Sound Editor** comes with it. Together with the Surge XT synthesizer it needs, it is a large download. Sona's other instruments don't come with it.
-- **Station** (`station`) broadcasts radio from the terminal.
+- **Station** (`station`) broadcasts radio from the terminal. Its command is `sona-station`.
 - **Virtual Cables** (`virtual-cables`) sends sound from one program to another.
 - **AudioVault** (`audiovault-desktop`) finds and downloads from AudioVault's catalog.
 - **Talking Maps** (`talking-maps`) has weather, places nearby and directions.
