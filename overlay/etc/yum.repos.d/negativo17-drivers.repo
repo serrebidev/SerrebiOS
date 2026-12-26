@@ -1,0 +1,20 @@
+# Drivers for Xbox's wireless adapter and for DisplayLink docks and USB monitors. Off until
+# serrebios-drivers finds one and turns its repository on. includepkgs keeps out negativo17's
+# other packages, such as its NVIDIA driver, which clashes with RPM Fusion's.
+[negativo17-xbox]
+name=Xbox controller drivers (negativo17)
+baseurl=https://negativo17.org/repos/steam/fedora-$releasever/$basearch/
+includepkgs=akmod-xone,akmod-xpadneo,akmod-xpad-noone,xpad-kmod-common
+skip_if_unavailable=1
+enabled=0
+gpgcheck=1
+gpgkey=https://negativo17.org/repos/RPM-GPG-KEY-slaanesh
+
+[negativo17-displaylink]
+name=DisplayLink driver (negativo17)
+baseurl=https://negativo17.org/repos/multimedia/fedora-$releasever/$basearch/
+includepkgs=displaylink,xorg-x11-displaylink,akmod-evdi,libevdi
+skip_if_unavailable=1
+enabled=0
+gpgcheck=1
+gpgkey=https://negativo17.org/repos/RPM-GPG-KEY-slaanesh

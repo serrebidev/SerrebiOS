@@ -424,6 +424,16 @@ If you were offline, the installed system checks again a few minutes after start
 
 **Secure Boot** blocks NVIDIA's driver, the Sound Blaster AE-9 driver and Broadcom's Wi-Fi driver. Turn it off in the firmware settings to use them, before you install if you can. With Secure Boot on, NVIDIA cards stay on nouveau. The Broadcom driver is in the image and loads only for cards that need it.
 
+**Xbox wireless adapter.** The USB adapter for Xbox controllers gets its driver from [negativo17](https://negativo17.org/xbox-controller-drivers/) by itself. That driver then handles every Xbox controller on this PC, also on a cable. Without the adapter, controllers use the kernel's own drivers.
+
+**DisplayLink docks and USB monitors** get DisplayLink's driver, also from [negativo17](https://negativo17.org/displaylink-silicon-motion-usb-displays-and-xr-glasses/), by itself. Restart if the monitor stays black.
+
+**Razer** keyboards and mice work without a driver. **Drivers** also offers [OpenRazer](https://openrazer.github.io/), for lighting, battery level and sensitivity. It installs only when you press Alt+U and agree. Restart, then open **RazerGenie** from app search.
+
+I have not tried these three with real devices. Their repositories stay off until you have the hardware, and Secure Boot blocks these drivers too.
+
+**Printers.** Drivers for older Samsung and Xerox laser printers and for Brother label printers are included. On an older installation, run `sudo dnf5 install splix ptouch-driver`.
+
 **Fingerprint readers.** A Goodix reader with ID `27c6:550a`, found in some Lenovo laptops, gets its driver from a [third-party repository](https://copr.fedorainfracloud.org/coprs/antiderivative/libfprint-tod-goodix-0.0.9/). To use it, run `fprintd-enroll`, then `sudo authselect enable-feature with-fingerprint`.
 
 **Lenovo laptops.** Open **Lenovo Vantage** from app search. It can stop charging at about 80 percent to spare the battery, power USB devices while the laptop sleeps, and change the fan mode, the power profile and Fn Lock. It shows only the settings your laptop has, and asks for your password when it opens. On an installed system without it, run `sudo dnf5 install serrebios-vantage`.

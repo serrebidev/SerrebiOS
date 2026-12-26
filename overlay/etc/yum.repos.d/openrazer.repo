@@ -1,0 +1,10 @@
+# OpenRazer's own repository: lighting, battery level and sensitivity of Razer devices. Off until
+# you install it with serrebios-drivers.
+[openrazer]
+name=OpenRazer
+baseurl=https://download.opensuse.org/repositories/hardware:/razer/Fedora_$releasever/
+includepkgs=openrazer-meta,openrazer-daemon,openrazer-kernel-modules-dkms,python3-openrazer,razergenie,libopenrazer
+skip_if_unavailable=1
+enabled=0
+gpgcheck=1
+gpgkey=https://download.opensuse.org/repositories/hardware:/razer/Fedora_$releasever/repodata/repomd.xml.key

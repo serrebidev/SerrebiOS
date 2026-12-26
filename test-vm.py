@@ -978,14 +978,15 @@ PC = {"pci:v000010DEd00001F08sv00001028sd00003758bc03sc00i00": "nouveau", "pci:v
 missing = [alias for alias, module in PC.items() if module not in run(f"modprobe -R '{alias}'").split()]
 firmware = run("cd /usr/lib/firmware && ls ath10k/QCA6174/hw3.0/board-2.bin* iwlwifi-so-a0-hr-b0-89* iwlwifi-9000-pu-b0-jf-b0-* "
                "intel/ibt-19-0-4.sfi* intel/ibt-17-16-1.sfi* intel/sof/sof-rpl.ri* i915/adlp_dmc.bin* rtl_nic/rtl8168h-2.fw* 2>&1; modinfo -n btusb uvcvideo ucsi_ccg alienware_wmi xpad tun ovpn; "
-               "rpm -q thermald tailscale printer-driver-brlaser sane-airscan fwupd NetworkManager-{openvpn,l2tp,pptp,sstp,strongswan}-gnome")
+               "rpm -q thermald tailscale printer-driver-brlaser splix ptouch-driver sane-airscan fwupd NetworkManager-{openvpn,l2tp,pptp,sstp,strongswan}-gnome")
 check("The three reference PCs' hardware has drivers", not missing and "cannot access" not in firmware
       and "ERROR" not in firmware and "not installed" not in firmware, f"{missing}\n{firmware}")
 found = run("serrebios-drivers match pci:v000010DEd00001F08sv0sd0bc03sc00i00; serrebios-drivers match pci:v000010DEd00001B81sv0sd0bc03sc00i00; "
             "serrebios-drivers match pci:v000014E4d00004331sv0sd0bc02sc80i00; serrebios-drivers match pci:v0000168Cd0000003Esv0sd0bc02sc80i00; "
-            "serrebios-drivers match usb:v27C6p550Ad0100")
+            "serrebios-drivers match usb:v27C6p550Ad0100; serrebios-drivers match usb:v045Ep02FE; serrebios-drivers match usb:v17E9p6006; "
+            "serrebios-drivers match usb:v045Ep0B12")
 check("Driver detection picks the right package", found.split() == [
-    "xorg-x11-drv-nvidia", "xorg-x11-drv-nvidia-580xx", "broadcom-wl", "none", "libfprint-tod-goodix"], found)
+    "xorg-x11-drv-nvidia", "xorg-x11-drv-nvidia-580xx", "broadcom-wl", "none", "libfprint-tod-goodix", "akmod-xone", "displaylink", "none"], found)
 hardware = run(f"{U} serrebios-drivers list", 180)
 print(hardware)
 check("The driver list shows this VM's hardware and the update check", "Working." in hardware and "driver e1000e" in hardware

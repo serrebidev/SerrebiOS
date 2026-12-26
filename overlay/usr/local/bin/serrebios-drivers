@@ -8,6 +8,7 @@ serrebios-drivers match MODALIAS   the package with a driver for this hardware I
 """
 import gzip
 import os
+import pwd
 import re
 import subprocess
 import sys
@@ -23,10 +24,15 @@ AE9_PAGE = "https://support.creative.com/downloads/download.aspx?nDownloadId=100
 PCI_CLASSES = {1, 2, 3, 4, 7, 9, 0xD, 0xE}
 # The one driver here that runs as a program, not in the kernel. It replaces Fedora's libfprint.
 FINGERPRINT = "libfprint-tod-goodix"
+XBOX, DISPLAYLINK, RAZER = "akmod-xone", "displaylink", "openrazer-meta"
+# Their repositories stay off until this hardware is there. The packages to install with each.
+EXTRA = {XBOX: ("negativo17-xbox", [XBOX]),
+         DISPLAYLINK: ("negativo17-displaylink", [DISPLAYLINK, "xorg-x11-displaylink", "akmod-evdi"]),
+         RAZER: ("openrazer", [RAZER, "razergenie"])}
 DRIVER_PACKAGES = ("kernel", "kernel-core", "kernel-modules*", "kernel-devel*", "*-firmware", "linux-firmware*",
                    "microcode_ctl", "akmod-*", "*nvidia*", "broadcom-wl", "creative-ae9", "mesa-*", "libva-*",
                    "alsa-*", "sane-*", "cups-filters*", "hplip*", "gutenprint*", "printer-driver-*", "libfprint*",
-                   "fwupd*")
+                   "fwupd*", "displaylink", "xpad-kmod-common", "openrazer-*")
 
 
 def read(*command):
@@ -35,7 +41,10 @@ def read(*command):
 
 def catalog():
     """RPM Fusion publishes which hardware IDs each of its driver packages supports."""
-    drivers = [(FINGERPRINT, ["usb:v27c6p550a*"])]
+    drivers = [(FINGERPRINT, ["usb:v27c6p550a*"]),
+               # Only the wireless adapters: controllers on a cable or Bluetooth work with the kernel's drivers.
+               (XBOX, [f"usb:v045ep{product}*" for product in ("02e6", "02f9", "02fe", "091e")]),
+               (DISPLAYLINK, ["usb:v17e9p*"]), (RAZER, ["usb:v1532p*"])]
     for path in Path("/usr/share/swcatalog/xml").glob("rpmfusion-*.xml.gz"):
         with gzip.open(path) as stream:
             for component in ET.parse(stream).getroot().iter("component"):
@@ -102,9 +111,14 @@ def survey():
     drivers, secure, rows = catalog(), secure_boot(), []
     for device in devices(read("udevadm", "info", "--export-db").stdout):
         name, driver, package = device["name"], device["driver"], match(device["modalias"], drivers)
-        fallback = driver == "nouveau"
+        # The kernel takes the Xbox adapter for a Wi-Fi stick. It drives old DisplayLink chips itself, with udl.
+        fallback = driver == "nouveau" or package == XBOX and driver == "mt76x2u"
         ok = works(device)
         blocked = secure and package != FINGERPRINT
+        if package == DISPLAYLINK and "udl" in driver or package == RAZER and "usbhid" not in driver:
+            package = ""
+        elif package == DISPLAYLINK:
+            ok = False  # Its sound and network parts have drivers, its picture has none.
         hidden = Path("/sys" + device["path"], "remapped_nvme")
         if hidden.exists() and int(hidden.read_text()):
             rows.append((0, "Disk hidden. Intel RAID mode hides an NVMe disk from Linux. Change the storage mode to AHCI in "
@@ -113,9 +127,13 @@ def survey():
             continue
         if ok and device["ae9"] and read("ae9-get-firmware", "--check").returncode:
             rows.append((0, f"Needs firmware. {name}. Install and update opens Creative's download page.", "", device))
+        elif package == RAZER and not installed(package):
+            rows.append((2, f"Working. {name}, driver {driver}. OpenRazer adds its lighting, battery and sensitivity settings. "
+                            + ("Turn off Secure Boot in the firmware settings first." if blocked
+                               else "Install and update adds it."), package, device))
         elif ok and not (fallback and package):
             rows.append((3, f"Working. {name}, driver {driver}", "", device))
-        elif package == FINGERPRINT and installed(package):
+        elif package in (FINGERPRINT, DISPLAYLINK) and installed(package) and not blocked:
             rows.append((3, f"Working. {name}, driver {package}", "", device))
         elif (package and installed(package)) or device["ae9"]:
             why = "Secure Boot blocks it. Turn off Secure Boot in the firmware settings." if blocked else "Restart the PC."
@@ -129,7 +147,7 @@ def survey():
         elif device["class"] is None:
             rows.append((2, f"No system driver. {name}. An app may use this USB device directly.", "", device))
         else:
-            rows.append((0, f"Not working. {name}. No driver or firmware found in Fedora or RPM Fusion.", "", device))
+            rows.append((0, f"Not working. {name}. No driver or firmware found.", "", device))
     return sorted(rows, key=lambda row: row[:2])
 
 
@@ -189,7 +207,8 @@ def ae9_firmware():
 
 def install(auto):
     rows, failed = survey(), 0
-    packages = sorted({package for _, _, package, _ in rows if package})
+    # Razer devices work without OpenRazer, so only a person decides about it.
+    packages = sorted({package for _, _, package, _ in rows if package and not (auto and package == RAZER)})
     yes = ["-y"] if auto else []
     if FINGERPRINT in packages:
         packages.remove(FINGERPRINT)
@@ -201,8 +220,15 @@ def install(auto):
     if packages:
         if any("nvidia" in package for package in packages):
             packages.append("libva-nvidia-driver")  # Video decoding in browsers and players.
+        for package in EXTRA.keys() & set(packages):
+            repository, names = EXTRA[package]
+            failed |= root("dnf5", "config-manager", "setopt", f"{repository}.enabled=1")
+            packages += names[1:]
         # A legacy NVIDIA series replaces another one.
         failed |= root("dnf5", *yes, "--refresh", "install", "--allowerasing", *packages)
+        if RAZER in packages and installed(RAZER) and os.geteuid():
+            # Its service only talks to members of this group.
+            failed |= root("gpasswd", "-a", pwd.getpwuid(os.getuid()).pw_name, "plugdev")
     if not auto:  # dnf5-automatic keeps installed packages current by itself.
         failed |= root("dnf5", "--refresh", "upgrade", *driver_packages())
     if packages or not auto:

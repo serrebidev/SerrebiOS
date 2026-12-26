@@ -148,6 +148,9 @@ cups
 cups-filters
 ipp-usb
 printer-driver-brlaser
+# Older Samsung and Xerox laser printers, and Brother label printers.
+splix
+ptouch-driver
 gutenprint-cups
 hplip
 sane-airscan
