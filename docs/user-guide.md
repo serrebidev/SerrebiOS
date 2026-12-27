@@ -458,6 +458,8 @@ I have not tried these three with real devices. Their repositories stay off unti
 
 Tab through your addresses. Press Ctrl+A and Ctrl+C to copy one. Press Alt+T for the Tailscale menu, including **Exit Nodes** and **More settings**. The tray icon starts at login for the authorized account. Press Windows+B and use the arrow keys to find it. If you quit the tray, open **Tailscale** again to restart it.
 
+In either menu, choose **Devices** and press Right Arrow. Select a device and press Enter to copy its IP address. The list includes this computer and offline devices visible to Tailscale. It uses IPv4 when available, otherwise IPv6.
+
 **WireGuard** is included too. It's a private tunnel to another network or a VPN service, set up with a small config file the other side gives you. Nothing is connected until you add a tunnel. Import the config as a new WireGuard connection in Network Settings, or save it in `/etc/wireguard` and start it with `sudo wg-quick up name`, replacing name with the config's name. Stop it with `sudo wg-quick down name`.
 
 ## Sound Blaster AE-9

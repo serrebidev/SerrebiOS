@@ -3,30 +3,27 @@
 import json
 import os
 import pwd
+import signal
 import subprocess
 import sys
-import time
 
-import dbus
+import dbus.service
+from dbus.mainloop.glib import DBusGMainLoop
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gtk
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, GdkPixbuf, Gio, GLib, GLibUnix, Gtk
 
 cli = "/usr/bin/tailscale"
-bus = dbus.SessionBus()
 
 
-def tray():
-    for name in bus.list_names():
-        if name.startswith("org.kde.StatusNotifierItem-"):
-            try:
-                item = bus.get_object(name, "/StatusNotifierItem", introspect=False)
-                props = dbus.Interface(item, "org.freedesktop.DBus.Properties")
-                if props.Get("org.kde.StatusNotifierItem", "Id", timeout=1) == "tailscale":
-                    return name, props.Get("org.kde.StatusNotifierItem", "Menu", timeout=1)
-            except dbus.DBusException:
-                continue
+class TrayWatcher(dbus.service.Object):
+    """Receive the Tailscale icon on our private bus instead of the panel's bus."""
+    @dbus.service.method("org.kde.StatusNotifierWatcher", in_signature="s", out_signature="", sender_keyword="sender")
+    def RegisterStatusNotifierItem(self, service, sender=None):
+        # The tray sends its object path. Reply before asking it for the menu.
+        GLib.idle_add(self.ready, sender, service)
 
 
 def message(text, buttons=Gtk.ButtonsType.CLOSE):
@@ -34,6 +31,46 @@ def message(text, buttons=Gtk.ButtonsType.CLOSE):
     result = dialog.run()
     dialog.destroy()
     return result
+
+
+def status():
+    try:
+        return json.loads(subprocess.check_output([cli, "status", "--json"], timeout=3))
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return {}
+
+
+def devices(state):
+    nodes = [state.get("Self") or {}, *(state.get("Peer") or {}).values()]
+    for node in sorted(nodes, key=lambda n: (n.get("HostName") or n.get("DNSName") or "").casefold()):
+        addresses = node.get("TailscaleIPs") or []
+        if addresses:
+            ip = next((a for a in addresses if ":" not in a), addresses[0])
+            name = node.get("HostName") or (node.get("DNSName") or "").split(".")[0]
+            yield name or ip, ip
+
+
+def copy_ip(row, ip):
+    clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+    clipboard.set_text(ip, -1)
+    clipboard.store()
+    row.get_accessible().emit("announcement", "IP copied.")
+
+
+def devices_menu():
+    state = status()
+    row = Gtk.MenuItem(label="Devices")
+    submenu = Gtk.Menu()
+    for name, ip in devices(state):
+        device = Gtk.MenuItem(label=f"{name}, {ip}" if name != ip else ip)
+        device.connect("activate", copy_ip, ip)
+        submenu.append(device)
+    if not submenu.get_children():
+        empty = Gtk.MenuItem(label="No devices" if state else "Devices unavailable")
+        empty.set_sensitive(False)
+        submenu.append(empty)
+    row.set_submenu(submenu)
+    return row
 
 
 def fill_menu(menu, remote, children):
@@ -72,12 +109,124 @@ def refresh(menu, remote):
     try:
         _, layout = remote.GetLayout(0, -1, ["label", "type", "enabled", "visible", "toggle-type", "toggle-state"])
         fill_menu(menu, remote, layout[2])
+        row = devices_menu()
+        index = next((i + 1 for i, child in enumerate(menu.get_children())
+                      if (child.get_label() or "").startswith("This Device")), 0)
+        menu.insert(row, index)
+        row.show_all()
     except dbus.DBusException:
         message("Could not read the Tailscale tray. Close and reopen Tailscale.")
 
 
+def show_window(app, remote):
+    if app.get_windows():
+        app.get_windows()[0].present()
+        return
+    info = status()
+    window = Gtk.ApplicationWindow(application=app, title="Tailscale")
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin=16)
+    window.add(box)
+    state = info.get("BackendState", "Unavailable")
+    box.add(Gtk.Label(label="Status: " + {"Running": "Connected", "NeedsLogin": "Sign in required"}.get(state, state)))
+    for address in info.get("TailscaleIPs") or []:
+        entry = Gtk.Entry(text=address, editable=False, width_chars=len(address))
+        entry.get_accessible().set_name("Tailscale IPv6 address" if ":" in address else "Tailscale IPv4 address")
+        box.add(entry)
+    button = Gtk.MenuButton(label="_Tailscale menu", use_underline=True)
+    menu = Gtk.Menu()
+    menu.connect("show", refresh, remote)
+    button.set_popup(menu)
+    box.add(button)
+    window.show_all()
+
+
+def run_tray(app, bus, address):
+    def ready(sender, path):
+        try:
+            attach_menu(app, bus, sender, path)
+        except dbus.DBusException:
+            app.quit()
+        else:
+            GLib.source_remove(timeout)
+
+    watcher = TrayWatcher(bus, "/StatusNotifierWatcher")
+    watcher.ready = ready
+    bus.request_name("org.kde.StatusNotifierWatcher")
+    backend = subprocess.Popen([cli, "systray"], env=dict(os.environ, DBUS_SESSION_BUS_ADDRESS=address))
+    try:
+        GLib.child_watch_add(GLib.PRIORITY_DEFAULT, backend.pid, lambda *_: app.quit())
+        timeout = GLib.timeout_add_seconds(5, app.quit)
+        GLibUnix.signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, app.quit)
+        app.hold()
+        app.run(sys.argv)
+        if app.requested and not hasattr(app, "tray_icon"):
+            message("The Tailscale tray did not start. Run tailscale systray in MATE Terminal for details.")
+    finally:
+        if backend.poll() is None:
+            backend.terminate()
+            backend.wait()
+
+
+def attach_menu(app, bus, service, path):
+    notifier = bus.get_object(service, path)
+    props = dbus.Interface(notifier, "org.freedesktop.DBus.Properties")
+    path = props.Get("org.kde.StatusNotifierItem", "Menu")
+    remote = dbus.Interface(bus.get_object(service, path), "com.canonical.dbusmenu")
+    icon = Gtk.StatusIcon(title="Tailscale")
+    # MATE focuses the embedded image, not the surrounding tray window.
+    for window in Gtk.Window.list_toplevels():
+        if isinstance(window, Gtk.Plug) and window.get_title() == "Tailscale":
+            window.get_child().get_accessible().set_name("Tailscale")
+    menu = Gtk.Menu()
+    menu.connect("show", refresh, remote)
+
+    def popup(icon, button, timestamp):
+        menu.popup(None, None, Gtk.StatusIcon.position_menu, icon, button, timestamp)
+        menu.select_first(True)
+
+    def update_icon():
+        data = props.GetAll("org.kde.StatusNotifierItem", byte_arrays=True)
+        icon.props.tooltip_text = "Tailscale: " + data["Title"]
+        if data.get("IconPixmap"):
+            width, height, argb = data["IconPixmap"][0]
+            # StatusNotifier sends ARGB, GdkPixbuf expects RGBA.
+            rgba = bytearray(argb)
+            for channel in range(4):
+                rgba[channel::4] = argb[(channel + 1) % 4::4]
+            icon.props.pixbuf = GdkPixbuf.Pixbuf.new_from_bytes(
+                GLib.Bytes.new(rgba), GdkPixbuf.Colorspace.RGB, True, 8, width, height, width * 4)
+        else:
+            icon.props.icon_name = "network-vpn"
+
+    icon.connect("activate", lambda i: popup(i, 0, Gtk.get_current_event_time()))
+    icon.connect("popup-menu", popup)
+    for event in ("NewIcon", "NewTitle"):
+        notifier.connect_to_signal(event, update_icon, dbus_interface="org.kde.StatusNotifierItem")
+    update_icon()
+    app.tray_icon = icon
+    app.remote = remote
+    if app.requested:
+        show_window(app, remote)
+
+
+def launch(app, command):
+    if "--tray" not in command.get_arguments():
+        app.requested = True
+        if app.remote:
+            show_window(app, app.remote)
+    return 0
+
+
 def main():
     background = "--tray" in sys.argv
+    app = Gtk.Application(application_id="org.serrebios.Tailscale", flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
+    app.requested = False
+    app.remote = None
+    app.connect("command-line", launch)
+    app.register()
+    if app.get_is_remote():
+        app.run(sys.argv)
+        return
     # Reading profiles requires the same local permissions as the tray.
     if subprocess.run([cli, "switch", "--list"], capture_output=True).returncode:
         if background:
@@ -91,42 +240,17 @@ def main():
             return
         subprocess.run(["pkexec", cli, "set", "--operator=" + user], check=True)
 
-    item = tray()
-    if not item:
-        if background:
-            os.execl(cli, cli, "systray")
-        subprocess.Popen([cli, "systray"], start_new_session=True, stdout=subprocess.DEVNULL,
-                         stderr=subprocess.DEVNULL)
-        for _ in range(50):
-            time.sleep(0.1)
-            item = tray()
-            if item:
-                break
-    if background:
-        return
-    if not item:
-        message("The Tailscale tray did not start. Run tailscale systray in MATE Terminal for details.")
-        return
-
-    status = json.loads(subprocess.check_output([cli, "status", "--json"]))
-    window = Gtk.Window(title="Tailscale")
-    window.connect("destroy", Gtk.main_quit)
-    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin=16)
-    window.add(box)
-    state = status["BackendState"]
-    box.add(Gtk.Label(label="Status: " + {"Running": "Connected", "NeedsLogin": "Sign in required"}.get(state, state)))
-    for address in status.get("TailscaleIPs") or []:
-        entry = Gtk.Entry(text=address, editable=False, width_chars=len(address))
-        entry.get_accessible().set_name("Tailscale IPv6 address" if ":" in address else "Tailscale IPv4 address")
-        box.add(entry)
-    button = Gtk.MenuButton(label="_Tailscale menu", use_underline=True)
-    remote = dbus.Interface(bus.get_object(*item), "com.canonical.dbusmenu")
-    menu = Gtk.Menu()
-    menu.connect("show", refresh, remote)
-    button.set_popup(menu)
-    box.add(button)
-    window.show_all()
-    Gtk.main()
+    # Keep the stock tray's actions and icon on a private bus. Only our menu appears on the panel.
+    DBusGMainLoop(set_as_default=True)
+    daemon = subprocess.Popen(["dbus-daemon", "--session", "--nofork", "--print-address=1"],
+                              stdout=subprocess.PIPE, text=True)
+    try:
+        address = daemon.stdout.readline().strip()
+        bus = dbus.bus.BusConnection(address)
+        run_tray(app, bus, address)
+    finally:
+        daemon.terminate()
+        daemon.wait()
 
 
 if __name__ == "__main__":
