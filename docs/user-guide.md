@@ -320,6 +320,8 @@ The [RHVoice repository](https://axelek.pl/asael/rhvoice/) is enabled after a de
 
 For the English voice Alan with Speech Dispatcher, run `sudo dnf install speech-dispatcher-rhvoice rhvoice-voice-alan`. Replace `rhvoice-voice-alan` with another voice if you prefer. To install all voices, run `sudo dnf install rhvoice-all`.
 
+After installation, run `rhvoice-configure-speech-dispatcher --reload` as your regular user, without sudo. Check that `spd-say -O` lists `rhvoice` and `spd-say -o rhvoice -L` lists your voices. Restart Linda with Ctrl+Alt+N. Choose **Speech Dispatcher** with Linda+Ctrl+S. In speech settings, set **Output module** to **rhvoice** before choosing a **Voice**.
+
 If DNF asks you to import the RHVoice key, check the fingerprint before accepting. DNF may ask twice, once for repository metadata and once for packages.
 
 `A263 A416 C89A D771 63AC 16C0 7CE0 7DB3 9AD2 DB61`
