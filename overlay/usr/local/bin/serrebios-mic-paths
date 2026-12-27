@@ -1,0 +1,19 @@
+#!/bin/bash
+# Some combo jacks report a mic even for ordinary headphones. Keep the
+# internal input eligible, without forcing a default or changing other inputs.
+set -eu
+runtime=$1
+stock=/usr/share/alsa-card-profile/mixer/paths
+rm -f "$runtime/paths.env"
+[ -z "${ACP_PATHS_DIR:-}" ] && [ -d "$stock" ] || exit 0
+paths=$(mktemp -d "$runtime/paths.XXXXXXXX")
+for file in "$stock"/*; do
+    case ${file##*/} in
+        analog-input-internal-mic.conf|analog-input-internal-mic-always.conf)
+            sed '/^\[Jack Mic\]$/,/^$/s/^state.plugged = no$/state.plugged = yes/' \
+                "$file" > "$paths/${file##*/}" ;;
+        *) ln -s "$file" "$paths/" ;;
+    esac
+done
+# Only switch after every path is ready. systemd clears the directory on stop.
+printf 'ACP_PATHS_DIR=%s\n' "$paths" > "$runtime/paths.env"

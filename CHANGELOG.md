@@ -2,6 +2,10 @@
 
 What's new in each release, newest first. If something here sounds useful, the [user guide](docs/user-guide.md) explains how to use it.
 
+## 45.20261227
+
+- On computers that mistake ordinary headphones for a headset, the built-in microphone stays available. You can still choose a headset microphone in Sound Preferences. After updating an installed system, log out and back in.
+
 ## 45.20261226.3
 
 Installed systems already get this with their normal updates.
