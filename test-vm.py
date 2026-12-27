@@ -782,6 +782,7 @@ check("App search opens Check camera shutter and Linda says the result", "No cam
 fenrir = run(f"{U} fenrir -write-config /tmp/fenrir-live.toml; grep -E '^(module|rate) ' /tmp/fenrir-live.toml; "
              # SELinux stops the speech service when this root shell starts it, so let the user's own manager do it.
              f"{U} systemd-run --user --quiet --pipe --wait spd-say -O")
+check("Speech Dispatcher offers eSpeak NG", "espeak-ng" in fenrir.splitlines(), fenrir)
 check("Fenrir uses ReLoq C at Linda's speed", "module = 'reloq'" in fenrir and "rate = 22" in fenrir and "\nreloq" in fenrir.replace("\r", ""), fenrir)
 
 console = run("systemctl is-enabled fenrir.service; chvt 3; sleep 7; pgrep -f '^/opt/fenrir/fenri[r]' && echo reads; "

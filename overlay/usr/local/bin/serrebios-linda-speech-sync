@@ -260,8 +260,43 @@ def write_if_changed(path, content):
     return True
 
 
+def choose_voice(path):
+    title = "--title=Speech Dispatcher Voice"
+    if not Path("/usr/lib64/speech-dispatcher-modules/sd_espeak-ng").exists():
+        subprocess.run(["zenity", "--error", title, "--text=Install speech-dispatcher-espeak-ng first."])
+        return
+    if path.exists():
+        text = path.read_text(encoding="utf-8")
+        if not text.startswith(HEADER):
+            subprocess.run(["zenity", "--info", title,
+                            f"--text=You have a custom configuration. Set DefaultModule espeak-ng in {path}."])
+            return
+    else:
+        text = HEADER + Path("/etc/speech-dispatcher/speechd.conf").read_text(encoding="utf-8")
+    espeak = "DefaultModule espeak-ng" in text.splitlines()
+    current, choice = ("eSpeak NG", "ReLoq C") if espeak else ("ReLoq C", "eSpeak NG")
+    result = subprocess.run([
+        "zenity", "--question", title, "--default-cancel", f"--ok-label=Use {choice}", "--cancel-label=Cancel",
+        f"--text=Speech Dispatcher uses {current}. Switch to {choice} for your account? Linda keeps her own voice.",
+    ])
+    if result.returncode:
+        return
+    module = "reloq" if espeak else "espeak-ng"
+    if path.exists():
+        text = path.read_text(encoding="utf-8")
+        if not text.startswith(HEADER):
+            return
+    write_if_changed(path, render(text, {"DefaultModule": module}))
+    subprocess.run(["zenity", "--info", title,
+                    f"--text=Log out and back in to use {choice} with Speech Dispatcher."])
+
+
 def main():
     home = Path.home()
+    config = home / ".config" / "speech-dispatcher"
+    speechd = config / "speechd.conf"
+    if sys.argv[1:] == ["--choose-voice"]:
+        return choose_voice(speechd)
     found = read_linda_speech(home / ".config" / "linda" / "nvda.ini")
     if found is None:
         return 0
@@ -271,7 +306,8 @@ def main():
               "be carried over; keeping the previous configuration",
               file=sys.stderr)
         return 0
-    config = home / ".config" / "speech-dispatcher"
+    if speechd.exists() and "DefaultModule espeak-ng" in speechd.read_text(encoding="utf-8").splitlines():
+        values["speechd"]["DefaultModule"] = "espeak-ng"
     # Existing accounts can have hand-written settings from before speech sync.
     # One such file must not keep the other from following Linda.
     def ours(path):

@@ -4,6 +4,7 @@ What's new in each release, newest first. If something here sounds useful, the [
 
 ## Desktop update for installed systems, December 27, 2026
 
+- Open **Speech Dispatcher Voice** to choose eSpeak NG for your account. ReLoq C remains the default. Linda keeps her own voice.
 - Open **Tailscale** from app search to copy your addresses or press Alt+T for settings. Once you authorize your account, the tray icon starts at login.
 - You can now install [RHVoice voices](docs/user-guide.md#rhvoice) from axelek.pl through DNF. The update enables the repository and leaves your current voice unchanged.
 - On computers that mistake ordinary headphones for a headset, the built-in microphone stays available. You can still choose a headset microphone in Sound Preferences. After updating an installed system, log out and back in.

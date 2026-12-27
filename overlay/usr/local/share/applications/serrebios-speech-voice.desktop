@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Speech Dispatcher Voice
+Comment=Choose eSpeak NG or ReLoq C for apps without changing Linda's voice
+Exec=/usr/local/bin/serrebios-linda-speech-sync --choose-voice
+Icon=preferences-desktop-accessibility
+Categories=Settings;Accessibility;
+Keywords=Speech;eSpeak NG;ReLoq;Synthesizer;

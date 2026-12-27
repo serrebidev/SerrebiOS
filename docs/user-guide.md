@@ -79,6 +79,8 @@ When a window has no text that a screen reader can find, such as a stuck game in
 
 Linda starts with ReLoq C for new users. Press Linda+Ctrl+S to choose another synthesizer. New audio outputs start at 70% and microphones at 31%, and WirePlumber remembers whatever you change them to.
 
+To change the voice for apps that use Speech Dispatcher, open **Speech Dispatcher Voice** from app search. Choose **Use eSpeak NG**, then log out and back in. Open it again to switch back to **ReLoq C**. This choice stays in your account when Linda's settings change. It leaves Linda, the login screen and other accounts alone. Apps that choose their own synthesizer keep using it.
+
 Only Linda speaks in your session. Orca speaks only at the login screen, and nothing starts it once you're signed in, so you never get two voices reading the same program at once. That goes for programs in the Debian, Ubuntu and Arch containers too: they get no screen reader of their own, because Linda reads them.
 
 - Programs that don't choose their own voice or speed, including those in the Debian, Ubuntu and Arch containers, use Linda's speech settings. Change Linda's and theirs follow. So do Windows programs with a voice of their own (SAPI), in the default Wine folder and in Audiogame Manager's. This works while Linda uses ReLoq C, her usual synthesizer.

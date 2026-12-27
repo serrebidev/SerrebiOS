@@ -87,6 +87,7 @@ curl
 # serrebi-hearthstone-deps when the Hearthstone staging helper installs it).
 # OpenEVV's Speech Dispatcher module is the serrebios-openevv package.
 speech-dispatcher-utils
+speech-dispatcher-espeak-ng
 # Orca is the login screen's reader only. In the session only Linda speaks: the skel
 # autostart shadow keeps Orca from starting there, and serrebios-session-guard never
 # starts it. Do not read this line as a second session screen reader.
