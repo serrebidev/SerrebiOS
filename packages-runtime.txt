@@ -163,6 +163,7 @@ bolt
 # Programs that calculate on Intel graphics (OpenCL).
 intel-opencl
 tailscale
+python3-dbus
 wireguard-tools
 # Tor Browser Launcher: downloads and verifies Tor Browser. The tor package
 # it pulls in keeps its service off; Tor Browser's own tor runs only while

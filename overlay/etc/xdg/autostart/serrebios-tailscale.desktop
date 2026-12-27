@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Tailscale tray
+TryExec=/usr/bin/tailscale
+Exec=/usr/local/bin/serrebios-tailscale --tray
+OnlyShowIn=MATE;
+NoDisplay=true

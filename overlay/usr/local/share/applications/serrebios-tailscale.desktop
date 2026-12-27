@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Tailscale
+Comment=Copy your Tailscale address and manage your connection
+TryExec=/usr/bin/tailscale
+Exec=/usr/local/bin/serrebios-tailscale
+Icon=network-vpn
+Categories=Network;
+Keywords=VPN;IP;Tailnet;

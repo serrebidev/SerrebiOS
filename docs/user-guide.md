@@ -324,7 +324,7 @@ If DNF asks you to import the RHVoice key, check the fingerprint before acceptin
 
 ### Repositories you can turn on
 
-The repositories of **Visual Studio Code** and **Tailscale** are set up, but off. Nothing comes from them until you turn one on in MATE Terminal:
+The repositories of **Visual Studio Code** and **Tailscale** are set up, but off. Fedora already supplies Tailscale. To use the vendor repositories, run these commands in MATE Terminal:
 
 - Visual Studio Code: `sudo dnf5 config-manager setopt code.enabled=1`, then `sudo dnf install code`
 - Tailscale: `sudo dnf5 config-manager setopt tailscale-stable.enabled=1`, then `sudo dnf install tailscale`
@@ -450,7 +450,9 @@ I have not tried these three with real devices. Their repositories stay off unti
 
 **Hidden disks.** If Drivers reports one, Intel RAID mode is keeping an NVMe disk out of reach of Linux and of the SerrebiOS installer. Change the storage mode from RAID or RST to AHCI in the firmware settings. A Windows installation on that disk can stop starting after this change, so prepare Windows for AHCI and back up first.
 
-**Tailscale** is included and its service runs from the start. It's a private network that connects your own computers as if they were all at home on the same network. Nothing joins a network until you sign in: run `tailscale up`, open the sign-in link it shows, and sign in with your Tailscale account. To leave again, run `sudo tailscale down`.
+**Tailscale** connects your computers over a private network. Open **Tailscale** from app search. On first use, you can authorize your account to manage Tailscale without sudo. This replaces the previous operator on a shared computer. To sign in from MATE Terminal, run `tailscale up` and open the link it gives you.
+
+Tab through your addresses. Press Ctrl+A and Ctrl+C to copy one. Press Alt+T for the Tailscale menu, including **Exit Nodes** and **More settings**. The tray icon starts at login for the authorized account. Press Windows+B and use the arrow keys to find it. If you quit the tray, open **Tailscale** again to restart it.
 
 **WireGuard** is included too. It's a private tunnel to another network or a VPN service, set up with a small config file the other side gives you. Nothing is connected until you add a tunnel. Import the config as a new WireGuard connection in Network Settings, or save it in `/etc/wireguard` and start it with `sudo wg-quick up name`, replacing name with the config's name. Stop it with `sudo wg-quick down name`.
 

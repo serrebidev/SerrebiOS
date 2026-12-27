@@ -1,0 +1,137 @@
+#!/usr/bin/python3
+"""Open the same Tailscale menu from app search and the MATE tray."""
+import json
+import os
+import pwd
+import subprocess
+import sys
+import time
+
+import dbus
+import gi
+
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk
+
+cli = "/usr/bin/tailscale"
+bus = dbus.SessionBus()
+
+
+def tray():
+    for name in bus.list_names():
+        if name.startswith("org.kde.StatusNotifierItem-"):
+            try:
+                item = bus.get_object(name, "/StatusNotifierItem", introspect=False)
+                props = dbus.Interface(item, "org.freedesktop.DBus.Properties")
+                if props.Get("org.kde.StatusNotifierItem", "Id", timeout=1) == "tailscale":
+                    return name, props.Get("org.kde.StatusNotifierItem", "Menu", timeout=1)
+            except dbus.DBusException:
+                continue
+
+
+def message(text, buttons=Gtk.ButtonsType.CLOSE):
+    dialog = Gtk.MessageDialog(title="Tailscale", text=text, buttons=buttons)
+    result = dialog.run()
+    dialog.destroy()
+    return result
+
+
+def fill_menu(menu, remote, children):
+    for number, props, subitems in children:
+        if not props.get("visible", True):
+            continue
+        if props.get("type") == "separator":
+            menu.append(Gtk.SeparatorMenuItem())
+            continue
+        label = props.get("label", "")
+        if props.get("toggle-type"):
+            row = Gtk.CheckMenuItem(label=label, active=props.get("toggle-state") == 1)
+        else:
+            row = Gtk.MenuItem(label=label)
+        row.set_sensitive(bool(props.get("enabled", True)))
+        if subitems:
+            submenu = Gtk.Menu()
+            fill_menu(submenu, remote, subitems)
+            row.set_submenu(submenu)
+        else:
+            row.connect("activate", activate, remote, number)
+        menu.append(row)
+    menu.show_all()
+
+
+def activate(row, remote, number):
+    try:
+        remote.Event(number, "clicked", dbus.Int32(0, variant_level=1), dbus.UInt32(Gtk.get_current_event_time()))
+    except dbus.DBusException as error:
+        message(str(error))
+
+
+def refresh(menu, remote):
+    for row in menu.get_children():
+        row.destroy()
+    try:
+        _, layout = remote.GetLayout(0, -1, ["label", "type", "enabled", "visible", "toggle-type", "toggle-state"])
+        fill_menu(menu, remote, layout[2])
+    except dbus.DBusException:
+        message("Could not read the Tailscale tray. Close and reopen Tailscale.")
+
+
+def main():
+    background = "--tray" in sys.argv
+    # Reading profiles requires the same local permissions as the tray.
+    if subprocess.run([cli, "switch", "--list"], capture_output=True).returncode:
+        if background:
+            return
+        if subprocess.run(["systemctl", "is-active", "--quiet", "tailscaled"]).returncode:
+            message("Tailscale is stopped. Run sudo systemctl enable --now tailscaled in MATE Terminal.")
+            return
+        user = pwd.getpwuid(os.getuid()).pw_name
+        if message(f"Allow {user} to manage Tailscale without sudo? This replaces any previous Tailscale operator on this computer.",
+                   Gtk.ButtonsType.YES_NO) != Gtk.ResponseType.YES:
+            return
+        subprocess.run(["pkexec", cli, "set", "--operator=" + user], check=True)
+
+    item = tray()
+    if not item:
+        if background:
+            os.execl(cli, cli, "systray")
+        subprocess.Popen([cli, "systray"], start_new_session=True, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL)
+        for _ in range(50):
+            time.sleep(0.1)
+            item = tray()
+            if item:
+                break
+    if background:
+        return
+    if not item:
+        message("The Tailscale tray did not start. Run tailscale systray in MATE Terminal for details.")
+        return
+
+    status = json.loads(subprocess.check_output([cli, "status", "--json"]))
+    window = Gtk.Window(title="Tailscale")
+    window.connect("destroy", Gtk.main_quit)
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin=16)
+    window.add(box)
+    state = status["BackendState"]
+    box.add(Gtk.Label(label="Status: " + {"Running": "Connected", "NeedsLogin": "Sign in required"}.get(state, state)))
+    for address in status.get("TailscaleIPs") or []:
+        entry = Gtk.Entry(text=address, editable=False, width_chars=len(address))
+        entry.get_accessible().set_name("Tailscale IPv6 address" if ":" in address else "Tailscale IPv4 address")
+        box.add(entry)
+    button = Gtk.MenuButton(label="_Tailscale menu", use_underline=True)
+    remote = dbus.Interface(bus.get_object(*item), "com.canonical.dbusmenu")
+    menu = Gtk.Menu()
+    menu.connect("show", refresh, remote)
+    button.set_popup(menu)
+    box.add(button)
+    window.show_all()
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except subprocess.CalledProcessError as error:
+        if error.returncode != 126:
+            message(str(error))
