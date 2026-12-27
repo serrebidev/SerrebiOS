@@ -2,7 +2,7 @@
 
 What's new in each release, newest first. If something here sounds useful, the [user guide](docs/user-guide.md) explains how to use it.
 
-## 45.20261227
+## Desktop update for installed systems, December 27, 2026
 
 - On computers that mistake ordinary headphones for a headset, the built-in microphone stays available. You can still choose a headset microphone in Sound Preferences. After updating an installed system, log out and back in.
 
