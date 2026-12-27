@@ -712,6 +712,10 @@ The first two show the steps as text, and a button that opens the web page. Pres
 
 The rest is automatic: Steam downloads the game to one of its folders with enough room, the computer stays awake, and the setup installs its own version of Proton. Near the end, a notification asks you to sign in to Xbox. Your computer asks for its password first, because Xbox registers the computer with its hardware number. Linda reads the sign-in page like any web page. Then the game starts. If it stops while your profile loads, open it again. From then on, **Forza Motorsport** starts the game directly.
 
+For menu speech, start Linda before Steam. In Forza's Accessibility settings, enable **Screen Narrator**. The experimental adapter sends Windows Runtime speech requests to Linda, using her voice and rate. It needs no Microsoft voice files. The adapter has been tested with a Windows test program. We haven't verified which speech requests the game makes. Driving assists and voice chat have separate settings.
+
+If the adapter causes trouble, close the game and put `FORZA_LINDA=0 ` before `forza-motorsport run %command%` in Steam's Launch Options for this game. Remove that prefix to try again. After a forced shutdown, let one launch with the adapter exit normally to restore Wine's speech setting.
+
 Newer images include it. On an older installation, find **serrebios-forza-motorsport** in App Store or run `sudo dnf install forza-motorsport`.
 
 `forza-motorsport status` checks the setup, `forza-motorsport login` signs in again, and `forza-motorsport remove` takes the setup away but leaves the game. Invitations from Xbox friends don't appear by themselves. The setup turns off Steam Input for this game, because controllers work in it only that way. If the picture freezes or the screen goes black with an AMD graphics card, turn off ray tracing in the game's graphics settings. That helped another player on Linux.
