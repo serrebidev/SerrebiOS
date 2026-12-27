@@ -4,6 +4,7 @@ What's new in each release, newest first. If something here sounds useful, the [
 
 ## Desktop update for installed systems, December 27, 2026
 
+- You can now install [RHVoice voices](docs/user-guide.md#rhvoice) from axelek.pl through DNF. The update enables the repository and leaves your current voice unchanged.
 - On computers that mistake ordinary headphones for a headset, the built-in microphone stays available. You can still choose a headset microphone in Sound Preferences. After updating an installed system, log out and back in.
 
 ## 45.20261226.3

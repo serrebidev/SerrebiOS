@@ -312,6 +312,16 @@ MATE Terminal asks for your administrator password if it's needed. Read the prop
 
 On the live USB you can browse, but not change packages. Install SerrebiOS and restart for that. What updates by itself, and when, is under [Automatic updates](#automatic-updates).
 
+### RHVoice
+
+The [RHVoice repository](https://axelek.pl/asael/rhvoice/) is enabled after a desktop update. In MATE Terminal, run `dnf list --available 'rhvoice-voice-*'` to find voices.
+
+For the English voice Alan with Speech Dispatcher, run `sudo dnf install speech-dispatcher-rhvoice rhvoice-voice-alan`. Replace `rhvoice-voice-alan` with another voice if you prefer. To install all voices, run `sudo dnf install rhvoice-all`.
+
+If DNF asks you to import the RHVoice key, check the fingerprint before accepting. DNF may ask twice, once for repository metadata and once for packages.
+
+`A263 A416 C89A D771 63AC 16C0 7CE0 7DB3 9AD2 DB61`
+
 ### Repositories you can turn on
 
 The repositories of **Visual Studio Code** and **Tailscale** are set up, but off. Nothing comes from them until you turn one on in MATE Terminal:
