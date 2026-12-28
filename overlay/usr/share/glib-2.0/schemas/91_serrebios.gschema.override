@@ -15,6 +15,14 @@ background='/usr/share/backgrounds/serrebios.png'
 # Otherwise Alt+Tab first draws a picture of every window. With eight windows that took 170 ms, without it 2 ms.
 compositing-fast-alt-tab=true
 
+# The theme fades each window that comes to the front. The program answers no screen reader while it draws that:
+# 300 ms for a list of 80 rows, 7 ms without it. The second is for GTK 4 and Flatpaks.
+[org.mate.interface]
+gtk-enable-animations=false
+
+[org.gnome.desktop.interface]
+enable-animations=false
+
 [org.mate.Marco.global-keybindings]
 run-command-1='<Alt>F3'
 run-command-2='<Super>d'

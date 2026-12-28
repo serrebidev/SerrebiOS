@@ -440,8 +440,9 @@ check("Evolution, Data Server and EWS are at least 3.63", len(versions) == 3 and
 evolution = run("ldd /usr/bin/evolution /usr/libexec/evolution-data-server/evolution-oauth2-handler")
 check("Evolution and its OAuth2 handler resolve runtime libraries", "libevolution-shell" in evolution and
       "evolution-oauth2-handler:" in evolution and "not found" not in evolution, evolution)
-fast = run(f"{U} gsettings get org.mate.Marco.general compositing-fast-alt-tab")
-check("Alt+Tab does not wait for pictures of the windows", "true" in fast, fast)
+fast = run(f"{U} gsettings get org.mate.Marco.general compositing-fast-alt-tab; {U} gsettings get org.mate.interface gtk-enable-animations; "
+           f"{U} gsettings get org.gnome.desktop.interface enable-animations")
+check("Alt+Tab waits for no pictures and no animations", re.findall(r"(?m)^(true|false)\r?$", fast) == ["true", "false", "false"], fast)
 evolution = run(f"{U} gsettings get org.gnome.evolution.shell skip-warning-dialog")
 check("Evolution skips the development notice", bool(re.search(r"(?m)^true\r?$", evolution)), evolution)
 cloud = run(f"{U} systemctl --user is-enabled onedrive.service; "
