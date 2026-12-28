@@ -1023,9 +1023,9 @@ sock = run(f"{U} systemctl --user is-enabled speech-dispatcher.socket")
 check("Speech Dispatcher socket activation is on", sock.strip() == "enabled", sock)
 nonfree = run("dnf5 -q repoquery --qf '%{name} %{repoid}' intel-media-driver; dnf5 repolist --enabled")
 check("RPM Fusion Nonfree is available so its packages can be found", "rpmfusion-nonfree" in nonfree and "intel-media-driver" in nonfree, nonfree)
-repos = run("dnf5 repolist --enabled; ls /etc/yum.repos.d/docker-ce.repo /etc/yum.repos.d/microsoft-edge.repo /etc/yum.repos.d/vscode.repo /etc/yum.repos.d/tailscale.repo")
+repos = run("dnf5 repolist --enabled; ls /etc/pki/rpm-gpg/RPM-GPG-KEY-docker-ce /etc/yum.repos.d/docker-ce.repo /etc/yum.repos.d/microsoft-edge.repo /etc/yum.repos.d/vscode.repo /etc/yum.repos.d/tailscale.repo")
 check("Popular repositories are in, and no testing repository is on",
-      all(name in repos for name in ("docker-ce.repo", "microsoft-edge.repo", "vscode.repo", "tailscale.repo", "docker-ce-stable", "microsoft-edge"))
+      all(name in repos for name in ("docker-ce.repo", "microsoft-edge.repo", "vscode.repo", "tailscale.repo", "docker-ce-stable", "microsoft-edge", "RPM-GPG-KEY-docker-ce")) and "cannot access" not in repos
       and "testing" not in repos.lower().split("repo id")[1], repos)
 rhv = run(f"{U} spd-say -O; {U} spd-say -o rhvoice -L; rpm -q speech-dispatcher-rhvoice rhvoice-voice-slt; ls /etc/yum.repos.d/axelek-rhvoice.repo")
 check("RHVoice is installed with the slt voice and its repository", "\nrhvoice" in rhv and "slt" in rhv.lower()

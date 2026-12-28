@@ -6,4 +6,4 @@ includepkgs=docker-ce,docker-ce-cli,docker-ce-rootless-extras,containerd.io,dock
 skip_if_unavailable=1
 enabled=1
 gpgcheck=1
-gpgkey=https://download.docker.com/linux/fedora/gpg
+gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-docker-ce
