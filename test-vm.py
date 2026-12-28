@@ -1006,8 +1006,12 @@ check("Swap is full-size lz4 compressed RAM with low-latency settings", parts[:2
       and abs(int(parts[2]) - int(float(parts[3]))) < 512 * 1024**2 and "[lz4]" in swap and "zram0" in swap, swap)
 sock = run(f"{U} systemctl --user is-enabled speech-dispatcher.socket")
 check("Speech Dispatcher socket activation is on", sock.strip() == "enabled", sock)
-nonfree = run("dnf5 -q repoquery --qf '%{name} %{repoid}' intel-media-driver; dnf5 repolist --enabled | grep -i nonfree")
+nonfree = run("dnf5 -q repoquery --qf '%{name} %{repoid}' intel-media-driver; dnf5 repolist --enabled")
 check("RPM Fusion Nonfree is available so its packages can be found", "rpmfusion-nonfree" in nonfree and "intel-media-driver" in nonfree, nonfree)
+repos = run("dnf5 repolist --enabled; ls /etc/yum.repos.d/docker-ce.repo /etc/yum.repos.d/microsoft-edge.repo /etc/yum.repos.d/vscode.repo /etc/yum.repos.d/tailscale.repo")
+check("Popular repositories are in, and no testing repository is on",
+      all(name in repos for name in ("docker-ce.repo", "microsoft-edge.repo", "vscode.repo", "tailscale.repo", "docker-ce-stable", "microsoft-edge"))
+      and "testing" not in repos.lower().split("repo id")[1], repos)
 rhv = run(f"{U} spd-say -O; {U} spd-say -o rhvoice -L; rpm -q speech-dispatcher-rhvoice rhvoice-voice-slt; ls /etc/yum.repos.d/axelek-rhvoice.repo")
 check("RHVoice is installed with the slt voice and its repository", "\nrhvoice" in rhv and "slt" in rhv.lower()
       and "not installed" not in rhv and "axelek-rhvoice.repo" in rhv, rhv)

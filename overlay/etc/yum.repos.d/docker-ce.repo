@@ -1,0 +1,9 @@
+# Docker's own repository. includepkgs keeps it to Docker's packages.
+[docker-ce-stable]
+name=Docker CE Stable
+baseurl=https://download.docker.com/linux/fedora/$releasever/$basearch/stable
+includepkgs=docker-ce,docker-ce-cli,docker-ce-rootless-extras,containerd.io,docker-buildx-plugin,docker-compose-plugin
+skip_if_unavailable=1
+enabled=1
+gpgcheck=1
+gpgkey=https://download.docker.com/linux/fedora/gpg

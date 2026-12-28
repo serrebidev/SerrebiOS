@@ -5,6 +5,7 @@ What's new in each release, newest first. If something here sounds useful, the [
 ## Desktop update for installed systems, December 27, 2026
 
 - **Dell Precision 3480 and other Raptor Lake laptops** now get hardware video decoding on their Intel graphics. Everything on that laptop works except its Broadcom 58200 fingerprint reader, which has no Linux driver yet.
+- **Docker CE and Microsoft Edge repositories** are included, next to Fedora, RPM Fusion Free and Nonfree, Brave, Chrome, Mozilla, RHVoice and the driver repositories. No testing repository is turned on.
 - **Notification History** in app search reads back notifications you may have missed, newest first, and a notification now says when system updates have been installed in the background. It is sent to the session of the person Linda is configured for, with their Linda settings.
 - **RHVoice is installed** with the English voice slt, so `rhvoice` appears in Speech Dispatcher without extra steps. More voices install from its repository, and updates to them arrive with the normal system updates.
 - **Telegram Desktop is no longer included.** Sona Telegram is the Telegram client in the image. Telegram Desktop stays available in the App Store if you want it back.

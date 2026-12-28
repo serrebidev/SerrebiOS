@@ -1,0 +1,10 @@
+# Microsoft Edge's own repository, for the package instead of the Flatpak.
+# includepkgs keeps it to Edge.
+[microsoft-edge]
+name=Microsoft Edge
+baseurl=https://packages.microsoft.com/yumrepos/edge
+includepkgs=microsoft-edge-stable
+skip_if_unavailable=1
+enabled=1
+gpgcheck=1
+gpgkey=https://packages.microsoft.com/keys/microsoft.asc
