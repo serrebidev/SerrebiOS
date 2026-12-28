@@ -448,7 +448,7 @@ I have not tried these three with real devices. Their repositories stay off unti
 
 **Printers.** Drivers for older Samsung and Xerox laser printers and for Brother label printers are included. On an older installation, run `sudo dnf5 install splix ptouch-driver`.
 
-**Fingerprint readers.** A Goodix reader with ID `27c6:550a`, found in some Lenovo laptops, gets its driver from a [third-party repository](https://copr.fedorainfracloud.org/coprs/antiderivative/libfprint-tod-goodix-0.0.9/). To use it, run `fprintd-enroll`, then `sudo authselect enable-feature with-fingerprint`.
+**Fingerprint readers.** A Goodix reader with ID `27c6:550a`, found in some Lenovo laptops, gets its driver from a [third-party repository](https://copr.fedorainfracloud.org/coprs/antiderivative/libfprint-tod-goodix-0.0.9/). To use it, run `fprintd-enroll`, then `sudo authselect enable-feature with-fingerprint`. Broadcom 58200 ControlVault readers, such as the one in Dell's Precision 3480, have no Linux driver yet, so that reader will not work. Everything else on that laptop is supported. Its Iris Xe graphics, RTX A500 card, Intel Wi-Fi and Bluetooth, wired network, sound, touchpad, camera and NVMe disk use drivers and firmware in the image, and the installer adds NVIDIA's driver for the RTX A500.
 
 **Lenovo laptops.** Open **Lenovo Vantage** from app search. It can stop charging at about 80 percent to spare the battery, power USB devices while the laptop sleeps, and change the fan mode, the power profile and Fn Lock. It shows only the settings your laptop has, and asks for your password when it opens. On an installed system without it, run `sudo dnf5 install serrebios-vantage`.
 

@@ -31,7 +31,7 @@ EXTRA = {XBOX: ("negativo17-xbox", [XBOX]),
          RAZER: ("openrazer", [RAZER, "razergenie"])}
 DRIVER_PACKAGES = ("kernel", "kernel-core", "kernel-modules*", "kernel-devel*", "*-firmware", "linux-firmware*",
                    "microcode_ctl", "akmod-*", "*nvidia*", "broadcom-wl", "creative-ae9", "mesa-*", "libva-*",
-                   "alsa-*", "sane-*", "cups-filters*", "hplip*", "gutenprint*", "printer-driver-*", "libfprint*",
+                   "alsa-*", "sane-*", "cups-filters*", "hplip*", "gutenprint*", "printer-driver-*", "libfprint*", "intel-media-driver",
                    "fwupd*", "displaylink", "xpad-kmod-common", "openrazer-*")
 
 

@@ -959,8 +959,8 @@ ae9 = run("modinfo -F vermagic snd-hda-codec-creative-ae9; uname -r; cat /usr/li
 check("Sound Blaster AE-9 driver matches the kernel and claims the card",
       ae9.count(run("uname -r").strip()) == 2 and "driver_override" in ae9 and "bin/innoextract" in ae9
       and "bin/ae9-get-firmware" in ae9, ae9)
-# Hardware of three real PCs with the kernel module for each device: Alienware Area-51 R7,
-# then Lenovo IdeaPad 82X7, then ASUS ROG Strix GL10CS.
+# Hardware of four real PCs with the kernel module for each device: Alienware Area-51 R7,
+# then Lenovo IdeaPad 82X7, then ASUS ROG Strix GL10CS, then Dell Precision 3480 (Dave's).
 PC = {"pci:v000010DEd00001F08sv00001028sd00003758bc03sc00i00": "nouveau", "pci:v000010DEd000010F9sv00001028sd00003758bc04sc03i00": "snd_hda_intel",
       "pci:v000010DEd00001ADBsv00001028sd00003758bc0Csc80i00": "i2c_nvidia_gpu", "pci:v00001022d00001457sv00001028sd00000901bc04sc03i00": "snd_hda_intel",
       "pci:v00001102d00000010sv00001102sd00000071bc04sc03i00": "snd_hda_codec_creative_ae9", "pci:v0000168Cd0000003Esv00001028sd00000310bc02sc80i00": "ath10k_pci",
@@ -975,19 +975,22 @@ PC = {"pci:v000010DEd00001F08sv00001028sd00003758bc03sc00i00": "nouveau", "pci:v
       "pci:v000010DEd00002182sv00001043sd000086ABbc03sc00i00": "nouveau", "pci:v000010ECd00008168sv00001043sd0000205Fbc02sc00i00": "r8169",
       "pci:v00008086d0000A370sv00008086sd00000034bc02sc80i00": "iwlwifi", "pci:v00008086d0000A348sv00001043sd00002180bc04sc03i00": "snd_hda_intel",
       "hdaudio:v10EC0887r00100000a01": "snd_hda_codec_alc882", "pci:v00008086d00002822sv00001043sd000013C1bc01sc04i00": "ahci",
-      "usb:v8087p0AAAd0002dcE0dsc01dp01icE0isc01ip01in00": "btusb"}
+      "usb:v8087p0AAAd0002dcE0dsc01dp01icE0isc01ip01in00": "btusb",
+      "pci:v00008086d0000A7A0sv00001028sd00000000bc03sc00i00": "i915", "pci:v000010DEd000025BBsv00001028sd00000000bc03sc00i00": "nouveau",
+      "pci:v00008086d000051F0sv00001028sd00000000bc02sc80i00": "iwlwifi", "pci:v00008086d00000DC5sv00001028sd00000000bc02sc00i00": "e1000e",
+      "pci:v00008086d000051C8sv00001028sd00000000bc04sc01i00": "snd_sof_pci_intel_rpl", "usb:v8087p0033d0002dcE0dsc01dp01icE0isc01ip01in00": "btusb"}
 missing = [alias for alias, module in PC.items() if module not in run(f"modprobe -R '{alias}'").split()]
-firmware = run("cd /usr/lib/firmware && ls ath10k/QCA6174/hw3.0/board-2.bin* iwlwifi-so-a0-hr-b0-89* iwlwifi-9000-pu-b0-jf-b0-* "
-               "intel/ibt-19-0-4.sfi* intel/ibt-17-16-1.sfi* intel/sof/sof-rpl.ri* i915/adlp_dmc.bin* rtl_nic/rtl8168h-2.fw* 2>&1; modinfo -n btusb uvcvideo ucsi_ccg alienware_wmi xpad tun ovpn; "
-               "rpm -q thermald tailscale printer-driver-brlaser splix ptouch-driver sane-airscan fwupd NetworkManager-{openvpn,l2tp,pptp,sstp,strongswan}-gnome")
-check("The three reference PCs' hardware has drivers", not missing and "cannot access" not in firmware
+firmware = run("cd /usr/lib/firmware && ls ath10k/QCA6174/hw3.0/board-2.bin* iwlwifi-so-a0-hr-b0-89* iwlwifi-9000-pu-b0-jf-b0-* iwlwifi-so-a0-gf-a0-* "
+               "intel/ibt-19-0-4.sfi* intel/ibt-17-16-1.sfi* intel/ibt-0040-0041.sfi* intel/sof/sof-rpl.ri* i915/adlp_dmc.bin* rtl_nic/rtl8168h-2.fw* 2>&1; modinfo -n btusb uvcvideo ucsi_ccg alienware_wmi xpad tun ovpn; "
+               "rpm -q thermald tailscale printer-driver-brlaser splix ptouch-driver sane-airscan fwupd intel-media-driver NetworkManager-{openvpn,l2tp,pptp,sstp,strongswan}-gnome")
+check("The four reference PCs' hardware has drivers", not missing and "cannot access" not in firmware
       and "ERROR" not in firmware and "not installed" not in firmware, f"{missing}\n{firmware}")
 found = run("serrebios-drivers match pci:v000010DEd00001F08sv0sd0bc03sc00i00; serrebios-drivers match pci:v000010DEd00001B81sv0sd0bc03sc00i00; "
             "serrebios-drivers match pci:v000014E4d00004331sv0sd0bc02sc80i00; serrebios-drivers match pci:v0000168Cd0000003Esv0sd0bc02sc80i00; "
             "serrebios-drivers match usb:v27C6p550Ad0100; serrebios-drivers match usb:v045Ep02FE; serrebios-drivers match usb:v17E9p6006; "
-            "serrebios-drivers match usb:v045Ep0B12")
+            "serrebios-drivers match usb:v045Ep0B12; serrebios-drivers match pci:v000010DEd000025BBsv0sd0bc03sc00i00")
 check("Driver detection picks the right package", found.split() == [
-    "xorg-x11-drv-nvidia", "xorg-x11-drv-nvidia-580xx", "broadcom-wl", "none", "libfprint-tod-goodix", "akmod-xone", "displaylink", "none"], found)
+    "xorg-x11-drv-nvidia", "xorg-x11-drv-nvidia-580xx", "broadcom-wl", "none", "libfprint-tod-goodix", "akmod-xone", "displaylink", "none", "xorg-x11-drv-nvidia"], found)
 hardware = run(f"{U} serrebios-drivers list", 180)
 print(hardware)
 check("The driver list shows this VM's hardware and the update check", "Working." in hardware and "driver e1000e" in hardware

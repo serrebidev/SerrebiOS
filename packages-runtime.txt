@@ -159,6 +159,9 @@ fwupd
 mokutil
 # Heat and power control on Intel PCs.
 thermald
+# Power profiles (balanced, performance, power saver) and current Intel microcode.
+power-profiles-daemon
+microcode_ctl
 # Thunderbolt and USB4 docks and disks.
 bolt
 # Programs that calculate on Intel graphics (OpenCL).
@@ -178,6 +181,8 @@ NetworkManager-strongswan-gnome
 # Video decoding and Vulkan with RPM Fusion's full codecs.
 mesa-va-drivers-freeworld
 mesa-vulkan-drivers-freeworld
+# Video decoding on Intel graphics, such as Iris Xe in Raptor Lake laptops.
+intel-media-driver
 libva-utils
 vulkan-tools
 pciutils
