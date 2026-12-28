@@ -9,7 +9,6 @@ Installed systems already get this with their normal updates. The changes are in
 Known problems in this image:
 
 - **Notification History** keeps only the first notification after you log in. A coming desktop update fixes it, so install updates after you install SerrebiOS.
-- **The arrow keys of a braille display** did not reach the desktop in our test. Reading in braille works. We are looking into it.
 
 ## Desktop update for installed systems, December 28, 2026
 

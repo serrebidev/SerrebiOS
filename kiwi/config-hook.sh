@@ -147,5 +147,19 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 		$(printf 'source-app-update@%s.timer ' $source_apps) serrebios-install-speech.path \
 		zoom-update.timer bitwarden-install.timer discord-install.timer edge-install.timer signal-install.timer teams-install.timer driver-install.timer serrebios-timezone.service serrebios-greeter-speech.service \
 		akmods.service brltty.service tailscaled.service snapd.socket
+	# The live session keeps its changes in /run, which gets a fifth of the RAM: 770 MB on a computer with 4 GB, half
+	# of them used at login. A link from the target, because first boot turns off what no preset names.
+	cat >/usr/lib/systemd/system/serrebios-live-space.service <<-'UNIT'
+		[Unit]
+		Description=Give the live session half of the memory for changes
+		DefaultDependencies=no
+		Before=sysinit.target
+		ConditionKernelCommandLine=rd.live.image
+
+		[Service]
+		Type=oneshot
+		ExecStart=/usr/bin/mount -o remount,size=50%% /run
+	UNIT
+	ln -s ../serrebios-live-space.service /usr/lib/systemd/system/sysinit.target.wants/
 	set +euo pipefail
 fi

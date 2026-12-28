@@ -1014,6 +1014,8 @@ auto = run("systemctl start driver-install.service; systemctl show -p ConditionR
 check("Automatic driver installation stays off in the live session", "ConditionResult=no" in auto, auto)
 bl = run("grep -rhE 'blacklist.*nouveau' /etc/kernel/cmdline /etc/modprobe.d /usr/lib/modprobe.d /proc/cmdline; echo end")
 check("Nothing blocks nouveau", bl.strip() == "end", bl)
+space = run("df --output=size -k / | tail -1; awk '/MemTotal/ {print $2}' /proc/meminfo; systemctl show -p Result --value serrebios-live-space")
+check("The live session can write to half of the memory", int(space.split()[0]) > int(space.split()[1]) * .45 and "success" in space, space)
 swap = run("sysctl -n vm.swappiness vm.page-cluster; cat /sys/block/zram0/disksize; awk '/MemTotal/ {print $2 * 1024}' /proc/meminfo; "
            "cat /sys/block/zram0/comp_algorithm; swapon --show --noheadings")
 parts = swap.split()
@@ -1197,12 +1199,13 @@ since = len(cells_shown)
 run(f"{U} xdotool key alt+F1")
 check("Linda shows the panel menu on a braille display", "40 cells" in found and in_braille("pplications", since, 20),
       str(cells_shown[-5:]) + run("systemctl status brltty --no-pager; journalctl -b -u brltty --no-pager | tail -20"))
-run(f"{U} xdotool key Escape; sleep 1; stat -c%s {LOG} >/tmp/braille-from")
+run(f"stat -c%s {LOG} >/tmp/braille-from")
 plug.sendall(b"\x1b\x24\x20")  # Display6, the down arrow with variokeys
-time.sleep(0.5)
+time.sleep(0.3)
 plug.sendall(b"\x1b\x24\x00")
-down = wait_for(f"tail -c +$(cat /tmp/braille-from) {LOG} | grep Input:", "downArrow", 30)
-check("The arrow keys of a braille display reach the desktop", "downArrow" in down, down)
+down = wait_for(f"tail -c +$(cat /tmp/braille-from) {LOG} | grep Speaking", "'Accessories', 'subMenu'", 30)
+check("The arrow keys of a braille display reach the desktop", "'Accessories', 'subMenu'" in down, down)
+run(f"{U} xdotool key Escape Escape; sleep 1")
 run("pkill -u liveuser pluma; pkill -u liveuser mate-calc")
 
 # Bring speech back. spd-say writes its words to /tmp/said here.
