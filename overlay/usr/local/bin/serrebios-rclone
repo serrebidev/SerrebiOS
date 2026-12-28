@@ -1,8 +1,16 @@
 #!/usr/bin/python3
 """Manage rclone connections from the MATE desktop."""
+from http.client import HTTPConnection
+import json
+import os
 from pathlib import Path
+import re
+import socket
 import subprocess
+import tempfile
 from threading import Thread
+import time
+from urllib.parse import quote
 
 import gi
 gi.require_version("Gtk", "3.0")
@@ -11,6 +19,77 @@ from gi.repository import Gdk, GLib, Gtk
 
 ROOT = Path.home() / "Cloud"
 RCLONE = ["rclone", "--password-command", "zenity --password --title=Rclone"]
+GOOGLE = Path("/usr/share/serrebi-rclone-gdrive/client.conf")
+# The services most people look for come first. The others follow by rclone's own names.
+SERVICES = {"drive": "Google Drive", "onedrive": "Microsoft OneDrive", "dropbox": "Dropbox", "box": "Box", "pcloud": "pCloud",
+            "iclouddrive": "iCloud Drive and Photos", "protondrive": "Proton Drive", "mega": "MEGA",
+            "webdav": "WebDAV, such as Nextcloud and ownCloud", "smb": "Shared folder of Windows or a NAS (SMB)",
+            "sftp": "Computer or server over SSH (SFTP)", "ftp": "FTP server", "s3": "Amazon S3 and compatible storage"}
+# These need another account or a folder, not a service. They stay in the terminal, as do the expert options.
+WRAPPERS = {"alias", "archive", "cache", "chunker", "combine", "compress", "crypt", "hasher", "local", "memory", "union"}
+EXPERT = {"env_auth", "key_pem", "pubkey", "pubkey_file", "key_use_agent", "use_insecure_cipher", "disable_hashcheck", "ssh",
+          "spn", "use_kerberos", "bearer_token", "location_constraint", "acl", "server_side_encryption", "sse_kms_key_id",
+          "storage_class", "ibm_api_key", "ibm_resource_instance_id", "bucket_object_lock_enabled"}
+# Questions after the sign-in whose usual answer is right for a computer with a browser and an account of one's own.
+USUAL = {"config_is_local", "config_refresh_token", "config_fs_advanced", "config_change_team_drive", "config_type", "config_drive_ok"}
+
+
+class Cancelled(Exception):
+    pass
+
+
+class Setup:
+    """rclone answering over a private socket, so that no password is in the list of processes."""
+
+    def __init__(self):
+        self.folder = tempfile.TemporaryDirectory(dir=os.environ.get("XDG_RUNTIME_DIR"))
+        self.socket = os.path.join(self.folder.name, "rclone")
+        self.log = open(os.path.join(self.folder.name, "log"), "w+")
+        self.process = subprocess.Popen(["setpriv", "--pdeathsig", "KILL", *RCLONE, "rcd", "--rc-no-auth", "--rc-addr", "unix://" + self.socket],
+                                        stdin=subprocess.DEVNULL, stdout=self.log, stderr=self.log)
+
+    def call(self, path, **values):
+        while not os.path.exists(self.socket):
+            if self.process.poll() is not None:
+                self.log.seek(0)
+                raise RuntimeError(self.log.read().strip() or "rclone could not start.")
+            time.sleep(.1)
+        link = HTTPConnection("rclone")
+        link.sock = socket.socket(socket.AF_UNIX)
+        link.sock.connect(self.socket)
+        link.request("POST", "/" + path, json.dumps(values), {"Content-Type": "application/json"})
+        answer = link.getresponse()
+        result = json.load(answer)
+        if answer.status != 200:
+            raise RuntimeError(result.get("error") or "rclone could not finish.")
+        return result
+
+    def close(self):
+        self.process.kill()
+        self.process.wait()
+        self.log.close()
+        self.folder.cleanup()
+
+
+def fits(allowed, provider):
+    """Whether rclone's list of providers, such as "AWS,Ceph" or "!AWS", includes this one."""
+    if not allowed or not provider:
+        return True
+    return (provider in allowed.removeprefix("!").split(",")) != allowed.startswith("!")
+
+
+def questions(service):
+    """What to ask before the sign-in. A service that signs in through the browser asks almost nothing."""
+    browser = any(option["Name"] == "token" for option in service["Options"])
+    return [option for option in service["Options"] if not option["Advanced"] and not option["Hide"] and option["Name"] not in EXPERT
+            and (not browser or option["Required"] or (service["Name"], option["Name"]) == ("zoho", "region"))]
+
+
+def services(providers):
+    known = {p["Name"]: p for p in providers if not p["Hide"] and p["Name"] not in WRAPPERS}
+    names = {name: SERVICES.get(name, known[name]["Description"]) for name in known}
+    order = {name: place for place, name in enumerate(SERVICES)}
+    return [(names[name], known[name]) for name in sorted(known, key=lambda name: (order.get(name, 99), names[name].casefold()))]
 
 
 def command(*args):
@@ -22,10 +101,10 @@ def command(*args):
 
 def mount_path(name):
     if not name or name in (".", "..") or "/" in name or name.startswith("-"):
-        raise ValueError("Rename this remote in Configure before opening it.")
+        raise ValueError("Rename this account in the expert setup before opening it.")
     path = ROOT / name
     if path.is_symlink():
-        raise ValueError("The mount folder is a symbolic link. Choose a different remote name.")
+        raise ValueError("The mount folder is a symbolic link. Choose a different account name.")
     return path
 
 
@@ -40,22 +119,42 @@ def connected(path):
 def manage(action, name):
     if action == "Configure":
         command("mate-terminal", "--disable-factory", "-x", "rclone", "config")
-    elif action in ("Open", "Disconnect"):
+    elif action in ("Open", "Disconnect", "Remove"):
         path = mount_path(name)
         if action == "Disconnect":
             if connected(path):
                 command("fusermount3", "-u", path)
-        else:
+        elif action == "Open":
             path.mkdir(mode=0o700, parents=True, exist_ok=True)
             if not connected(path):
                 command(*RCLONE, "mount", name + ":", path, "--daemon", "--vfs-cache-mode", "writes",
                         "--vfs-write-back", "0s")
             subprocess.Popen(["caja", str(path)])
+        elif action == "Remove":
+            if connected(path):
+                command("fusermount3", "-u", path)
+            if name == "gdrive":  # Google Drive from app search mounts this one.
+                subprocess.run(["systemctl", "--user", "disable", "--now", "serrebi-rclone-gdrive.service"], capture_output=True)
+            command(*RCLONE, "config", "delete", name)
     names = [line.removesuffix(":") for line in command(*RCLONE, "listremotes").splitlines()]
     if ROOT.is_dir():
         names.extend(p.name for p in ROOT.iterdir() if p.name not in names and not p.is_symlink() and p.is_mount())
     return [(n, (ROOT / n).is_mount() if n not in (".", "..") and "/" not in n else False)
             for n in sorted(names, key=str.casefold)]
+
+
+def jump(combo, event):
+    """A letter goes to the next choice that starts with it, as in other lists."""
+    letter = chr(Gdk.keyval_to_unicode(event.keyval)).casefold()
+    if not letter.isalnum() or event.state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.MOD1_MASK):
+        return False
+    titles = [row[0].casefold() for row in combo.get_model()]
+    here = combo.get_active() + 1
+    for place in [*range(here, len(titles)), *range(here)]:
+        if titles[place].startswith(letter):
+            combo.set_active(place)
+            break
+    return True
 
 
 class Manager(Gtk.Window):
@@ -70,17 +169,18 @@ class Manager(Gtk.Window):
         box.add(self.status)
         self.mounted = set()
         self.remotes = Gtk.ComboBoxText()
-        label = Gtk.Label.new_with_mnemonic("_Remote (cloud account)")
+        label = Gtk.Label.new_with_mnemonic("Cloud a_ccount")
         label.set_mnemonic_widget(self.remotes)
         box.add(label)
         box.add(self.remotes)
         buttons = Gtk.Box(spacing=8)
         box.add(buttons)
         self.buttons = {}
-        for action in ("Open", "Disconnect", "Configure", "Refresh"):
-            title = {"Open": "_Open in Caja", "Refresh": "Re_fresh"}.get(action, "_" + action)
+        for action in ("Open", "Disconnect", "Add", "Remove", "Configure", "Refresh"):
+            title = {"Open": "_Open in Caja", "Add": "_Add account", "Remove": "Re_move account",
+                     "Configure": "Expert setup in _terminal", "Refresh": "Re_fresh"}.get(action, "_" + action)
             button = Gtk.Button.new_with_mnemonic(title)
-            button.connect("clicked", self.start, action)
+            button.connect("clicked", {"Add": self.add_account, "Remove": self.remove_account}.get(action, self.start), action)
             buttons.add(button)
             self.buttons[action] = button
         self.remotes.connect("changed", self.selection)
@@ -98,10 +198,11 @@ class Manager(Gtk.Window):
     def selection(self, combo):
         name = combo.get_active_id()
         self.buttons["Open"].set_sensitive(bool(name))
+        self.buttons["Remove"].set_sensitive(bool(name))
         self.buttons["Disconnect"].set_sensitive(name in self.mounted)
 
-    def start(self, button, action):
-        name = self.remotes.get_active_id()
+    def start(self, button, action, name=None):
+        name = name or self.remotes.get_active_id()
         self.get_child().set_sensitive(False)
         self.status.set_text("Working…")
 
@@ -124,14 +225,201 @@ class Manager(Gtk.Window):
             self.remotes.set_active(0)
         self.selection(self.remotes)
         self.status.set_text("Open connects the selected account. Close files before disconnecting." if rows
-                             else "Choose Configure, then type n to add a remote. Follow the terminal prompts.")
-        (self.remotes if rows else self.buttons["Configure"]).grab_focus()
+                             else "There is no cloud account yet. Choose Add account.")
+        (self.remotes if rows else self.buttons["Add"]).grab_focus()
         if error:
-            dialog = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.ERROR,
-                                       buttons=Gtk.ButtonsType.CLOSE, text="Rclone could not finish")
-            dialog.format_secondary_text(error)
-            dialog.run()
+            self.message(Gtk.MessageType.ERROR, Gtk.ButtonsType.CLOSE, "Rclone could not finish", error)
+
+    def message(self, kind, buttons, title, text, parent=None):
+        dialog = Gtk.MessageDialog(transient_for=parent or self, modal=True, message_type=kind, buttons=buttons, text=title)
+        dialog.format_secondary_text(text)
+        answer = dialog.run()
+        dialog.destroy()
+        return answer
+
+    def wait(self, text, work):
+        """Do the work beside a message that can cancel it, and return its result."""
+        dialog = Gtk.MessageDialog(transient_for=self, modal=True, buttons=Gtk.ButtonsType.CANCEL, text=text)
+        result = []
+
+        def thread():
+            try:
+                result.append((work(), None))
+            except (OSError, RuntimeError, ValueError) as error:
+                result.append((None, error))
+            GLib.idle_add(dialog.response, Gtk.ResponseType.OK)
+        Thread(target=thread, daemon=True).start()
+        dialog.run()
+        dialog.destroy()
+        if not result:
+            raise Cancelled
+        value, error = result[0]
+        if error:
+            raise error
+        return value
+
+    def ask(self, title, options, values, error=""):
+        """Show the options as one form and return the answers. Tab goes from field to field, Enter goes on."""
+        dialog = Gtk.Dialog(title=title, transient_for=self, modal=True)
+        dialog.add_button("_Cancel", Gtk.ResponseType.CANCEL)
+        dialog.add_button("_Next", Gtk.ResponseType.OK)
+        dialog.set_default_response(Gtk.ResponseType.OK)
+        dialog.set_default_size(640, -1)
+        area = dialog.get_content_area()
+        area.set_border_width(12)
+        area.set_spacing(6)
+        fields = {}
+        for option in options:
+            name, help_text = option["Name"], option["Help"].strip()
+            first, _, rest = help_text.partition("\n")
+            first = first.rstrip(".") + (", required" if option["Required"] else "")
+            value = str(values.get(name, option["DefaultStr"]))
+            examples = [e for e in option.get("Examples") or [] if fits(e.get("Provider"), values.get("provider"))]
+            if option["Type"] == "bool":
+                field = control = Gtk.CheckButton(label=first)
+                field.set_active(value == "true")
+            else:
+                if examples:
+                    field = Gtk.ComboBoxText() if option["Exclusive"] else Gtk.ComboBoxText.new_with_entry()
+                    for example in examples:
+                        line = " ".join(example["Help"].split("\n")[0].split()).rstrip(".")
+                        field.append(example["Value"], line if option["Exclusive"] and line else example["Value"])
+                    if not field.set_active_id(value):
+                        if option["Exclusive"]:
+                            field.set_active(0)
+                        else:
+                            field.get_child().set_text(value)
+                    control = field if option["Exclusive"] else field.get_child()
+                    if option["Exclusive"]:
+                        field.connect("key-press-event", jump)
+                    else:  # Its arrow button is a stop without a name. The Down arrow does the same in the field.
+                        field.forall(lambda part: part.forall(lambda inner: inner.set_can_focus(isinstance(inner, Gtk.Entry)))
+                                     if isinstance(part, Gtk.Box) else part.set_can_focus(isinstance(part, Gtk.Entry)))
+                else:
+                    field = control = Gtk.Entry(text=value, visibility=not option["IsPassword"])
+                if isinstance(control, Gtk.Entry):
+                    control.set_activates_default(True)
+                label = Gtk.Label(label=first, xalign=0, wrap=True)
+                label.set_mnemonic_widget(control)
+                area.add(label)
+            if rest.strip():
+                control.get_accessible().set_description(" ".join(rest.split()))
+                field.set_tooltip_text(rest.strip())
+            area.add(field)
+            fields[name] = field, option
+        dialog.show_all()
+        try:
+            while True:
+                if error:
+                    self.message(Gtk.MessageType.ERROR, Gtk.ButtonsType.CLOSE, "Please check your answers", error, dialog)
+                if dialog.run() != Gtk.ResponseType.OK:
+                    raise Cancelled
+                for name, (field, option) in fields.items():
+                    if isinstance(field, Gtk.CheckButton):
+                        values[name] = "true" if field.get_active() else "false"
+                    elif isinstance(field, Gtk.ComboBoxText):
+                        values[name] = field.get_active_id() if option["Exclusive"] else field.get_active_text()
+                    else:
+                        values[name] = field.get_text() if option["IsPassword"] else field.get_text().strip()
+                empty = next((name for name, (field, option) in fields.items() if option["Required"] and not values[name]), None)
+                if not empty:
+                    return values
+                error = "This field is required: " + fields[empty][1]["Help"].strip().split("\n")[0]
+                field = fields[empty][0]
+                (field.get_child() if isinstance(field, Gtk.ComboBoxText) and field.get_has_entry() else field).grab_focus()
+        finally:
             dialog.destroy()
+
+    def add_account(self, *_):
+        setup = Setup()
+        name = None  # what to take away again if this does not work out
+        try:
+            found = services(self.wait("Getting the list of services…", lambda: setup.call("config/providers"))["providers"])
+            taken = {n.casefold() for n in setup.call("config/listremotes")["remotes"] or []}
+            first = [{"Name": "service", "Help": "Service", "DefaultStr": found[0][1]["Name"], "Required": True, "Type": "string",
+                      "Exclusive": True, "IsPassword": False, "Examples": [{"Value": p["Name"], "Help": title} for title, p in found]},
+                     {"Name": "name", "Help": "Name for this account. Empty takes the name of the service\nIt is also the name of its folder "
+                      "in Cloud in your home folder.", "DefaultStr": "", "Required": False, "Type": "string", "Exclusive": False, "IsPassword": False}]
+            values, error = {}, ""
+            while True:
+                self.ask("Add a cloud account", first, values, error)
+                service = next(p for _, p in found if p["Name"] == values["service"])
+                title = SERVICES.get(service["Name"], service["Description"])
+                wanted = values["name"]
+                if not wanted:
+                    base = wanted = re.sub(r"[^\w.+@ -]", "", title.split(",")[0].split("(")[0]).strip()
+                    number = 2
+                    while wanted.casefold() in taken:
+                        wanted, number = f"{base} {number}", number + 1
+                if not re.fullmatch(r"[\w.+@][\w.+@ -]*(?<! )", wanted) or wanted in (".", ".."):
+                    error = "A name can have letters, numbers, spaces and _ - . + @, and starts with a letter or number."
+                elif wanted.casefold() in taken:
+                    error = f"There is already an account named {wanted}."
+                else:
+                    break
+            answers, error, options = {}, "", questions(service)
+            if service["Name"] == "drive" and GOOGLE.exists():
+                answers = dict(re.findall(r"^(client_id|client_secret) *= *(\S+)", GOOGLE.read_text(), re.M), scope="drive")
+            provider = [option for option in options if option["Name"] == "provider"]
+            if provider:
+                self.ask(title, provider, answers)
+                options = [option for option in options if option not in provider and fits(option.get("Provider"), answers["provider"])]
+            while True:
+                if options:
+                    self.ask(title, options, answers, error)
+                usual = {option["Name"]: option["DefaultStr"] for option in options}
+                if answers.get("vendor") == "nextcloud" and answers.get("user") and "/dav/" not in answers["url"]:
+                    answers["url"] = f"{answers['url'].rstrip('/')}/remote.php/dav/files/{quote(answers['user'])}"
+                name = wanted
+                try:
+                    self.sign_in(setup, name, service["Name"], {k: v for k, v in answers.items() if v and v != usual.get(k)})
+                    self.wait("Checking the connection…", lambda: setup.call("operations/list", fs=name + ":", remote=""))
+                    break
+                except RuntimeError as problem:
+                    error = str(problem)
+                if not options:
+                    raise RuntimeError(error)
+                if name in (setup.call("config/listremotes")["remotes"] or []):
+                    if self.message(Gtk.MessageType.QUESTION, Gtk.ButtonsType.YES_NO, "The account does not answer. Keep it anyway?",
+                                    f"{error}\n\nChoose No to correct your answers.") == Gtk.ResponseType.YES:
+                        break
+                    setup.call("config/delete", name=name)
+                    error = ""
+            done, name = name, None
+        except Cancelled:
+            pass
+        except (OSError, RuntimeError, ValueError) as problem:
+            self.message(Gtk.MessageType.ERROR, Gtk.ButtonsType.CLOSE, "The account could not be added", str(problem))
+        else:
+            self.start(None, "Open", done)
+        finally:
+            setup.close()
+            if name:
+                subprocess.run([*RCLONE, "config", "delete", name], stdin=subprocess.DEVNULL, capture_output=True)
+
+    def sign_in(self, setup, name, kind, answers):
+        """Make the account, and answer what rclone asks after that, such as a code sent to a phone."""
+        browser = "Signing in. If your browser opens, sign in there and allow access, then come back here."
+        step = self.wait(browser, lambda: setup.call("config/create", name=name, type=kind, parameters=answers,
+                                                     opt={"nonInteractive": True, "obscure": True}))
+        while step["State"]:
+            question, reply = step["Option"], ""
+            if question:
+                reply = question["DefaultStr"]
+                only = question["Exclusive"] and len(question.get("Examples") or []) == 1
+                if question["Name"] not in USUAL and not only or step["Error"]:
+                    reply = self.ask("One more question", [question], {}, step["Error"])[question["Name"]]
+            state = step["State"]
+            step = self.wait(browser, lambda: setup.call("config/update", name=name, parameters=answers, opt={
+                "nonInteractive": True, "obscure": True, "continue": True, "state": state, "result": reply}))
+        if step["Error"]:
+            raise RuntimeError(step["Error"])
+
+    def remove_account(self, *_):
+        name = self.remotes.get_active_id()
+        if self.message(Gtk.MessageType.QUESTION, Gtk.ButtonsType.YES_NO, f"Remove {name} from this computer?",
+                        "Your files stay in the cloud. Close files from this account first.") == Gtk.ResponseType.YES:
+            self.start(None, "Remove", name)
 
 
 if __name__ == "__main__":

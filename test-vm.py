@@ -639,7 +639,19 @@ check("Rclone Manager opens a remote with spaces", "fuse.rclone" in mounted and 
 run(f"{U} xdotool search --name '^Rclone Manager$' windowactivate --sync key alt+d")
 closed = wait_for(f"mountpoint -q {mount} || echo disconnected", "disconnected", 15)
 check("Rclone Manager disconnects", "disconnected" in closed, closed + run("cat /tmp/manager.log"))
-run(f"{U} xdotool key Escape; rm -rf /tmp/rclone-test")
+
+# A new account, from the keyboard alone, on a WebDAV server in the VM.
+run(f"""({U} rclone serve webdav /tmp/rclone-test/files --addr 127.0.0.1:8123 --user u --pass secret >/tmp/webdav.log 2>&1 </dev/null &)
+{U} xdotool search --name '^Rclone Manager$' windowactivate --sync key alt+a""")
+wait_for(active, "Add a cloud account", 15)
+run(f"{U} sh -c 'xdotool key w Tab; xdotool type Disk; xdotool key Return'")
+wait_for(active, "WebDAV", 15)
+run(f"{U} sh -c 'xdotool type http://127.0.0.1:8123; xdotool key Tab Tab; xdotool type u; xdotool key Tab; xdotool type secret; xdotool key Return'")
+added = wait_for(f"findmnt -no FSTYPE -M /home/liveuser/Cloud/Disk && {U} ls /home/liveuser/Cloud/Disk", "pear.txt", 30)
+check("Rclone Manager adds an account without the terminal", "plum & pear.txt" in added,
+      added + run(f"{active}; cat /tmp/manager.log /tmp/webdav.log"))
+run(f"{U} fusermount3 -uz /home/liveuser/Cloud/Disk; {U} xdotool search --name '^Rclone Manager$' windowactivate --sync key Escape; "
+    "pkill -f 'rclone serve'; rm -rf /tmp/rclone-test")
 
 # OneDrive and Dropbox: Microsoft's servers and Dropbox's daemon have stand-ins. Dropbox's own client talks to the latter.
 CLOUD = base64.b64encode(b"""
