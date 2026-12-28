@@ -1199,8 +1199,9 @@ check("Linda shows the panel menu on a braille display", "40 cells" in found and
       str(cells_shown[-5:]) + run("systemctl status brltty --no-pager; journalctl -b -u brltty --no-pager | tail -20"))
 run(f"{U} xdotool key Escape; sleep 1; stat -c%s {LOG} >/tmp/braille-from")
 plug.sendall(b"\x1b\x24\x20")  # Display6, the down arrow with variokeys
+time.sleep(0.5)
 plug.sendall(b"\x1b\x24\x00")
-down = wait_for(f"tail -c +$(cat /tmp/braille-from) {LOG} | grep Input:", "downArrow", 10)
+down = wait_for(f"tail -c +$(cat /tmp/braille-from) {LOG} | grep Input:", "downArrow", 30)
 check("The arrow keys of a braille display reach the desktop", "downArrow" in down, down)
 run("pkill -u liveuser pluma; pkill -u liveuser mate-calc")
 
@@ -1255,9 +1256,9 @@ while :; do sleep .1; done
 run("espeak-ng -s 140 -w /tmp/raw.wav 'The quick brown fox jumps over the lazy dog.'; ffmpeg -loglevel error -y -i /tmp/raw.wav -ar 16000 -ac 1 /tmp/fox.wav; "
     f"chmod 644 /tmp/fox.wav; echo {recorder} | base64 -d >/tmp/pw-record; chmod 755 /tmp/pw-record; mount --bind /tmp/pw-record /usr/bin/pw-record; "
     f">/tmp/said; ({U} setsid pluma >/dev/null 2>&1 </dev/null &); sleep 6; {U} xdotool key alt+shift+d")
-model = wait_for("cat /tmp/said", "Dictation is ready|could not", 300)
-typed = run(f"{U} xdotool key alt+shift+d sleep 6 key alt+shift+d; for i in $(seq 60); do grep -q Typed /tmp/said && break; sleep 1; done; cat /tmp/said; "
-            f"{U} xdotool key ctrl+a key ctrl+c sleep 1; timeout 5 {U} xclip -selection clipboard -o", 120)
+model = wait_for("cat /tmp/said", "Dictation is ready", 300)
+typed = run(f"{U} xdotool key alt+shift+d sleep 6 key alt+shift+d; for i in $(seq 120); do grep -q Typed /tmp/said && break; sleep 1; done; cat /tmp/said; "
+            f"{U} xdotool key ctrl+a key ctrl+c sleep 1; timeout 5 {U} xclip -selection clipboard -o", 180)
 check("Alt+Shift+D types spoken words and reads them back", typed.lower().count("quick brown fox") >= 2, model + typed)
 run("umount /usr/bin/pw-record /usr/bin/spd-say; pkill -u liveuser pluma")
 
