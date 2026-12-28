@@ -2,6 +2,7 @@
 icon-name='serrebios'
 
 [org.mate.background]
+background-fade=false
 picture-filename='/usr/share/backgrounds/serrebios.png'
 
 [org.mate.screensaver]
@@ -14,14 +15,23 @@ background='/usr/share/backgrounds/serrebios.png'
 [org.mate.Marco.general]
 # Otherwise Alt+Tab first draws a picture of every window. With eight windows that took 170 ms, without it 2 ms.
 compositing-fast-alt-tab=true
+# No shadows and transparency.
+compositing-manager=false
 
 # The theme fades each window that comes to the front. The program answers no screen reader while it draws that:
 # 300 ms for a list of 80 rows, 7 ms without it. The second is for GTK 4 and Flatpaks.
 [org.mate.interface]
 gtk-enable-animations=false
+enable-animations=false
+cursor-blink=false
 
 [org.gnome.desktop.interface]
 enable-animations=false
+cursor-blink=false
+
+[org.mate.panel]
+enable-animations=false
+highlight-launchers-on-mouseover=false
 
 [org.mate.Marco.global-keybindings]
 run-command-1='<Alt>F3'

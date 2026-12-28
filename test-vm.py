@@ -443,6 +443,11 @@ check("Evolution and its OAuth2 handler resolve runtime libraries", "libevolutio
 fast = run(f"{U} gsettings get org.mate.Marco.general compositing-fast-alt-tab; {U} gsettings get org.mate.interface gtk-enable-animations; "
            f"{U} gsettings get org.gnome.desktop.interface enable-animations")
 check("Alt+Tab waits for no pictures and no animations", re.findall(r"(?m)^(true|false)\r?$", fast) == ["true", "false", "false"], fast)
+effects = ("org.mate.Marco.general compositing-manager", "org.mate.interface enable-animations", "org.mate.interface cursor-blink",
+           "org.gnome.desktop.interface cursor-blink", "org.mate.panel enable-animations",
+           "org.mate.panel highlight-launchers-on-mouseover", "org.mate.background background-fade")
+fast = run("; ".join(f"{U} gsettings get {key}" for key in effects))
+check("no visual effects", re.findall(r"(?m)^(true|false)\r?$", fast) == ["false"] * len(effects), fast)
 evolution = run(f"{U} gsettings get org.gnome.evolution.shell skip-warning-dialog")
 check("Evolution skips the development notice", bool(re.search(r"(?m)^true\r?$", evolution)), evolution)
 cloud = run(f"{U} systemctl --user is-enabled onedrive.service; "
