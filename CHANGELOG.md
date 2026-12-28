@@ -2,6 +2,15 @@
 
 What's new in each release, newest first. If something here sounds useful, the [user guide](docs/user-guide.md) explains how to use it.
 
+## 45.20261228
+
+Installed systems already get this with their normal updates. The changes are in the December 27 desktop update below.
+
+Known problems in this image:
+
+- **Notification History** keeps only the first notification after you log in. A coming desktop update fixes it, so install updates after you install SerrebiOS.
+- **The arrow keys of a braille display** did not reach the desktop in our test. Reading in braille works. We are looking into it.
+
 ## Desktop update for installed systems, December 27, 2026
 
 - **Dell Precision 3480 and other Raptor Lake laptops** now get hardware video decoding on their Intel graphics. Everything on that laptop works except its Broadcom 58200 fingerprint reader, which has no Linux driver yet.
