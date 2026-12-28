@@ -13,4 +13,3 @@ RestartSteps=5
 RestartMaxDelaySec=4h
 ExecStart=/usr/local/bin/serrebios-programs-update
 Nice=0
-IOSchedulingClass=idle

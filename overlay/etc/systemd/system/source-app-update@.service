@@ -13,7 +13,6 @@ RestartSteps=5
 RestartMaxDelaySec=4h
 ExecStart=/usr/local/bin/source-app-update %i
 Nice=0
-IOSchedulingClass=idle
 PrivateTmp=true
 ProtectHome=true
 NoNewPrivileges=true
