@@ -28,8 +28,8 @@ case "$1" in
     pCloud) folder="$HOME/pCloudDrive" ;;
     *) exit 2 ;;
 esac
-if [[ ${2:-} == open ]]; then
-    if [[ $1 == SeaDrive || $1 == pCloud || $1 == GoogleDrive ]]; then
+if [[ ${2:-} == open && $1 != GoogleDrive ]]; then
+    if [[ $1 == SeaDrive || $1 == pCloud ]]; then
         if mountpoint -q "$folder"; then exec caja "$folder"; fi
     elif [[ -d $folder ]]; then
         exec caja "$folder"
@@ -40,7 +40,8 @@ case "$1" in
     SeaDrive) exec seadrive-gui ;;
     Dropbox) exec dropbox start -i ;;
     GoogleDrive)
-        if mountpoint -q "$folder"; then exec caja "$folder"; fi
+        # A folder that is there can still have an expired sign-in behind it.
+        if mountpoint -q "$folder" && timeout 20 ls "$folder" >/dev/null 2>&1; then exec caja "$folder"; fi
         log=$(mktemp)
         trap 'rm -f "$log"' EXIT
         if ! connect_google </dev/null; then
