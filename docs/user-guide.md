@@ -702,6 +702,8 @@ Use a separate writable folder for each port. Supply your own game data. The lau
 - **Soulcalibur II Recomp**, `sc2-access`. Choose the [Windows recomp](https://github.com/tmcleroy/soulcalibur2-recomp/releases) folder with both `soulcalibur2.exe` and `soulcalibur2-launcher.exe`. [Soulcalibur II Access](https://github.com/BlindChallengerX/SoulcaliburIIAccess) needs your Xbox disc image. The launcher requests Direct3D 11 on first setup. If it crashes, keep `SC2Access/launch.log` from that folder.
 - **Soulcalibur III Recomp**, `sc3-access`. Choose the [Windows recomp](https://github.com/TheBozos/SoulCaliburIII_Recomp/releases) folder containing `SC3 Launcher.exe`. [Soulcalibur III Access](https://github.com/Bartholomue/Soul-Calibur-3-Access) works best with the US disc.
 
+**If Soulcalibur II stops with code 2 and `save:journal-unreadable`**, close every copy of the game. Open `sc2-access` and choose the same port folder, even if you already installed Soulcalibur II Access yourself. The launcher checks `user/Soulcalibur II/logs/game.log`. Press Enter to retry unchanged. Type `YES` only if you want to try a fresh save folder. The launcher renames the entire `saves` folder to `saves.before-recovery` and keeps it beside the new one. To restore it, close the game, move the new `saves` folder aside and rename `saves.before-recovery` back to `saves`.
+
 Game updates can break mods. Gameplay and in-game speech still need confirmation.
 
 ### MelonLoader for other games
