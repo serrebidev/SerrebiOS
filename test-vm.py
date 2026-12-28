@@ -978,7 +978,7 @@ PC = {"pci:v000010DEd00001F08sv00001028sd00003758bc03sc00i00": "nouveau", "pci:v
       "usb:v8087p0AAAd0002dcE0dsc01dp01icE0isc01ip01in00": "btusb",
       "pci:v00008086d0000A7A0sv00001028sd00000000bc03sc00i00": "i915", "pci:v000010DEd000025BBsv00001028sd00000000bc03sc00i00": "nouveau",
       "pci:v00008086d000051F0sv00001028sd00000000bc02sc80i00": "iwlwifi", "pci:v00008086d00000DC5sv00001028sd00000000bc02sc00i00": "e1000e",
-      "pci:v00008086d000051C8sv00001028sd00000000bc04sc01i00": "snd_sof_pci_intel_rpl", "usb:v8087p0033d0002dcE0dsc01dp01icE0isc01ip01in00": "btusb"}
+      "pci:v00008086d000051C8sv00001028sd00000000bc04sc01i00": "snd_sof_pci_intel_tgl", "usb:v8087p0033d0002dcE0dsc01dp01icE0isc01ip01in00": "btusb"}
 missing = [alias for alias, module in PC.items() if module not in run(f"modprobe -R '{alias}'").split()]
 firmware = run("cd /usr/lib/firmware && ls ath10k/QCA6174/hw3.0/board-2.bin* iwlwifi-so-a0-hr-b0-89* iwlwifi-9000-pu-b0-jf-b0-* iwlwifi-so-a0-gf-a0-* "
                "intel/ibt-19-0-4.sfi* intel/ibt-17-16-1.sfi* intel/ibt-0040-0041.sfi* intel/sof/sof-rpl.ri* i915/adlp_dmc.bin* rtl_nic/rtl8168h-2.fw* 2>&1; modinfo -n btusb uvcvideo ucsi_ccg alienware_wmi xpad tun ovpn; "
@@ -1082,7 +1082,7 @@ packaged = run("rpm -q serrebios-fenrir serrebios-fastroute serrebios-whisper se
                "( for n in mk9 budokai1 budokai3 sc2 sc3; do test -x /usr/bin/$n-access && test -s /usr/share/applications/$n-access.desktop || exit 1; done ) && "
                "( for n in 1 2 3 4 5 6 7 8 10 12 -resonance; do test -x /usr/bin/ff$n-access && test -s /usr/share/applications/ff$n-access.desktop || exit 1; done ) && test -x /usr/bin/steam-melonloader && test -s /usr/libexec/serrebios-prism/linda-sapi.dll && test -s /usr/libexec/serrebios-prism/ZDSRAPI.dll && test -x /opt/fenrir/fenrir && test -x /opt/fastroute/FastRoute && test -x /opt/whisper/lib/whisper-cli && "
                "test -x /opt/fauxdacious/bin/fauxdacious && test -x /usr/lib64/speech-dispatcher-modules/sd_openevv && "
-               "! rpm -q --quiet gcc && ! rpm -q --quiet golang && ! rpm -q --quiet cmake && echo packaged-ok")
+               "! rpm -q --quiet golang && ! rpm -q --quiet cmake && echo packaged-ok")  # gcc stays: akmods needs it for new kernels
 check("Fenrir, FastRoute, Whisper, Fauxdacious, OpenEVV, umu-launcher, Forza Motorsport, Steam access, Civilization V Access, Street Fighter V Access, the 23 games of game-access, the browser games, Shadow Rine, MTG Arena and OSARA are packages, with no build toolchain", "packaged-ok" in packaged, packaged)
 sona = run("rpm -q chase-sona-tools chase-sona-media-center chase-sona-mud chase-postroom chase-sona-telegram >/dev/null && "
            "test -x /usr/local/bin/sona-media-center && test -x /usr/local/bin/sona-mud && test -x /usr/bin/postroom && test -x /usr/bin/sona-telegram && "

@@ -85,7 +85,7 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	for command in apt apt-get apt-cache apt-mark; do ln -sfn debian /usr/local/bin/$command; done
 	ln -sfn ubuntu /usr/local/bin/ubuntu-install
 	for command in arch-install aur-install; do ln -sfn archlinux /usr/local/bin/$command; done
-	systemctl --global enable serrebios-distrobox-update.timer serrebios-programs-update.timer
+	systemctl --global enable serrebios-distrobox-update.timer serrebios-programs-update.timer serrebios-notification-history.service
 	systemctl --global enable serrebios-linda-speech-sync.service serrebios-linda-speech-sync.path
 	# Snap programs: the socket starts snapd on demand, and classic snaps expect
 	# /snap to point at snapd's directory. A desktop snap's own interface
