@@ -5,6 +5,7 @@ What's new in each release, newest first. If something here sounds useful, the [
 ## Desktop update for installed systems, December 27, 2026
 
 - **Dell Precision 3480 and other Raptor Lake laptops** now get hardware video decoding on their Intel graphics. Everything on that laptop works except its Broadcom 58200 fingerprint reader, which has no Linux driver yet.
+- **Swap is faster.** It now fills the whole memory as compressed RAM with the quickest settings to read it back, which measured about 85 times faster than swap on an NVMe disk. If you changed the swap settings yourself, yours are kept. This part takes effect at the next restart.
 - **Game Access** adds [five fighting game launchers](docs/user-guide.md#fighting-games-with-windows-pc-ports) for Mortal Kombat 9, Dragon Ball Z Budokai 1 and 3 HD and Soulcalibur II and III. They install speech mods for your Windows ports. No games are bundled.
 - Open **Speech Dispatcher Voice** to choose eSpeak NG for your account. ReLoq C remains the default. Linda keeps her own voice.
 - Open **Tailscale** from app search to copy your addresses or press Alt+T for settings. Once you authorize your account, the tray icon starts at login.

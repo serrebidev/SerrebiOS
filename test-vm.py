@@ -999,6 +999,11 @@ auto = run("systemctl start driver-install.service; systemctl show -p ConditionR
 check("Automatic driver installation stays off in the live session", "ConditionResult=no" in auto, auto)
 bl = run("grep -rhE 'blacklist.*nouveau' /etc/kernel/cmdline /etc/modprobe.d /usr/lib/modprobe.d /proc/cmdline; echo end")
 check("Nothing blocks nouveau", bl.strip() == "end", bl)
+swap = run("sysctl -n vm.swappiness vm.page-cluster; cat /sys/block/zram0/disksize; awk '/MemTotal/ {print $2 * 1024}' /proc/meminfo; "
+           "cat /sys/block/zram0/comp_algorithm; swapon --show --noheadings")
+parts = swap.split()
+check("Swap is full-size lz4 compressed RAM with low-latency settings", parts[:2] == ["100", "0"]
+      and abs(int(parts[2]) - int(float(parts[3]))) < 512 * 1024**2 and "[lz4]" in swap and "zram0" in swap, swap)
 hdmi = run(f"{U} wpctl status | grep -i -c hdmi; ls /etc/wireplumber/wireplumber.conf.d/")
 check("HDMI-last rule installed", "hdmi-last" in hdmi, hdmi)
 evv = run(f"{U} spd-say -O; ls /usr/local/share/openevv/ /opt/audiogame-manager/audiogame-manager.sh; command -v audiogame-manager yad winetricks")
