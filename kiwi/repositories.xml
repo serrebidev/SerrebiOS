@@ -47,6 +47,12 @@
 			<signing key="file:///work/keys/sound-blaster-ae9.asc"/>
 		</source>
 	</repository>
+	<!-- RHVoice. The image keeps the same repo in /etc/yum.repos.d/axelek-rhvoice.repo. -->
+	<repository type="rpm-md" alias="axelek-rhvoice">
+		<source path="https://axelek.pl/asael/rhvoice/rpm/">
+			<signing key="file:///work/keys/rhvoice.asc"/>
+		</source>
+	</repository>
 	<!-- keyd. The image keeps the same repo in /etc/yum.repos.d/keyd.repo. -->
 	<repository type="rpm-md" alias="keyd">
 		<source path="https://download.copr.fedorainfracloud.org/results/alternateved/keyd/fedora-$releasever-$basearch/">
