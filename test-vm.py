@@ -1006,6 +1006,8 @@ check("Swap is full-size lz4 compressed RAM with low-latency settings", parts[:2
       and abs(int(parts[2]) - int(float(parts[3]))) < 512 * 1024**2 and "[lz4]" in swap and "zram0" in swap, swap)
 sock = run(f"{U} systemctl --user is-enabled speech-dispatcher.socket")
 check("Speech Dispatcher socket activation is on", sock.strip() == "enabled", sock)
+nonfree = run("dnf5 -q repoquery --qf '%{name} %{repoid}' intel-media-driver; dnf5 repolist --enabled | grep -i nonfree")
+check("RPM Fusion Nonfree is available so its packages can be found", "rpmfusion-nonfree" in nonfree and "intel-media-driver" in nonfree, nonfree)
 rhv = run(f"{U} spd-say -O; {U} spd-say -o rhvoice -L; rpm -q speech-dispatcher-rhvoice rhvoice-voice-slt; ls /etc/yum.repos.d/axelek-rhvoice.repo")
 check("RHVoice is installed with the slt voice and its repository", "\nrhvoice" in rhv and "slt" in rhv.lower()
       and "not installed" not in rhv and "axelek-rhvoice.repo" in rhv, rhv)
