@@ -760,9 +760,22 @@ check("DNS Configuration refuses what is not a server address", refused.count("N
 back = run("serrebios-dns set default; " + DNS, 90)
 check("NextDNS returns when chosen again", '"DOT"' in back and PROFILE in back and "0.0.0.0" in back, back)
 
-told = "".join(hear(key, word) for key, word in (("XF86AudioLowerVolume", "Volume 65%'"), ("XF86AudioMute", "muted"), ("XF86AudioMute", "65%'"),
+# The volume and camera announcements go through spd-say, not through Linda
+# (serrebios-key-announce), so Linda's log never has them. Capture spd-say's
+# words instead, as the installer-speech check below does, and put the real
+# spd-say back before the Fenrir check needs it.
+run(f"printf '#!/bin/sh\\necho \"$*\" >>/tmp/said\\n' >/tmp/spd-say; chmod 755 /tmp/spd-say; >/tmp/said; chmod 666 /tmp/said; "
+    "mount --bind /tmp/spd-say /usr/bin/spd-say")
+
+
+def said(keys: str, word: str) -> str:
+    return run(f">/tmp/said; {U} xdotool key {keys}; "
+               f"for i in $(seq 40); do grep -q '{word}' /tmp/said && break; sleep .25; done; cat /tmp/said")
+
+
+told = "".join(said(key, word) for key, word in (("XF86AudioLowerVolume", "Volume 65%"), ("XF86AudioMute", "muted"), ("XF86AudioMute", "Volume 65%"),
                                                  ("XF86AudioRaiseVolume", "Volume 70%")))
-check("Linda says the volume after its keys", all(word in told for word in ("'Volume 65%'", "'Volume 65%, muted'", "'Volume 70%'")), told)
+check("The volume keys are announced", all(word in told for word in ("Volume 65%", "Volume 65%, muted", "Volume 70%")), told)
 
 # No radio here, so this covers the launcher entry and the message without an adapter.
 run(f"{U} xdotool key Super_L")
@@ -776,8 +789,10 @@ run(f"{U} xdotool key alt+F4; sleep 1")
 run(f"{U} xdotool key Super_L")
 wait_for(active, "Applications", 12)
 run(f"{U} xdotool type --delay 80 'camera shutter'")
-spoken = hear("Return", "reports its shutter", 15)
-check("App search opens Check camera shutter and Linda says the result", "No camera here reports its shutter" in spoken, spoken)
+spoken = run(f">/tmp/said; {U} xdotool key Return; "
+             "for i in $(seq 60); do grep -q 'reports its shutter' /tmp/said && break; sleep .25; done; cat /tmp/said")
+check("App search opens Check camera shutter and it says the result", "No camera here reports its shutter" in spoken, spoken)
+run("umount /usr/bin/spd-say")
 
 fenrir = run(f"{U} fenrir -write-config /tmp/fenrir-live.toml; grep -E '^(module|rate) ' /tmp/fenrir-live.toml; "
              # SELinux stops the speech service when this root shell starts it, so let the user's own manager do it.

@@ -39,15 +39,19 @@ def record():
                          Gio.DBusCallFlags.NONE, -1, None)
 
     def keep(_connection, message, _data=None):
+        # Return None, not the message: passing it on would make Gio dispatch
+        # the Notify call here and try to answer it, and the bus disconnects a
+        # monitor that sends anything. The shared bus connection then ends
+        # this process, so the recorder died on the first notification.
         if message.get_member() != "Notify":
-            return message
+            return None
         try:
             app, _id, _icon, summary, body, _actions, _hints, _timeout = message.get_body().unpack()
         except Exception:
             return None
         if summary:
             save({"time": time.strftime("%Y-%m-%d %H:%M"), "app": app, "summary": summary, "body": body})
-        return message
+        return None
 
     connection.add_filter(keep)
     GLib.MainLoop().run()
