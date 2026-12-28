@@ -11,6 +11,10 @@ picture-filename='/usr/share/backgrounds/serrebios.png'
 logo='/usr/share/pixmaps/serrebios.png'
 background='/usr/share/backgrounds/serrebios.png'
 
+[org.mate.Marco.general]
+# Otherwise Alt+Tab first draws a picture of every window. With eight windows that took 170 ms, without it 2 ms.
+compositing-fast-alt-tab=true
+
 [org.mate.Marco.global-keybindings]
 run-command-1='<Alt>F3'
 run-command-2='<Super>d'
