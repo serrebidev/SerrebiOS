@@ -160,7 +160,7 @@ action='serrebios-desktop minimize'
 [org/mate/desktop/keybindings/serrebios-linda]
 name='Start Linda again'
 binding='<Control><Alt>n'
-action='/usr/local/bin/linda'
+action='/usr/libexec/serrebios-linda-priority'
 
 [org/mate/desktop/keybindings/serrebios-sound]
 name='Next sound output'
