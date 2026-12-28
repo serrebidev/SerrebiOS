@@ -113,13 +113,17 @@ class Guard:
             self.failures += 1
             if self.failures < 2:  # It may be starting.
                 return True
-            subprocess.run(["systemctl", "--user", "restart", "at-spi-dbus-bus.service"], timeout=30)
+            try:
+                subprocess.run(["systemctl", "--user", "restart", "at-spi-dbus-bus.service"], timeout=30)
+            except (OSError, subprocess.TimeoutExpired) as error:  # It would end the timer that calls this.
+                print(error, flush=True)
             for _ in range(20):
                 found = accessibility_bus(self.bus)
                 if found:
                     break
                 time.sleep(.5)
-        first, self.current, self.failures = not self.current, found, 0
+        # Without an answer, keep the old ID: the reader still has to start again when the bus is back.
+        first, self.current, self.failures = not self.current, found or self.current, 0
         # A reader still listens to the old bus, and hears nothing on it.
         if found and not first and self.reader:
             say("The accessibility service had stopped. Starting it and the screen reader again.")

@@ -46,7 +46,7 @@ grep -q '^DefaultModule' /etc/speech-dispatcher/speechd.conf || echo 'DefaultMod
 # Mozilla's published fingerprint before the repository is trusted; if the key
 # does not match, the repository is skipped and the key is removed.
 install -d -m0755 /etc/apt/keyrings
-curl -fsSL https://packages.mozilla.org/apt/repo-signing-key.gpg -o /etc/apt/keyrings/packages.mozilla.org.asc
+curl -fsSL https://packages.mozilla.org/apt/repo-signing-key.gpg -o /etc/apt/keyrings/packages.mozilla.org.asc || true
 if gpg --show-keys --with-colons /etc/apt/keyrings/packages.mozilla.org.asc 2>/dev/null |
 		awk -F: '$1 == "fpr" {print $10}' |
 		grep -qx 35BAA0B33E9EB396F59CA838C0BA5CE6DC6315A3; then

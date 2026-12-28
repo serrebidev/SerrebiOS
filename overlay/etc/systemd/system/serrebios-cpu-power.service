@@ -1,0 +1,10 @@
+[Unit]
+Description=Low latency on the charger, less power use on battery
+Wants=power-profiles-daemon.service
+After=power-profiles-daemon.service
+# A battery can report many times in a row.
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/serrebios-cpu-power

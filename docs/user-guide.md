@@ -245,7 +245,8 @@ Want it more often, less often or not at all? Open **Software Updates** and pres
 
 You don't have to set anything here. SerrebiOS notices whether the charger is in and changes these by itself:
 
-- On the charger, the processor runs at full speed. On battery, it saves power. This is for Intel and AMD processors whose driver supports it (`intel_pstate` or `amd-pstate-epp`).
+- On the charger, the processor runs at full speed, programs that wait get the processor sooner, memory is freed ahead of time, and the sound chip stays awake. Speech and keys answer faster. On battery, all of this goes back to saving power.
+- You can still choose another power mode, for example in [Lenovo Vantage](#drivers). It stays until you connect or remove the charger, or restart.
 - On battery, PCIe devices use less power too.
 - The file search index is only rebuilt on the charger.
 - At 10 and at 3 percent, you hear the battery level and are told to connect the charger. At 3 percent, take it seriously: the computer is about to turn off.
@@ -534,7 +535,7 @@ Settings you save from its menu go into your home folder, and win over mine from
 
 ## Cloud storage
 
-In Caja, press Shift+F10 and choose **Cloud storage**. SeaDrive, Dropbox, OneDrive and pCloud open a local folder, or offer setup if you haven't done that yet. Setup needs an installed system. **iCloud in browser** opens Apple's website. You can also find these entries in app search.
+In Caja, press Shift+F10 and choose **Cloud storage**. SeaDrive, Dropbox, OneDrive, Google Drive and pCloud open a local folder, or offer setup if you haven't done that yet. Setup needs an installed system. **iCloud in browser** opens Apple's website. You can also find these entries in app search.
 
 To share something, press Shift+F10 on one file or folder in SeaDrive, Dropbox or OneDrive and choose **Copy share link**, or **Copy download link** for a file. Anyone with the link can open the item, so mind who you send it to. The item must have finished uploading. A work or school account can forbid such links, and you then hear the reason. In pCloud the item is called **Share link**. For iCloud, share from its website.
 
@@ -542,6 +543,10 @@ To share something, press Shift+F10 on one file or folder in SeaDrive, Dropbox o
 - **Dropbox** downloads its sync engine on first setup. The default folder is `~/Dropbox`.
 - **pCloud** downloads its own app on first setup, about 150 megabytes, and then asks you to sign in. Your files are in `~/pCloudDrive` while the app runs, and it starts by itself at login. After you sign in the first time it may offer to restart Caja. Say yes, because Caja shows pCloud's menu items only after that. Then press Shift+F10 on a file or folder in there and choose **Share link**, and the link is on your clipboard. On files outside pCloud you get **Upload to pCloud** instead. SerrebiOS updates the app every day, and the new version runs from the next login. If pCloud itself offers an update and then says it needs administrator privileges, just ignore that.
 - **Rclone Manager** lists cloud accounts, called remotes. Press Alt+C for **Configure**. In the terminal, type `n`, choose a name, then follow rclone’s prompts for your provider. Type `q` at the main menu to return. Choose a remote and press Alt+O to open it in Caja under `~/Cloud`. What you change there changes in the cloud. Wait for uploads to finish and close files before pressing Alt+D to disconnect. Alt+F refreshes the list. Closing the manager leaves connections open until you disconnect or sign out.
+- **Google Drive** opens your browser. Sign in to Google and choose **Allow**, and your files open in Caja at `~/GoogleDrive`, now and after each login. Files download when you open them, and what you change or delete there changes in Google Drive. Google Docs, Sheets and Slides are links that open in the browser. If the sign-in expires or you closed the browser too early, open **Google Drive** from app search again.
+  - Google may say that it has not verified the app. Choose **Advanced**, then the link that goes on.
+  - Google lets only 100 people use an app it has not verified. If it blocks your sign-in, go back to the **Google Drive** window, choose **Cancel**, then **Make my own key**. Google's page opens. Sign in with the same account, choose **Desktop app**, accept the terms and choose **Continue**. Copy the client ID and the client secret into the window, then sign in once more. Only your account can use this key, it is free, and Google shows no warning for it.
+  - To disconnect, run `systemctl --user disable --now serrebi-rclone-gdrive.service`. To take away its access too, remove it in your Google Account under third-party connections.
 - **OneDrive** uses the Linux command-line client. Follow the terminal instructions to sign in. Paste the full redirect URL only into the terminal that asked for it. Type `yes` to turn on two-way sync now and at login. The default sync includes all files in `~/OneDrive`. Changes and deletions can go both ways, so deleting a file here can delete it in the cloud. To stop automatic syncing, run `systemctl --user disable --now onedrive.service`.
 
 If you choose a custom folder, open it in Caja and press Ctrl+D to bookmark it.

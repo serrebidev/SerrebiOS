@@ -428,7 +428,7 @@ slim = run("rpm -q serrebios-desktop pluma evolution evolution-ews seadrive-gui 
            "test -x /usr/local/bin/serrebios-cloud && test -x /usr/local/bin/serrebios-rclone && "
            "test -f /etc/yum.repos.d/serrebios.repo && test -s /etc/pki/rpm-gpg/RPM-GPG-KEY-SerrebiOS && "
            "test ! -e /etc/systemd/user/serrebios-googledrive.service && "
-           "test ! -e /usr/local/share/applications/googledrive.desktop && "
+           "test -f /usr/local/share/applications/googledrive.desktop && test -x /usr/local/bin/serrebi-rclone-gdrive-setup && "
            "test -f /usr/share/caja-python/extensions/serrebios_cloud.py && "
            "test ! -d /var/cache/fauxdacious-src && test ! -d /var/cache/openevv-src && "
            "! rpm -q --quiet libreoffice-core && ! rpm -q --quiet thunderbird && echo slim-ok")

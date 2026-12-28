@@ -1,1 +1,1 @@
-SUBSYSTEM=="power_supply", ACTION!="remove", RUN+="/usr/local/bin/serrebios-cpu-power"
+SUBSYSTEM=="power_supply", ACTION!="remove", RUN+="/usr/bin/systemctl --no-block restart serrebios-cpu-power.service"

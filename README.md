@@ -68,7 +68,7 @@ The steps are under [Install](#install).
 - **[Programs from matalvernaz](docs/user-guide.md#programs-from-matalvernaz):** genericMud, PlayPalace, Ficary and seven others are in App Store.
 - **Media:** BlindRSS, BlindRadio, Accessible IPTV Client, FastPlay, Fauxdacious and [Sona Media Center](docs/user-guide.md#programs-from-sona).
 - **More [accessible apps](docs/user-guide.md#serrebi-apps):** blindDL, SerrebiTorrent, BlindPilot, BlindFB, FastGH, FastSMRW, TeamTalk and Paperback.
-- **[Cloud storage](docs/user-guide.md#cloud-storage):** SeaDrive, Dropbox, OneDrive, pCloud and Rclone Manager from the context menu in Caja. [iCloud](docs/user-guide.md#icloud) works in the browser, with its mail, calendars and contacts in Evolution.
+- **[Cloud storage](docs/user-guide.md#cloud-storage):** Google Drive, SeaDrive, Dropbox, OneDrive, pCloud and Rclone Manager from the context menu in Caja. [iCloud](docs/user-guide.md#icloud) works in the browser, with its mail, calendars and contacts in Evolution.
 - **[Developer tools](docs/user-guide.md#developer-tools):** launchers for Claude Code, OpenAI Codex, Antigravity CLI, Muse Code and muse.ai. Each downloads on first use.
 
 ### Programs from other systems

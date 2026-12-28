@@ -11,6 +11,17 @@ Known problems in this image:
 - **Notification History** keeps only the first notification after you log in. A coming desktop update fixes it, so install updates after you install SerrebiOS.
 - **The arrow keys of a braille display** did not reach the desktop in our test. Reading in braille works. We are looking into it.
 
+## Desktop update for installed systems, December 28, 2026
+
+- **Laptops answer faster on the charger.** The processor stays at full speed, waiting programs get it sooner, memory is freed ahead of time and the sound chip stays awake. On battery everything goes back to saving power. Before, another power service could undo the full speed. A power mode you choose yourself stays until the charger comes or goes.
+- **Desktop updates reach older systems again.** Systems that had not yet received the RHVoice repository could not install any desktop update since December 28. They update again by themselves. If you want the RHVoice voice slt there, run `sudo dnf install rhvoice-voice-slt`.
+- **Google Drive is one step again.** Open **Google Drive** from app search, or from **Cloud storage** in Caja. Sign in to Google in the browser and choose **Allow**, and your files open in Caja. No terminal and no questions. If Google blocks the sign-in, it helps you make a free key of your own. See [Cloud storage](docs/user-guide.md#cloud-storage).
+- **An interrupted Google Drive sign-in** can be started again. Before, `serrebi-rclone-gdrive-setup` took the half-made account for a finished one and Google Drive never connected. Programs can also save into the folder now.
+- **The notification about background updates** now arrives. Before, it never did.
+- **Linda comes back** also when the accessibility service needs a long time to start again.
+- **Notification History** opens even when a line in it is damaged, and reads each notification as one line.
+- Setting up **Ubuntu** no longer stops when Mozilla's server does not answer.
+
 ## Desktop update for installed systems, December 27, 2026
 
 - **Dell Precision 3480 and other Raptor Lake laptops** now get hardware video decoding on their Intel graphics. Everything on that laptop works except its Broadcom 58200 fingerprint reader, which has no Linux driver yet.

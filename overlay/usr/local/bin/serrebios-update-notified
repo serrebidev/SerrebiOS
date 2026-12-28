@@ -8,19 +8,24 @@
 # notification history.
 set -u
 stamp=/var/lib/serrebios/last-update-notified
-latest=$(dnf5 history list --limit=1 2>/dev/null | sed -n '3p')
+latest=$(dnf5 history list --json 2>/dev/null | python3 -c '
+import json, sys, time
+one = max(json.load(sys.stdin), key=lambda entry: entry["id"])
+if "dnf5 automatic" in one["command_line"] and one["status"] == "Ok":
+    print(one["id"], time.strftime("%Y-%m-%d %H:%M", time.localtime(one["end_time"])))' 2>/dev/null)
 [ -n "$latest" ] || exit 0
-id=$(printf '%s' "$latest" | awk '{print $1}')
+id=${latest%% *}
 case $id in ''|*[!0-9]*) exit 0 ;; esac
 [ "$(cat "$stamp" 2>/dev/null)" = "$id" ] && exit 0
 mkdir -p /var/lib/serrebios
 printf '%s' "$id" >"$stamp"
-when=$(printf '%s' "$latest" | awk '{print $2, $3}')
+when=${latest#* }
 user=""
 for home in /home/*; do
 	[ -d "$home/.config/linda" ] || continue
 	user=$(stat -c %U "$home/.config/linda")
-	break
+	# Of several people, the one who is logged in.
+	[ ! -S "/run/user/$(id -u "$user")/bus" ] || break
 done
 [ -n "$user" ] || user=$(loginctl --no-legend list-sessions 2>/dev/null | awk '$4 == "seat0" {print $3; exit}')
 [ -n "$user" ] || exit 0

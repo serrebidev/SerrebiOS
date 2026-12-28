@@ -61,13 +61,18 @@ def show():
     if not LOG.exists():
         print("No notifications yet.")
         return
-    entries = [json.loads(line) for line in LOG.read_text(encoding="utf-8").splitlines() if line.strip()]
+    entries = []
+    for line in LOG.read_text(encoding="utf-8", errors="replace").splitlines():
+        try:
+            entries.append(json.loads(line))
+        except ValueError:  # A computer that lost power can leave half a line.
+            continue
     if not entries:
         print("No notifications yet.")
         return
     for entry in reversed(entries):
         text = f"{entry['time']}  {entry['app']}: {entry['summary']}" if entry["app"] else f"{entry['time']}  {entry['summary']}"
-        print(text + (f"  {entry['body']}" if entry["body"] else ""))
+        print(" ".join((text + (f"  {entry['body']}" if entry["body"] else "")).splitlines()))
 
 
 if __name__ == "__main__":
