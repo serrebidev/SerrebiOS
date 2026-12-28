@@ -16,4 +16,4 @@ RestartMaxDelaySec=4h
 StateDirectory=serrebios
 ExecStart=/usr/bin/flatpak --system install --noninteractive --or-update flathub com.discordapp.Discord//stable
 ExecStartPost=/usr/bin/touch /var/lib/serrebios/discord-installed
-Nice=10
+Nice=0

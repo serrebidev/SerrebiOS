@@ -7,4 +7,4 @@ ConditionKernelCommandLine=!rd.live.image
 [Service]
 Type=oneshot
 ExecStart=/usr/local/bin/zoom-update
-Nice=10
+Nice=0
