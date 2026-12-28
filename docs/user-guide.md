@@ -476,7 +476,7 @@ Sound starts on the card's speaker jacks. Hold the knob on the control module fo
 
 ## Telegram, Zoom and Bitwarden
 
-Telegram Desktop is included, ready to go. Some other apps can't be in the image or would only make it bigger, so an installed system downloads them a few minutes after it first goes online.
+**Sona Telegram** is the Telegram client included. Telegram Desktop is not in the image. If you want it later, you can add it from the App Store. Some other apps can't be in the image or would only make it bigger, so an installed system downloads them a few minutes after it first goes online.
 
 **Zoom** comes from Zoom, because its licence doesn't allow copies in the image. It then appears in app search and updates itself hourly while closed. Using Zoom means accepting its terms. Don't want it? Run `sudo systemctl disable --now zoom-update.timer`.
 

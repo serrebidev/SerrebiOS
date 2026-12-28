@@ -1048,24 +1048,8 @@ for app, desktop in {
                  'echo "started $(readlink "$p")"; pid=${p#/proc/}; kill "${pid%/exe}";; esac; done')
     check(f"{app} launches", "launched" in started and f"started /opt/{app}/" in launch, started + launch + run(f"tail -8 /tmp/{app}.log"))
 
-# Telegram draws its own controls, so check that a screen reader can find them by name.
-tree = base64.b64encode(b"""
-import gi
-gi.require_version("Atspi", "2.0")
-from gi.repository import Atspi
-desktop = Atspi.get_desktop(0)
-todo = [desktop.get_child_at_index(i) for i in range(desktop.get_child_count())]
-todo = [app for app in todo if app and "telegram" in (app.get_name() or "").lower()]
-while todo:
-    node = todo.pop()
-    print("node:", node.get_role_name(), "|", node.get_name())
-    todo += filter(None, (node.get_child_at_index(i) for i in range(node.get_child_count())))
-""").decode()
-run(f"{U} gtk-launch $(basename $(rpm -ql telegram-desktop | grep 'applications/.*desktop$')) >/tmp/telegram.log 2>&1; sleep 10")
-telegram = run(f"echo {tree} | base64 -d | {U} python3 -")
-check("Telegram opens with named buttons for the screen reader",
-      bool(re.search(r"node: (push )?button \| \S", telegram)), telegram + run("tail -8 /tmp/telegram.log"))
-run("pkill -i telegram")
+# Sona Telegram is the Telegram client in the image. Telegram Desktop is not, by request.
+check("Telegram Desktop is not in the image", "not installed" in run("rpm -q telegram-desktop"), run("rpm -q telegram-desktop"))
 
 # The installer runs since the tests above. Tell its listener about a failure as the installer does.
 run(f"printf '#!/bin/sh\\necho \"$*\" >>/tmp/said\\n' >/tmp/spd-say; chmod 755 /tmp/spd-say; >/tmp/said; chmod 666 /tmp/said; "
