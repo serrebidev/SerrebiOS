@@ -86,6 +86,9 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	ln -sfn ubuntu /usr/local/bin/ubuntu-install
 	for command in arch-install aur-install; do ln -sfn archlinux /usr/local/bin/$command; done
 	systemctl --global enable serrebios-distrobox-update.timer serrebios-programs-update.timer serrebios-notification-history.service
+	# Socket activation owns Speech Dispatcher. A client that starts it directly is
+	# refused by SELinux once it has stopped, and speech that uses it stays silent.
+	systemctl --global enable speech-dispatcher.socket
 	systemctl --global enable serrebios-linda-speech-sync.service serrebios-linda-speech-sync.path
 	# Snap programs: the socket starts snapd on demand, and classic snaps expect
 	# /snap to point at snapd's directory. A desktop snap's own interface
