@@ -450,6 +450,10 @@ fast = run("; ".join(f"{U} gsettings get {key}" for key in effects))
 check("no visual effects", re.findall(r"(?m)^(true|false)\r?$", fast) == ["false"] * len(effects), fast)
 evolution = run(f"{U} gsettings get org.gnome.evolution.shell skip-warning-dialog")
 check("Evolution skips the development notice", bool(re.search(r"(?m)^true\r?$", evolution)), evolution)
+accounts = run("rpm -q serrebios-gvfs-google gvfs-goa; ldd /usr/libexec/gvfsd-google | grep 'not found'; cat /usr/share/gvfs/mounts/google.mount; "
+               "grep -ao auth/drive /usr/lib64/libgoa-backend-1.0.so.2")
+check("Online Accounts offers Google Drive to Caja", "not installed" not in accounts and "not found" not in accounts
+      and "Type=google-drive" in accounts and "auth/drive" in accounts, accounts)
 cloud = run(f"{U} systemctl --user is-enabled onedrive.service; "
             "pgrep -u liveuser -ax 'onedrive|dropbox|seadrive-gui|seadrive|rclone|pcloud.bin' || echo idle")
 check("Cloud clients wait for user setup", "disabled" in cloud and "idle" in cloud, cloud)

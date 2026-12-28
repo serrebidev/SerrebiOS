@@ -5,4 +5,3 @@ Comment=Sign in to Google Drive or open its folder
 Exec=serrebios-cloud GoogleDrive
 Icon=folder-remote
 Categories=Network;FileTransfer;
-Keywords=Google;Drive;Online Accounts;Cloud;

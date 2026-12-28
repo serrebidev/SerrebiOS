@@ -1,5 +1,6 @@
 """Open cloud folders, launch setup or copy share links from the Caja context menu."""
 import pathlib
+import shutil
 import subprocess
 from gi.repository import Caja, GObject
 
@@ -17,6 +18,11 @@ class CloudStorage(GObject.GObject, Caja.MenuProvider):
             action = Caja.MenuItem(name="SerrebiOS::" + service, label=label,
                                    tip="Open or set up " + label, icon="folder-remote")
             action.connect("activate", self.open_folder, service)
+            menu.append_item(action)
+        if shutil.which("gnome-online-accounts-gtk"):
+            action = Caja.MenuItem(name="SerrebiOS::OnlineAccounts", label="Online Accounts",
+                                   tip="Google, Microsoft 365, Nextcloud and WebDAV in the side pane", icon="folder-remote")
+            action.connect("activate", lambda item: subprocess.Popen(["gnome-online-accounts-gtk"]))
             menu.append_item(action)
         return [item]
 
