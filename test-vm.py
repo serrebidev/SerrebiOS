@@ -1007,8 +1007,8 @@ check("Swap is full-size lz4 compressed RAM with low-latency settings", parts[:2
 rhv = run(f"{U} spd-say -O; {U} spd-say -o rhvoice -L; rpm -q speech-dispatcher-rhvoice rhvoice-voice-slt; ls /etc/yum.repos.d/axelek-rhvoice.repo")
 check("RHVoice is installed with the slt voice and its repository", "\nrhvoice" in rhv and "slt" in rhv.lower()
       and "not installed" not in rhv and "axelek-rhvoice.repo" in rhv, rhv)
-note = run(f"{U} systemctl --user is-enabled serrebios-notification-history.service; {U} notify-send 'Test notification' 'Checking the history'; sleep 3; "
-           f"{U} serrebios-notification-history")
+note = run(f"{U} systemctl --user is-enabled serrebios-notification-history.service; {U} notify-send 'Test notification' 'Checking the history'; "
+           f"for i in $(seq 20); do {U} serrebios-notification-history | grep -q 'Test notification' && break; sleep 1; done; {U} serrebios-notification-history", 90)
 check("Notification history keeps notifications", "enabled" in note and "Test notification" in note and "Checking the history" in note, note)
 hdmi = run(f"{U} wpctl status | grep -i -c hdmi; ls /etc/wireplumber/wireplumber.conf.d/")
 check("HDMI-last rule installed", "hdmi-last" in hdmi, hdmi)
@@ -1094,7 +1094,7 @@ cast = run("rpm -q serrebi-caster serrebi-scrcpy uxplay android-tools && firewal
            "pgrep -u liveuser -af 'sona-bt-pair$' && echo agent-runs")
 check("Casting and phone screens have their programs, keys and firewall opening, and the Bluetooth agent runs",
       "not installed" not in cast and "serrebios-cast" in cast and "caster --cast-window" in cast and "agent-runs" in cast, cast)
-grouped = run("""python3 - <<'E'
+GROUPED = base64.b64encode(b"""
 import fnmatch, subprocess
 text = open("/usr/local/bin/serrebios-store").read()
 start = text.index("DEVELOPERS = {")
@@ -1108,7 +1108,8 @@ helpers = {"serrebios-desktop", "serrebi-hearthstone-deps", "getlinda-linda-keyd
 wrong = [name for name in {*ours} - helpers if name.startswith(prefixes)
          and (topics.count(name) != 1 or sum(fnmatch.fnmatch(name, x) for x in makers) != 1)]
 print("GROUPED", len(ours) > 50, sorted({name for name in topics if topics.count(name) > 1 or "*" in name}), sorted(wrong))
-E""", 90)
+""").decode()
+grouped = run(f"echo {GROUPED} | base64 -d >/tmp/grouped.py; python3 /tmp/grouped.py", 90)
 check("Every app has one topic in App Store, and ours one developer", "GROUPED True [] []" in grouped, grouped)
 nogames = run("test ! -e /usr/local/bin/serrebios-game && test ! -d /opt/space-battles && echo no-sona-games")
 check("No Sona games are included", "no-sona-games" in nogames, nogames)
