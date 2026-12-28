@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
 Name=Notification History
-Comment=Read notifications you may have missed, newest first
-Exec=mate-terminal --title "Notification History" -x /bin/sh -c "/usr/local/bin/serrebios-notification-history; printf '\nPress Enter to close. '; read -r x"
+Comment=Read and deal with notifications you may have missed
+Exec=/usr/local/bin/serrebios-notification-history
 Icon=preferences-system-notifications
 Categories=Settings;Utility;
 Keywords=Notification;History;Missed;Alert;

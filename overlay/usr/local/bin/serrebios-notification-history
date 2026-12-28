@@ -1,28 +1,90 @@
 #!/usr/bin/python3
-"""Record notifications and read them back.
+"""Record notifications, and read and deal with them afterwards.
 
-serrebios-notification-history          newest first, one per line
+serrebios-notification-history          open the window
+serrebios-notification-history --list   newest first, one per line
 serrebios-notification-history record   run by the user service: save each notification
 serrebios-notification-history --clear  forget them
 MATE shows a notification once and it is gone. This keeps the last 200, so a
 missed one can be found in Notification History in app search.
 """
+import fcntl
+import html
 import json
+import re
 import sys
 import time
+from collections import Counter
+from contextlib import contextmanager
 from pathlib import Path
 
 LOG = Path.home() / ".local/state/serrebios/notifications.jsonl"
 KEEP = 200
 
 
-def save(entry):
+@contextmanager
+def locked():
+    """The recorder and the window both write the file."""
     LOG.parent.mkdir(parents=True, exist_ok=True)
-    with LOG.open("a", encoding="utf-8") as stream:
-        stream.write(json.dumps(entry) + "\n")
-    lines = LOG.read_text(encoding="utf-8").splitlines()
-    if len(lines) > KEEP:
-        LOG.write_text("\n".join(lines[-KEEP:]) + "\n", encoding="utf-8")
+    with LOG.with_suffix(".lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        yield
+
+
+def save(entry):
+    with locked():
+        with LOG.open("a", encoding="utf-8") as stream:
+            stream.write(json.dumps(entry) + "\n")
+        lines = LOG.read_text(encoding="utf-8", errors="replace").splitlines()
+        if len(lines) > KEEP:
+            LOG.write_text("\n".join(lines[-KEEP:]) + "\n", encoding="utf-8")
+
+
+def load():
+    """Oldest first, each with its line and how many equal lines came before it."""
+    try:
+        lines = LOG.read_text(encoding="utf-8", errors="replace").splitlines()
+    except FileNotFoundError:
+        return {}
+    seen, entries = Counter(), {}
+    for line in lines:
+        try:
+            entry = json.loads(line)
+            entries[line, seen[line]] = {key: str(entry.get(key) or "") for key in ("time", "app", "summary", "body", "desktop")}
+            if entry.get("app") == "notify-send":  # A script's tool, which says nothing about who sent it.
+                entries[line, seen[line]]["app"] = ""
+        except (ValueError, AttributeError):  # A computer that lost power can leave half a line.
+            continue
+        seen[line] += 1
+    return entries
+
+
+def delete(key):
+    with locked():
+        keep = LOG.read_text(encoding="utf-8", errors="replace").splitlines() if LOG.exists() else []
+        places = [place for place, line in enumerate(keep) if line == key[0]]
+        if places:
+            del keep[places[min(key[1], len(places) - 1)]]
+        LOG.write_text("".join(line + "\n" for line in keep), encoding="utf-8")
+
+
+def clear():
+    with locked():
+        LOG.unlink(missing_ok=True)
+
+
+def plain(body):
+    """The text without the few tags a notification may have."""
+    return html.unescape(re.sub(r"</?(?:b|i|u|a|img)(?:\s[^>]*)?/?>", "", body, flags=re.I)).strip()
+
+
+def link(body):
+    found = re.search(r"""<a\s[^>]*href=["'](https?://[^"']+)""", body, re.I) or re.search(r"(https?://[^\s<>\"']+)", body)
+    return html.unescape(found[1]).rstrip(".,;:!?)") if found else ""
+
+
+def sentence(entry):
+    return " ".join(f"{entry['app'] + ': ' if entry['app'] else ''}{entry['summary']}  {plain(entry['body'])}  {entry['time']}".split())
 
 
 def record():
@@ -46,11 +108,12 @@ def record():
         if message.get_member() != "Notify":
             return None
         try:
-            app, _id, _icon, summary, body, _actions, _hints, _timeout = message.get_body().unpack()
+            app, _id, _icon, summary, body, _actions, hints, _timeout = message.get_body().unpack()
         except Exception:
             return None
         if summary:
-            save({"time": time.strftime("%Y-%m-%d %H:%M"), "app": app, "summary": summary, "body": body})
+            save({"time": time.strftime("%Y-%m-%d %H:%M"), "app": app, "summary": summary, "body": body,
+                  "desktop": hints.get("desktop-entry", "")})
         return None
 
     connection.add_filter(keep)
@@ -58,30 +121,194 @@ def record():
 
 
 def show():
-    if not LOG.exists():
-        print("No notifications yet.")
-        return
-    entries = []
-    for line in LOG.read_text(encoding="utf-8", errors="replace").splitlines():
-        try:
-            entries.append(json.loads(line))
-        except ValueError:  # A computer that lost power can leave half a line.
-            continue
-    if not entries:
-        print("No notifications yet.")
-        return
-    for entry in reversed(entries):
-        text = f"{entry['time']}  {entry['app']}: {entry['summary']}" if entry["app"] else f"{entry['time']}  {entry['summary']}"
-        print(" ".join((text + (f"  {entry['body']}" if entry["body"] else "")).splitlines()))
+    entries = load()
+    print("\n".join(sentence(entry) for entry in reversed(entries.values())) or "No notifications yet.")
+
+
+def window():
+    import gi
+
+    gi.require_version("Gtk", "3.0")
+    gi.require_version("Gdk", "3.0")
+    gi.require_version("Wnck", "3.0")
+    from gi.repository import Gdk, Gio, GLib, Gtk, Wnck
+
+    Wnck.set_client_type(Wnck.ClientType.PAGER)  # Marco then gives the focus to any window asked for.
+    programs = Gio.AppInfo.get_all()
+
+    def program(entry):
+        """The names its windows can have, and how to start it."""
+        names = {name.casefold() for name in (entry["app"], entry["desktop"].removesuffix(".desktop")) if name}
+        for info in programs:
+            own = {(info.get_id() or "").removesuffix(".desktop"), info.get_name(), info.get_display_name()}
+            if names & {name.casefold() for name in own if name}:
+                own.add(info.get_startup_wm_class())
+                return names | {name.casefold() for name in own if name}, info
+        return names, None
+
+    def open_window(names):
+        screen = Wnck.Screen.get_default()
+        screen.force_update()
+        for found in reversed(screen.get_windows_stacked()):
+            if names & {(name or "").casefold() for name in (found.get_class_group_name(), found.get_class_instance_name())}:
+                return found
+        return None
+
+    class History(Gtk.ApplicationWindow):
+        def __init__(self, application):
+            super().__init__(application=application, title="Notification History", default_width=800, default_height=600, border_width=12)
+            self.connect("key-press-event", self.key)
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            self.add(box)
+            self.entries = {}
+            self.rows = Gtk.ListStore(str, object)
+            self.view = Gtk.TreeView(model=self.rows, enable_search=False, headers_visible=False)
+            self.view.append_column(Gtk.TreeViewColumn("Notifications", Gtk.CellRendererText(), text=0))
+            self.view.connect("row-activated", lambda *_: self.open_program())
+            self.view.get_selection().connect("changed", self.selected)
+            self.details = Gtk.TextView(editable=False, wrap_mode=Gtk.WrapMode.WORD_CHAR, accepts_tab=False)
+            for title, child, grow in (("_Notifications", self.view, True), ("De_tails", self.details, False)):
+                label = Gtk.Label.new_with_mnemonic(title)
+                label.set_xalign(0)
+                label.set_mnemonic_widget(child)
+                scroll = Gtk.ScrolledWindow(min_content_height=120)
+                scroll.add(child)
+                box.pack_start(label, False, False, 0)
+                box.pack_start(scroll, grow, True, 0)
+            buttons = Gtk.Box(spacing=8)
+            box.pack_start(buttons, False, False, 0)
+            self.buttons = {}
+            for title, action in (("_Open program", self.open_program), ("Open _link", self.open_link), ("_Copy", self.copy),
+                                  ("_Delete", self.delete), ("Delete _all", self.clear)):
+                self.buttons[action] = button = Gtk.Button.new_with_mnemonic(title)
+                button.connect("clicked", lambda _button, action=action: action())
+                buttons.add(button)
+            self.status = Gtk.Label(xalign=0)
+            box.pack_start(self.status, False, False, 0)
+            LOG.parent.mkdir(parents=True, exist_ok=True)
+            self.watch = Gio.File.new_for_path(str(LOG)).monitor_file(Gio.FileMonitorFlags.NONE, None)
+            self.watch.connect("changed", lambda *_: self.refresh())
+            self.refresh()
+            self.view.grab_focus()
+
+        def refresh(self):
+            """Change only the rows that differ, so the reader stays where it is."""
+            with locked():
+                entries = load()
+            for row in [row for row in self.rows if row[1] not in entries]:
+                self.rows.remove(row.iter)
+            known = {row[1] for row in self.rows}
+            self.entries = entries
+            for key, entry in entries.items():
+                if key not in known:
+                    self.rows.prepend([sentence(entry), key])
+            if len(self.rows) and not self.view.get_selection().get_selected()[1]:
+                self.view.set_cursor(0)
+            self.selected()
+
+        def current(self):
+            model, place = self.view.get_selection().get_selected()
+            return model[place][1] if place else None
+
+        def selected(self, *_):
+            entry = self.entries.get(self.current())
+            text = "\n".join(filter(None, (entry["summary"], plain(entry["body"]), entry["app"], entry["time"]))) if entry else ""
+            buffer = self.details.get_buffer()
+            if text != buffer.get_property("text"):
+                buffer.set_text(text)
+                buffer.place_cursor(buffer.get_start_iter())
+            names, info = program(entry) if entry else (set(), None)
+            self.buttons[self.open_program].set_sensitive(bool(info or names and open_window(names)))
+            self.buttons[self.open_link].set_sensitive(bool(entry and link(entry["body"])))
+            for action in (self.copy, self.delete, self.clear):
+                self.buttons[action].set_sensitive(bool(entry))
+            self.status.set_text("Enter opens the program. Delete removes the notification." if entry else "No notifications yet.")
+
+        def open_program(self):
+            entry = self.entries.get(self.current())
+            if not entry:
+                return
+            names, info = program(entry)
+            found = open_window(names)
+            try:
+                if found:
+                    found.activate(Gtk.get_current_event_time())
+                elif info:
+                    info.launch([], self.get_display().get_app_launch_context())
+                else:
+                    self.say(f"{entry['app'] or 'The program'} has no window to open.")
+            except GLib.Error as error:
+                self.say(error.message)
+
+        def open_link(self):
+            try:
+                Gtk.show_uri_on_window(self, link(self.entries[self.current()]["body"]), Gtk.get_current_event_time())
+            except GLib.Error as error:
+                self.say(error.message)
+
+        def copy(self):
+            buffer = self.details.get_buffer()
+            Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(buffer.get_property("text"), -1)
+            self.say("Copied.")
+
+        def delete(self):
+            key = self.current()
+            if not key:
+                return
+            place = self.view.get_cursor()[0].get_indices()[0]
+            delete(key)
+            self.refresh()
+            if len(self.rows):
+                self.view.set_cursor(min(place, len(self.rows) - 1))
+            self.view.grab_focus()
+
+        def clear(self):
+            dialog = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.QUESTION,
+                                       buttons=Gtk.ButtonsType.YES_NO, text="Delete all notifications in the list?")
+            answer = dialog.run()
+            dialog.destroy()
+            if answer == Gtk.ResponseType.YES:
+                clear()
+                self.refresh()
+            self.view.grab_focus()
+
+        def say(self, text):
+            self.status.set_text(text)
+            self.status.get_accessible().emit("announcement", text)
+
+        def key(self, _window, event):
+            control = event.state & Gdk.ModifierType.CONTROL_MASK
+            if event.keyval == Gdk.KEY_Escape:
+                self.close()
+            elif self.view.is_focus() and event.keyval in (Gdk.KEY_Delete, Gdk.KEY_KP_Delete):
+                self.delete()
+            elif self.view.is_focus() and control and event.keyval in (Gdk.KEY_c, Gdk.KEY_C):
+                if self.current():
+                    self.copy()
+            else:
+                return False
+            return True
+
+    application = Gtk.Application(application_id="org.serrebios.NotificationHistory")
+
+    def activate(_application):
+        found = application.get_active_window() or History(application)
+        found.show_all()
+        found.present_with_time(Gtk.get_current_event_time())
+
+    application.connect("activate", activate)
+    application.run()
 
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["record"]:
         record()
     elif sys.argv[1:] == ["--clear"]:
-        LOG.unlink(missing_ok=True)
+        clear()
         print("Notification history cleared.")
-    elif sys.argv[1:] in ([], ["--list"]):
+    elif sys.argv[1:] == ["--list"]:
         show()
+    elif not sys.argv[1:]:
+        window()
     else:
         sys.exit(__doc__)

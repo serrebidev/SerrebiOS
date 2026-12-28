@@ -22,7 +22,7 @@ Known problems in this image:
 - **An interrupted Google Drive sign-in** can be started again. Before, `serrebi-rclone-gdrive-setup` took the half-made account for a finished one and Google Drive never connected. Programs can also save into the folder now, and after a crash the folder comes back by itself.
 - **The notification about background updates** now arrives. Before, it never did.
 - **Linda comes back** also when the accessibility service needs a long time to start again.
-- **Notification History** opens even when a line in it is damaged, and reads each notification as one line.
+- **Notification History is a window now**, not a terminal. Press Enter to go to the program that sent a notification, or open its link, copy it, delete it, or delete all. It also opens when an entry is damaged. See the [user guide](docs/user-guide.md).
 - Setting up **Ubuntu** no longer stops when Mozilla's server does not answer.
 
 ## Desktop update for installed systems, December 27, 2026

@@ -1048,8 +1048,14 @@ rhv = run(f"{U} spd-say -O; {U} spd-say -o rhvoice -L; rpm -q speech-dispatcher-
 check("RHVoice is installed with the slt voice and its repository", "\nrhvoice" in rhv and "slt" in rhv.lower()
       and "not installed" not in rhv and "axelek-rhvoice.repo" in rhv, rhv)
 note = run(f"{U} systemctl --user is-enabled serrebios-notification-history.service; {U} notify-send 'Test notification' 'Checking the history'; "
-           f"for i in $(seq 20); do {U} serrebios-notification-history | grep -q 'Test notification' && break; sleep 1; done; {U} serrebios-notification-history", 90)
+           f"for i in $(seq 20); do {U} serrebios-notification-history --list | grep -q 'Test notification' && break; sleep 1; done; {U} serrebios-notification-history --list", 90)
 check("Notification history keeps notifications", "enabled" in note and "Test notification" in note and "Checking the history" in note, note)
+run(f"({U} setsid serrebios-notification-history >/tmp/history.log 2>&1 </dev/null &)")
+opened = wait_for(active, "Notification History", 15)
+run(f"sleep 1; {U} xdotool key Delete; sleep 1; {U} xdotool key Escape")
+left = run(f"{U} serrebios-notification-history --list; cat /tmp/history.log")
+check("Notification History is a window that deletes a notification", "Notification History" in opened and "Test notification" not in left
+      and "Traceback" not in left, opened + left)
 hdmi = run(f"{U} wpctl status | grep -i -c hdmi; ls /etc/wireplumber/wireplumber.conf.d/")
 check("HDMI-last rule installed", "hdmi-last" in hdmi, hdmi)
 evv = run(f"{U} spd-say -O; ls /usr/local/share/openevv/ /opt/audiogame-manager/audiogame-manager.sh; command -v audiogame-manager yad winetricks")

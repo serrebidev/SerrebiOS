@@ -237,7 +237,17 @@ An installed system keeps itself up to date, and it never restarts on its own. A
 
 If the PC is offline at that moment, such as just after waking up, it tries again.
 
-When system packages have been installed in the background, a notification says so. It goes to the session of the person Linda is configured for, so it is presented with their Linda configuration, and it is kept in **Notification History** like every notification. Open **Notification History** in app search to read notifications you may have missed, newest first. It keeps the last 200. To clear it, run `serrebios-notification-history --clear` in MATE Terminal.
+When system packages have been installed in the background, a notification says so. It goes to the session of the person Linda is configured for, so it is presented with their Linda configuration, and it is kept in **Notification History** like every notification.
+
+Open **Notification History** in app search to deal with notifications you may have missed. The newest is first, and it keeps the last 200. New ones appear while the window is open, and you stay where you are in the list.
+
+- **Enter** goes to the program that sent the notification, or starts it. **Open program**, Alt+O, does the same. It is unavailable if SerrebiOS cannot tell which program it was.
+- **Open link**, Alt+L, opens the web address in the notification.
+- **Ctrl+C** copies the notification, and **Delete** removes it from the list. **Delete all**, Alt+A, asks first.
+- **Details**, Alt+T, has the whole text, to read by line, word or character.
+- **Escape** closes the window.
+
+Buttons that were on the notification itself, such as Reply, work only while it is on the screen. Open the program instead. For scripts, `serrebios-notification-history --list` prints the list and `--clear` empties it.
 
 Want it more often, less often or not at all? Open **Software Updates** and press **Alt+W**, **Choose when to update**. Each line above has its own choice: every hour, every 6 hours, every day, every week or never. Pick with the arrows, press Tab for the next one, then Alt+S to save. It asks for your password, and the choices count for everyone who uses the PC. If you choose never, check for updates yourself now and then: they fix security holes.
 
