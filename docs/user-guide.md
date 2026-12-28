@@ -237,6 +237,8 @@ An installed system keeps itself up to date, and it never restarts on its own. A
 
 If the PC is offline at that moment, such as just after waking up, it tries again.
 
+When system packages have been installed in the background, a notification says so. It goes to the session of the person Linda is configured for, so it is presented with their Linda configuration, and it is kept in **Notification History** like every notification. Open **Notification History** in app search to read notifications you may have missed, newest first. It keeps the last 200. To clear it, run `serrebios-notification-history --clear` in MATE Terminal.
+
 Want it more often, less often or not at all? Open **Software Updates** and press **Alt+W**, **Choose when to update**. Each line above has its own choice: every hour, every 6 hours, every day, every week or never. Pick with the arrows, press Tab for the next one, then Alt+S to save. It asks for your password, and the choices count for everyone who uses the PC. If you choose never, check for updates yourself now and then: they fix security holes.
 
 ## Laptops and battery
@@ -316,9 +318,9 @@ On the live USB you can browse, but not change packages. Install SerrebiOS and r
 
 ### RHVoice
 
-The [RHVoice repository](https://axelek.pl/asael/rhvoice/) is enabled after a desktop update. In MATE Terminal, run `dnf list --available 'rhvoice-voice-*'` to find voices.
+The [RHVoice repository](https://axelek.pl/asael/rhvoice/) is enabled, and RHVoice is installed with the English voice slt, which brings its Speech Dispatcher module with it. In MATE Terminal, run `dnf list --available 'rhvoice-voice-*'` to find more voices.
 
-For the English voice Alan with Speech Dispatcher, run `sudo dnf install speech-dispatcher-rhvoice rhvoice-voice-alan`. Replace `rhvoice-voice-alan` with another voice if you prefer. To install all voices, run `sudo dnf install rhvoice-all`.
+To add a voice, run `sudo dnf install rhvoice-voice-alan`, replacing `rhvoice-voice-alan` with the one you want. The language it needs comes with it. To install all voices, run `sudo dnf install rhvoice-all`. Updates to the voices you have arrive with the normal system updates. New voices in the repository only install by themselves with `rhvoice-all`.
 
 After installation, run `rhvoice-configure-speech-dispatcher --reload` as your regular user, without sudo. Check that `spd-say -O` lists `rhvoice` and `spd-say -o rhvoice -L` lists your voices. Restart Linda with Ctrl+Alt+N. Choose **Speech Dispatcher** with Linda+Ctrl+S. In speech settings, set **Output module** to **rhvoice** before choosing a **Voice**.
 

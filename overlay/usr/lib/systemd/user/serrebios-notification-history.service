@@ -1,0 +1,12 @@
+[Unit]
+Description=Keep a history of notifications
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=/usr/local/bin/serrebios-notification-history record
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

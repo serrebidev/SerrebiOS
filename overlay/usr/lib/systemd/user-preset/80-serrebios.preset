@@ -3,3 +3,4 @@ enable serrebios-distrobox-update.timer
 enable serrebios-programs-update.timer
 enable serrebios-linda-speech-sync.service
 enable serrebios-linda-speech-sync.path
+enable serrebios-notification-history.service

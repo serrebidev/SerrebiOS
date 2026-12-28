@@ -1,0 +1,78 @@
+#!/usr/bin/python3
+"""Record notifications and read them back.
+
+serrebios-notification-history          newest first, one per line
+serrebios-notification-history record   run by the user service: save each notification
+serrebios-notification-history --clear  forget them
+MATE shows a notification once and it is gone. This keeps the last 200, so a
+missed one can be found in Notification History in app search.
+"""
+import json
+import sys
+import time
+from pathlib import Path
+
+LOG = Path.home() / ".local/state/serrebios/notifications.jsonl"
+KEEP = 200
+
+
+def save(entry):
+    LOG.parent.mkdir(parents=True, exist_ok=True)
+    with LOG.open("a", encoding="utf-8") as stream:
+        stream.write(json.dumps(entry) + "\n")
+    lines = LOG.read_text(encoding="utf-8").splitlines()
+    if len(lines) > KEEP:
+        LOG.write_text("\n".join(lines[-KEEP:]) + "\n", encoding="utf-8")
+
+
+def record():
+    import gi
+
+    gi.require_version("Gio", "2.0")
+    from gi.repository import Gio, GLib
+
+    connection = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+    rule = "type='method_call',interface='org.freedesktop.Notifications',member='Notify'"
+    connection.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus",
+                         "org.freedesktop.DBus.Monitoring", "BecomeMonitor",
+                         GLib.Variant("(asu)", ([rule], 0)), None,
+                         Gio.DBusCallFlags.NONE, -1, None)
+
+    def keep(_connection, message, _data=None):
+        if message.get_member() != "Notify":
+            return message
+        try:
+            app, _id, _icon, summary, body, _actions, _hints, _timeout = message.get_body().unpack()
+        except Exception:
+            return None
+        if summary:
+            save({"time": time.strftime("%Y-%m-%d %H:%M"), "app": app, "summary": summary, "body": body})
+        return message
+
+    connection.add_filter(keep)
+    GLib.MainLoop().run()
+
+
+def show():
+    if not LOG.exists():
+        print("No notifications yet.")
+        return
+    entries = [json.loads(line) for line in LOG.read_text(encoding="utf-8").splitlines() if line.strip()]
+    if not entries:
+        print("No notifications yet.")
+        return
+    for entry in reversed(entries):
+        text = f"{entry['time']}  {entry['app']}: {entry['summary']}" if entry["app"] else f"{entry['time']}  {entry['summary']}"
+        print(text + (f"  {entry['body']}" if entry["body"] else ""))
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["record"]:
+        record()
+    elif sys.argv[1:] == ["--clear"]:
+        LOG.unlink(missing_ok=True)
+        print("Notification history cleared.")
+    elif sys.argv[1:] in ([], ["--list"]):
+        show()
+    else:
+        sys.exit(__doc__)

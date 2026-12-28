@@ -1004,6 +1004,12 @@ swap = run("sysctl -n vm.swappiness vm.page-cluster; cat /sys/block/zram0/disksi
 parts = swap.split()
 check("Swap is full-size lz4 compressed RAM with low-latency settings", parts[:2] == ["100", "0"]
       and abs(int(parts[2]) - int(float(parts[3]))) < 512 * 1024**2 and "[lz4]" in swap and "zram0" in swap, swap)
+rhv = run(f"{U} spd-say -O; {U} spd-say -o rhvoice -L; rpm -q speech-dispatcher-rhvoice rhvoice-voice-slt; ls /etc/yum.repos.d/axelek-rhvoice.repo")
+check("RHVoice is installed with the slt voice and its repository", "\nrhvoice" in rhv and "slt" in rhv.lower()
+      and "not installed" not in rhv and "axelek-rhvoice.repo" in rhv, rhv)
+note = run(f"{U} systemctl --user is-enabled serrebios-notification-history.service; {U} notify-send 'Test notification' 'Checking the history'; sleep 3; "
+           f"{U} serrebios-notification-history")
+check("Notification history keeps notifications", "enabled" in note and "Test notification" in note and "Checking the history" in note, note)
 hdmi = run(f"{U} wpctl status | grep -i -c hdmi; ls /etc/wireplumber/wireplumber.conf.d/")
 check("HDMI-last rule installed", "hdmi-last" in hdmi, hdmi)
 evv = run(f"{U} spd-say -O; ls /usr/local/share/openevv/ /opt/audiogame-manager/audiogame-manager.sh; command -v audiogame-manager yad winetricks")

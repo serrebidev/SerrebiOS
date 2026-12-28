@@ -87,6 +87,9 @@ curl
 # OpenEVV's Speech Dispatcher module is the serrebios-openevv package.
 speech-dispatcher-utils
 speech-dispatcher-espeak-ng
+# RHVoice with the slt voice. The voice package brings the Speech Dispatcher
+# module with it. Other voices and their updates come from the same repository.
+rhvoice-voice-slt
 # Orca is the login screen's reader only. In the session only Linda speaks: the skel
 # autostart shadow keeps Orca from starting there, and serrebios-session-guard never
 # starts it. Do not read this line as a second session screen reader.
