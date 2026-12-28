@@ -690,6 +690,20 @@ Final Fantasy IX and XIV have no mod that can be installed this way.
 
 Newer images include them. On an older installation, find **serrebios-game-access** in App Store or run `sudo dnf install game-access`. To take a mod out, run the game's command with `remove`: `ff1-access remove` to `ff8-access remove`, `ff10-access remove`, `ff12-access remove`, `ff-resonance-access remove`, `csd1-access remove`, `csd2-access remove`, `csd3-access remove`, `ki-access remove`, `kakarot-access remove`, `sc6-access remove` or `hogwarts-access remove`.
 
+### Fighting games with Windows PC ports
+
+Run `sudo dnf install --refresh serrebios-game-access` to install or update the launchers. Start Linda and open the game from app search. Paste the Linux path to the extracted Windows port folder and press Enter. The launcher remembers that folder. To change it, run the command below followed by the new folder path in quotes.
+
+Use a separate writable folder for each port. Supply your own game data. The launchers download the accessibility mods, verify their SHA-256 hashes and start them through Proton. The mods need the Windows versions of the ports.
+
+- **Mortal Kombat 9 (Lauta)**, `mk9-access`. Choose the [Lauta port](https://github.com/machinebreak/mk9-lauta/releases) folder containing `mk9.exe`. For a fresh setup, enter the path to your Xbox 360 Komplete Edition disc image or extracted folder when prompted. [MK9 Access](https://github.com/BlindChallengerX/MK9Access/releases) loads as a plugin.
+- **Dragon Ball Z Budokai 1 HD**, `budokai1-access`. Set up the [first HD port](https://github.com/novapowers0/DBZ-Budokai-1-HD-Collection) first. Choose the folder containing `dbz1.exe`.
+- **Dragon Ball Z Budokai 3 HD**, `budokai3-access`. Set up the [third HD port](https://github.com/novapowers0/DBZ-Budokai-3-HD-Collection) first. Choose the folder containing `dbz3.exe`. Both commands use the separate [Budokai Access](https://github.com/BlindChallengerX/BudokaiAccess/releases) mod downloads.
+- **Soulcalibur II Recomp**, `sc2-access`. Choose the [Windows recomp](https://github.com/tmcleroy/soulcalibur2-recomp/releases) folder with both `soulcalibur2.exe` and `soulcalibur2-launcher.exe`. [Soulcalibur II Access](https://github.com/BlindChallengerX/SoulcaliburIIAccess) needs your Xbox disc image. The launcher requests Direct3D 11 on first setup. If it crashes, keep `SC2Access/launch.log` from that folder.
+- **Soulcalibur III Recomp**, `sc3-access`. Choose the [Windows recomp](https://github.com/TheBozos/SoulCaliburIII_Recomp/releases) folder containing `SC3 Launcher.exe`. [Soulcalibur III Access](https://github.com/Bartholomue/Soul-Calibur-3-Access) works best with the US disc.
+
+Game updates can break mods. Gameplay and in-game speech still need confirmation.
+
 ### MelonLoader for other games
 
 Many accessibility mods for games made with Unity need MelonLoader, which loads them into the game. Install the game in Steam, then open **MelonLoader for Steam games** from app search and type the number of your game. It installs the newest MelonLoader when the game starts through Steam, connects it to Proton, and opens the game's folder. Most mods go into the folder **Mods** there. The mod's own guide says what goes where.

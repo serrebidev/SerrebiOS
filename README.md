@@ -85,6 +85,7 @@ The games themselves aren't included. SerrebiOS installs and connects them, and 
 - [Steam](docs/user-guide.md#steam-lutris-and-battlenet) installs itself the first time you open it. Windows games that speak through NVDA speak through Linda, without launch options.
 - One command each installs the game with its accessibility mod: [Civilization V](docs/user-guide.md#civilization-v), [Street Fighter V](docs/user-guide.md#street-fighter-v) and [Magic: The Gathering Arena](docs/user-guide.md#magic-the-gathering-arena).
 - The same for [18 more games](docs/user-guide.md#games-that-speak-through-prism): Final Fantasy I to VIII, X, XII and Resonance, Cook, Serve, Delicious! 1, 2 and 3, Killer Instinct, Dragon Ball Z: Kakarot, Soulcalibur VI and Hogwarts Legacy.
+- [Speech mods for five Windows PC ports](docs/user-guide.md#fighting-games-with-windows-pc-ports) including Mortal Kombat 9, Dragon Ball Z Budokai 1 and 3 HD and Soulcalibur II and III. Supply your own ports and game data.
 - [MelonLoader](docs/user-guide.md#melonloader-for-other-games) prepares other Unity games from Steam for their accessibility mods.
 - [Accessible browser games](docs/user-guide.md#browser-games), such as Cookie Clicker and Trimps, open in windows of their own.
 - [Forza Motorsport](docs/user-guide.md#forza-motorsport) has a setup too. It is experimental. The guide says for each game what has been tested.
