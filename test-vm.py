@@ -11,9 +11,11 @@ Run as root on a Linux host with KVM and ntfs-3g:  python3 test-vm.py /path/to.i
 
 import base64
 import hashlib
+import json
 import mmap
 import os
 import re
+import shlex
 import shutil
 import socket
 import subprocess
@@ -909,7 +911,11 @@ store = run("rpm -q dnfdragora dnfdragora-updater; "
             "grep '^Name=' /usr/local/share/applications/serrebios-{store,updates}.desktop")
 check("App Store and Software Updates replace Dragora", store.count("not installed") == 2
       and "Name=App Store" in store and "Name=Software Updates" in store, store)
+offer = json.dumps({"upgrades": [{"name": name, "arch": arch, "evr": evr} for name, arch, evr in (
+    ("apricot", "x86_64", "1"), ("plum", "noarch", "2"), ("speech-dispatcher", "x86_64", "3"), ("serrebi-blindback", "x86_64", "1"))]})
+offer = f"case \"$*\" in *check-upgrade*) echo '{offer}'; exit;; esac"
 run("mkdir -p /tmp/store-test; printf '%s\\n' '#!/bin/sh' "
+    f"{shlex.quote(offer)} "
     "'echo \"apricot.x86_64|1|Fruit browser\"' 'echo \"plum.noarch|2|Fruit editor\"' "
     "'echo \"speech-dispatcher.x86_64|3|Speech service\"' "
     "'echo \"serrebi-blindback.x86_64|1|Folder backup\"' "

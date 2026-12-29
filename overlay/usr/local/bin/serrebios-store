@@ -284,12 +284,38 @@ def flatpaks(term):
     return sorted(rows, key=lambda row: row[1].casefold())
 
 
+WAITING = "waiting for matching packages from another repository"
+
+
+def package_updates():
+    """What dnf5 upgrade would offer. It respects repository priorities, which repoquery --upgrades does not."""
+    # A fresh user cache needs the metadata key even for a read-only query.
+    found = json.loads("\n".join(output(["dnf5", "-q", "-y", "--refresh", "check-upgrade", "--json"]))).get("upgrades")
+    if not found:
+        return []
+    summaries = dict(line.split("|", 1) for line in output(
+        ["dnf5", "-q", "-y", "repoquery", "--queryformat=%{name}.%{arch}|%{summary}\\n",
+         *(f"{item['name']}-{item['evr']}.{item['arch']}" for item in found)]))
+    # DNF skips an update whose dependencies are not published yet. Its headings are translated, so ask in English.
+    waiting, skipped = set(), False
+    for line in run(["env", "LC_ALL=C", "dnf5", "-q", "upgrade", "--assumeno"]).stdout.splitlines():
+        if not line.startswith(" "):
+            skipped = line.startswith("Skipping packages with broken dependencies")
+        elif skipped:
+            waiting.add(".".join(line.split()[:2]))
+    rows = {}
+    for item in found:
+        name = f"{item['name']}.{item['arch']}"
+        rows[name] = ", ".join(filter(None, (name, item["evr"], name in waiting and WAITING, summaries.get(name))))
+    return sorted(rows.items())
+
+
 def packages(term):
-    updates = term is None
+    if term is None:
+        return package_updates()
     # A fresh user cache needs the metadata key even for a read-only query.
     command = ["dnf5", "-q", "-y", "--refresh", "repoquery", "--latest-limit=1",
-               "--queryformat=%{name}.%{arch}|%{evr}|%{summary}\\n"]
-    command.append("--upgrades" if updates else "--arch=x86_64,noarch")
+               "--queryformat=%{name}.%{arch}|%{evr}|%{summary}\\n", "--arch=x86_64,noarch"]
     # Only DEVELOPERS has wildcards.
     ours = isinstance(term, tuple) and any("*" in name for name in term)
     if ours:
@@ -302,12 +328,12 @@ def packages(term):
         if isinstance(term, tuple):
             if not ours and name.rsplit(".", 1)[0] not in term:
                 continue
-        elif not updates and not all_words(f"{name} {summary}", term):
+        elif not all_words(f"{name} {summary}", term):
             continue
         rows[name] = f"{name}, {version}, {summary}"
     if isinstance(term, tuple) and not ours:
         return sorted(rows.items(), key=lambda row: term.index(row[0].rsplit(".", 1)[0]))
-    if updates or ours:
+    if ours:
         return sorted(rows.items())
     def rank(row):
         name = row[0].rsplit(".", 1)[0]
@@ -907,6 +933,9 @@ class Page(Gtk.Box):
         count = ("Updates. " if self is updates else "Installed apps. " if self is installed else
                  "Drivers. " if self is drivers else "Results. ")
         count += ", ".join(counts)
+        waiting = sum(WAITING in row[1] for row in rows)
+        if waiting:
+            count += f". {waiting} {WAITING}"
         if errors:
             count += ". " + ". ".join(error.split(". ", 1)[0] for error in errors) + ". Check again to retry."
         if self is installed:
@@ -914,7 +943,8 @@ class Page(Gtk.Box):
         self.status.set_text(count)
         self.view.get_accessible().set_name(count)
         if self is updates:
-            self.action.set_label("Upda_te all packages (" + " and ".join(dict.fromkeys(row[2] for row in rows)) + ")")
+            ready = " and ".join(dict.fromkeys(row[2] for row in rows if WAITING not in row[1]))
+            self.action.set_label(f"Upda_te all packages ({ready or 'none ready'})")
         for row in rows:
             self.model.append(row)
         self.action.set_sensitive(True)
@@ -957,8 +987,11 @@ def review(view, model, updates, remove):
     elif model[selected][2] == "Devices":
         transaction = ["/usr/local/bin/serrebios-drivers", "install"]
     elif updates:
-        # Update every source that has updates listed, each with its own tool.
-        present = {row[2] for row in model}
+        # Update every source that has updates ready, each with its own tool.
+        present = {row[2] for row in model if WAITING not in row[1]}
+        if not present:
+            message("Nothing to install yet.", f"The listed updates are {WAITING}. Check again later.")
+            return
         parts = []
         if "System" in present:
             parts.append("sudo /usr/bin/dnf5 --refresh upgrade")

@@ -310,6 +310,8 @@ Installed lists desktop apps and Flatpaks. Several shortcuts may share one syste
 
 Up and Down read each result and its source. On Home and Browse, Enter reviews the selected app for installation. On Updates, Enter or Alt+T reviews **all updates from the sources with results**, not only the one you're on. If both have updates, the system upgrade runs first, and Flatpak follows only if that worked. Each package manager asks for confirmation separately.
 
+An update marked **waiting for matching packages from another repository** can't install yet: it needs a version that its other repository hasn't published. Nothing is broken, and you don't have to do anything. It installs with your normal updates once the matching packages arrive.
+
 All sources start turned on. Alt+Y toggles system packages, Alt+P toggles **Flatpak (Flathub)** and Alt+O toggles **Snap (Snap Store)**. Keep at least one selected. The first Flatpak search or category listing adds Flathub to your account. Flatpak updates cover apps and runtimes installed for you or for the whole system.
 
 Linda reads Flatpak apps through the desktop accessibility service. Open the app and press Tab to hear the controls. How well one reads is still up to its developer: the app has to provide accessible names and keyboard navigation.

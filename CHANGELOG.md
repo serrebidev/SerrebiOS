@@ -6,6 +6,7 @@ What's new in each release, newest first. If something here sounds useful, the [
 
 - **A nearly empty battery now shuts the laptop down.** MATE was set to hibernate, which SerrebiOS cannot do without a swap partition. If you chose another action yourself, it stays.
 - **Zoom updates** try again when the network is not ready yet, as after sleep.
+- **Software Updates** lists only the system updates that will be offered for installation. Steam and Wine no longer show up as updates that never install. An update that needs a package its other repository has not published yet says it is waiting for matching packages.
 
 ## 45.20261228.1
 
