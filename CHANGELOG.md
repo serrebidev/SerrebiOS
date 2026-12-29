@@ -2,6 +2,17 @@
 
 What's new in each release, newest first. If something here sounds useful, the [user guide](docs/user-guide.md) explains how to use it.
 
+## 45.20261228.1
+
+This image includes the December 28 desktop update described below. Existing installations can get the same changes through **Software Updates**.
+
+- **Braille** setup now recognizes Fedora’s commented example and applies the connection settings for the first user and login screen. This prevents BRLTTY from accumulating open process handles as Linda looks for a display. Existing custom authentication settings are preserved. Restart after updating.
+- **Notification History** keeps recording after the first notification. If a power loss interrupted the last entry, the next notification still appears.
+- **Background updates** retry their notification at the next check if your desktop was unavailable.
+- **Rclone Manager** uses the corrected folder address when you retry Nextcloud with a different username. If the setup service cannot start or returns an invalid HTTP response, the window reports the problem.
+- **Windows+Shift+M** and **Windows+Home** return you to the window you were in. With Firefox open, the focus could land in Firefox instead.
+- **Online Accounts** includes the Google Drive backend on the live image even when DNF skips optional packages.
+
 ## 45.20261228
 
 Installed systems already get this with their normal updates. The changes are in the December 27 desktop update below.
