@@ -109,16 +109,19 @@ EOF
 tail -3 "$DESC/config.sh" | grep -q '^exit 0$'
 
 echo "== kiwi after $(($(date +%s) - started)) seconds"
-rm -rf "$WORK/out" "$WORK/out-build"
 docker run --rm --privileged -e IMAGE_RELEASE="$IMAGE_RELEASE" -v /dev:/dev -v "$WORK:/work:z" \
 	-v "$WORK/cache/kiwi:/var/cache/kiwi:z" fedora:$RELEASE bash -c '
 set -euo pipefail
 dnf -q -y install kiwi-cli kiwi-systemdeps distribution-gpg-keys >/dev/null
 cd /work/kiwi-desc
+# KIWI creates these as root, even when the host script runs as a Docker user.
+rm -rf /work/out /work/out-build
 ./kiwi-build --kiwi-file=Fedora.kiwi --image-type=iso --image-profile=MATE_Compiz-Live \
 	--kiwi-bundle-format="SerrebiOS-%v.%I.%A" --image-release="$IMAGE_RELEASE" --output-dir=/work/out
+test -s "$(find /work/out -name "*.iso" -print -quit)"
+rm -rf /work/out-build
 '
 test -s "$(find "$WORK/out" -name '*.iso' -print -quit)"
-rm -rf -- "$WORK/out-build" "$evolution_rpms"
+rm -rf -- "$evolution_rpms"
 ls -la "$WORK/out"
 echo "== Build completed in $(($(date +%s) - started)) seconds"
