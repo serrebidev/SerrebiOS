@@ -143,7 +143,7 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 
 	semodule -n -i /usr/share/selinux/packages/serrebios-brltty.cil /usr/share/selinux/packages/serrebios-updates.cil
 	# The first account and the login screen need no polkit check to use braille. BRLTTY leaks memory on each.
-	grep -q 'Auth=keyfile:/etc/brlapi.key' /etc/brltty.conf || echo 'api-parameters Auth=keyfile:/etc/brlapi.key+user:1000+user:lightdm+polkit' >>/etc/brltty.conf
+	grep -Eiq '^[[:space:]]*api-parameters[[:space:]]+([^#]*,)?[[:space:]]*auth[[:space:]]*=' /etc/brltty.conf || echo 'api-parameters Auth=keyfile:/etc/brlapi.key+user:1000+user:lightdm+polkit' >>/etc/brltty.conf
 	systemctl enable nix-daemon.socket dnf5-automatic.timer linda-update.timer serrebios-programs-update.timer \
 		$(printf 'source-app-update@%s.timer ' $source_apps) serrebios-install-speech.path \
 		zoom-update.timer bitwarden-install.timer discord-install.timer edge-install.timer signal-install.timer teams-install.timer driver-install.timer serrebios-timezone.service serrebios-greeter-speech.service \

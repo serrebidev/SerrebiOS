@@ -464,7 +464,8 @@ LOG = "/home/liveuser/.local/state/linda/nvda.log"
 
 def log_speech() -> str:
     run("pkill -u liveuser -f nix/store.*bin/linda; sleep 3")
-    run(f"({U} setsid /usr/local/bin/linda --debug-logging >/dev/null 2>&1 < /dev/null &)")
+    # A direct launch inherits the debug shell's initrc_t context. BRLTTY cannot inspect that process.
+    run(f"{U} systemd-run --user --collect --setenv=DISPLAY=:0 /usr/local/bin/linda --debug-logging")
     # Only a log with --debug-logging has her words, so the log of the Linda before this one does not count.
     return wait_for(f"grep -q 'Speaking .' {LOG} && grep -c 'NVDA initialized' {LOG}", r"(?m)^[1-9]", 120)
 
@@ -648,21 +649,30 @@ run(f"sleep 2; {U} xdotool key alt+o")
 mount = "'/home/liveuser/Cloud/My Cloud'"
 mounted = wait_for(f"findmnt -no FSTYPE -M {mount} && {U} ls {mount}", "pear.txt", 20)
 check("Rclone Manager opens a remote with spaces", "fuse.rclone" in mounted and "plum & pear.txt" in mounted, mounted)
-run(f"{U} xdotool search --name '^Rclone Manager$' windowactivate --sync key alt+d")
-closed = wait_for(f"mountpoint -q {mount} || echo disconnected", "disconnected", 15)
+# Use separate xdotool calls so GTK receives keyboard input via the focused window.
+# The mount appears before Caja opens. Close its window before sending shortcuts to the manager.
+if "My Cloud" in wait_for(active, "My Cloud", 15):
+    run(f"{U} xdotool key ctrl+w")
+run(f"{U} xdotool search --name '^Rclone Manager$' windowactivate --sync; {U} xdotool key alt+d")
+closed = wait_for(f"{U} mountpoint -q {mount} || echo disconnected", "disconnected", 15)
 check("Rclone Manager disconnects", "disconnected" in closed, closed + run("cat /tmp/manager.log"))
 
 # A new account, from the keyboard alone, on a WebDAV server in the VM.
 run(f"""({U} rclone serve webdav /tmp/rclone-test/files --addr 127.0.0.1:8123 --user u --pass secret >/tmp/webdav.log 2>&1 </dev/null &)
-{U} xdotool search --name '^Rclone Manager$' windowactivate --sync key alt+a""")
-wait_for(active, "Add a cloud account", 15)
-run(f"{U} sh -c 'xdotool key w Tab; xdotool type Disk; xdotool key Return'")
-wait_for(active, "WebDAV", 15)
-run(f"{U} sh -c 'xdotool type http://127.0.0.1:8123; xdotool key Tab Tab; xdotool type u; xdotool key Tab; xdotool type secret; xdotool key Return'")
+{U} xdotool search --name '^Rclone Manager$' windowactivate --sync; {U} xdotool key alt+a""")
+# Disconnect refreshes the list asynchronously. Alt+A is ignored until the buttons are enabled again.
+if "Add a cloud account" not in wait_for(active, "Add a cloud account", 5):
+    run(f"{U} xdotool search --name '^Rclone Manager$' windowactivate --sync; {U} xdotool key alt+a")
+if "Add a cloud account" in wait_for(active, "Add a cloud account", 15):
+    run(f"{U} sh -c 'xdotool key w Tab; xdotool type Disk; xdotool key Return'")
+    if "WebDAV" in wait_for(active, "WebDAV", 15):
+        run(f"{U} sh -c 'xdotool type http://127.0.0.1:8123; xdotool key Tab Tab; xdotool type u; xdotool key Tab; xdotool type secret; xdotool key Return'")
 added = wait_for(f"findmnt -no FSTYPE -M /home/liveuser/Cloud/Disk && {U} ls /home/liveuser/Cloud/Disk", "pear.txt", 30)
 check("Rclone Manager adds an account without the terminal", "plum & pear.txt" in added,
       added + run(f"{active}; cat /tmp/manager.log /tmp/webdav.log"))
-run(f"{U} fusermount3 -uz /home/liveuser/Cloud/Disk; {U} xdotool search --name '^Rclone Manager$' windowactivate --sync key Escape; "
+if "plum & pear.txt" in added and "Disk" in wait_for(active, "Disk", 15):
+    run(f"{U} xdotool key ctrl+w")
+run(f"{U} fusermount3 -uz /home/liveuser/Cloud/Disk; {U} xdotool search --name '^Rclone Manager$' windowactivate --sync; {U} xdotool key Escape; "
     "pkill -f 'rclone serve'; rm -rf /tmp/rclone-test")
 
 # OneDrive and Dropbox: Microsoft's servers and Dropbox's daemon have stand-ins. Dropbox's own client talks to the latter.
@@ -1163,8 +1173,8 @@ exec(text[start:text.index("\\n}\\n", text.index("CATEGORIES = {")) + 3], space)
 makers = [name for names, _ in space["DEVELOPERS"].values() for name in names]
 topics = [name for group, both in space["CATEGORIES"].items() if group not in space["DEVELOPERS"] for names in both for name in names]
 ours = subprocess.run(["dnf5", "-q", "--repo=serrebios", "repoquery", "--qf", "%{name}\\n"], capture_output=True, text=True).stdout.split()
-prefixes = ("serrebi-", "serrebios-", "mason-", "orinks-", "trypsynth-", "brynify-", "getlinda-", "chase-", "onj-", "ashu-", "nick-")
-helpers = {"serrebios-desktop", "serrebi-hearthstone-deps", "getlinda-linda-keyd"}
+prefixes = ("serrebi-", "serrebios-", "mason-", "orinks-", "trypsynth-", "brynify-", "getlinda-", "chase-", "onj-", "ashu-", "nick-", "matalvernaz-")
+helpers = {"serrebios-desktop", "serrebios-gvfs-google", "serrebi-hearthstone-deps", "getlinda-linda-keyd"}
 wrong = [name for name in {*ours} - helpers if name.startswith(prefixes)
          and (topics.count(name) != 1 or sum(fnmatch.fnmatch(name, x) for x in makers) != 1)]
 print("GROUPED", len(ours) > 50, sorted({name for name in topics if topics.count(name) > 1 or "*" in name}), sorted(wrong))
@@ -1223,7 +1233,7 @@ check("Windows+T and Windows+B move to the panel and Linda reads it", panel.coun
 # The add-on store, and a braille display that is plugged in now.
 store = run("grep -hE 'Add-on store mirror|File .*addonStoreMirror' /home/liveuser/.local/state/linda/*.log | sort | uniq -c")
 check("Linda uses the Serrebi Add-on Store", "nvda.serrebiradio.com" in store and "File " not in store, store)
-state = run("systemctl show -p NRestarts -p ActiveState brltty; ausearch -m avc -ts boot 2>/dev/null | grep -c 'scontext=[^ ]*brltty_t.*tcontext=unconfined'; "
+state = run("systemctl show -p NRestarts -p ActiveState brltty; ausearch -m avc -ts boot 2>/dev/null | grep -Ec 'scontext=[^ ]*brltty_t.*tcontext=[^ ]*:(unconfined_t|initrc_t):'; "
             "ls -l /proc/$(pgrep -x brltty | head -1)/fd | grep -c pidfd")
 check("BRLTTY stays up and frugal without a display", "NRestarts=0" in state and "ActiveState=active" in state
       and state.split()[-2] == "0" and int(state.split()[-1]) < 50, state)
