@@ -442,7 +442,7 @@ Most of the time you won't have to think about drivers. The installer finds out 
 
 SerrebiOS includes the drivers and firmware Fedora and RPM Fusion offer for common PCs, printing and scanning, and the usual VPN types. Every RPM Fusion repository for stable packages is on, Free and Nonfree, including both Tainted ones and the source code of each. Their testing and debug repositories are listed but turned off. To download a package's source code, run `dnf5 download --srpm` followed by its name.
 
-Open app search, type `drivers` and press Enter, or press **Alt+V** in the App Store. The list shows each device and its driver, with problems and available updates first. Use the arrows to review it.
+Open app search, type `drivers` and press Enter, or press **Alt+V** in the App Store. The list shows each device and its driver, with problems and available updates first. Use the arrows to review it. Updates **waiting for matching packages from another repository** install with your normal updates once those packages arrive.
 
 - **Enter** or **Alt+U** installs missing drivers, updates the others and checks for new firmware for the PC itself. MATE Terminal shows each step and asks before changing anything.
 - **Alt+H** checks the hardware again.

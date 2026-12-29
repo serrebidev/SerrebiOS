@@ -7,6 +7,7 @@ serrebios-drivers install --auto   only devices that do not work, without questi
 serrebios-drivers match MODALIAS   the package with a driver for this hardware ID
 """
 import gzip
+import json
 import os
 import pwd
 import re
@@ -155,22 +156,41 @@ def driver_packages():
     return sorted(set(read("rpm", "-qa", "--qf", "%{NAME}\\n", *DRIVER_PACKAGES).stdout.split()))
 
 
+def driver_updates():
+    """Return (ready, waiting) as dnf5 upgrade sees them. repoquery --upgrades ignores repository priorities."""
+    packages = driver_packages()
+    # A fresh user cache asks about the repository key, and nobody would answer.
+    check = read("dnf5", "-q", "-y", "--refresh", "check-upgrade", "--json", *packages)
+    check.check_returncode()
+    found = json.loads(check.stdout).get("upgrades")
+    if not found:
+        return [], []
+    # DNF skips an update whose dependencies are not published yet. Its headings are translated, so ask in English.
+    held, skipped = set(), False
+    for line in read("env", "LC_ALL=C", "dnf5", "-q", "upgrade", "--assumeno", *packages).stdout.splitlines():
+        if not line.startswith(" "):
+            skipped = line.startswith("Skipping packages with broken dependencies")
+        elif skipped:
+            held.add(tuple(line.split()[:2]))
+    ready, waiting = set(), set()
+    for item in found:
+        (waiting if (item["name"], item["arch"]) in held else ready).add(f"{item['name']} {item['evr']}")
+    return sorted(ready), sorted(waiting)
+
+
 def show():
     rows = [row[1] for row in survey()]
     try:
-        # A fresh user cache asks about the repository key, and nobody would answer.
-        check = read("dnf5", "-q", "-y", "--refresh", "repoquery", "--upgrades", "--latest-limit=1",
-                     "--qf", "%{name} %{version}\\n", *driver_packages())
-        updates = sorted(set(check.stdout.splitlines()))
-        failed = check.returncode
-    except subprocess.TimeoutExpired:
-        failed = True
-    if failed:
+        ready, waiting = driver_updates()
+    except (subprocess.SubprocessError, ValueError):
         rows.insert(0, "Could not check for driver updates. Connect to the internet and check again.")
-    elif updates:
-        rows.insert(0, f"Driver updates available, {len(updates)}. " + ", ".join(updates))
     else:
-        rows.append("Driver packages are up to date.")
+        if waiting:
+            rows.insert(0, f"Waiting for matching packages from another repository, {len(waiting)}. " + ", ".join(waiting))
+        if ready:
+            rows.insert(0, f"Driver updates available, {len(ready)}. " + ", ".join(ready))
+        if not ready and not waiting:
+            rows.append("Driver packages are up to date.")
     print("\n".join(rows))
 
 

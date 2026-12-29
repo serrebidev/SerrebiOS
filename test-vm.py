@@ -1056,7 +1056,7 @@ check("Driver detection picks the right package", found.split() == [
 hardware = run(f"{U} serrebios-drivers list", 180)
 print(hardware)
 check("The driver list shows this VM's hardware and the update check", "Working." in hardware and "driver e1000e" in hardware
-      and re.search("up to date|updates available", hardware) and "Traceback" not in hardware, hardware)
+      and re.search("up to date|updates available|Waiting for matching", hardware) and "Traceback" not in hardware, hardware)
 auto = run("systemctl start driver-install.service; systemctl show -p ConditionResult driver-install.service")
 check("Automatic driver installation stays off in the live session", "ConditionResult=no" in auto, auto)
 bl = run("grep -rhE 'blacklist.*nouveau' /etc/kernel/cmdline /etc/modprobe.d /usr/lib/modprobe.d /proc/cmdline; echo end")
