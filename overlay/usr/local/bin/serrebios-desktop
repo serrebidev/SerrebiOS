@@ -56,10 +56,17 @@ def show():
         focus_type(Wnck.WindowType.DESKTOP)
 
 
+def bring_back(hidden):
+    """Unminimize without focus. Wnck's own way focuses each window, and Firefox then takes the focus late, from the one that should have it."""
+    for window in hidden:
+        shown = GdkX11.X11Window.foreign_new_for_display(Gdk.Display.get_default(), window.get_xid())
+        if shown:  # None: it closed meanwhile.
+            shown.show_unraised()
+
+
 def restore():
     hidden = [window for window in screen.get_windows_stacked() if window in windows and window.is_minimized()]
-    for window in hidden:
-        window.unminimize(now())
+    bring_back(hidden)
     if hidden:
         hidden[-1].activate(now())
 
@@ -71,8 +78,7 @@ def others():
         before = memory.read_text().split()
         memory.unlink()
         back = [window for window in windows if str(window.get_xid()) in before and window.is_minimized()]
-        for window in back:
-            window.unminimize(now())
+        bring_back(back)
         if back:
             if active:
                 active.activate(now())
