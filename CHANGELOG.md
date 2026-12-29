@@ -9,6 +9,7 @@ What's new in each release, newest first. If something here sounds useful, the [
 - **Zoom updates** try again when the network is not ready yet, as after sleep.
 - **Software Updates** lists only the system updates that will be offered for installation. Steam and Wine no longer show up as updates that never install. An update that needs a package its other repository has not published yet says it is waiting for matching packages.
 - **Drivers** in the App Store does the same: it lists only driver updates that will be offered for installation, and names those that are waiting for matching packages separately. It also offers **Solaar** when a Logitech Unifying, Bolt or Lightspeed receiver is plugged in.
+- **GameMode** no longer tries to disable the kernel split-lock mitigation, avoiding denied authorization requests when launching games.
 
 ## 45.20261228.1
 
