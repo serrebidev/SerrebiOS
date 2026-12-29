@@ -72,4 +72,12 @@ class Updates(unittest.TestCase):
             "Could not check for driver updates. Connect to the internet and check again.", WORKING])
 
 
+class Matching(unittest.TestCase):
+    def test_logitech_receivers_match_solaar(self):
+        catalog = drivers["catalog"]()
+        for modalias in ("usb:v046dpC52B", "usb:v046dpC548", "usb:v046dpC539"):
+            self.assertEqual(drivers["match"](modalias, catalog), "solaar")
+        self.assertEqual(drivers["match"]("usb:v046dp082D", catalog), "")  # Logitech webcam, not a receiver.
+
+
 unittest.main()

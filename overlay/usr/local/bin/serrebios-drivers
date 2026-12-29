@@ -25,7 +25,7 @@ AE9_PAGE = "https://support.creative.com/downloads/download.aspx?nDownloadId=100
 PCI_CLASSES = {1, 2, 3, 4, 7, 9, 0xD, 0xE}
 # The one driver here that runs as a program, not in the kernel. It replaces Fedora's libfprint.
 FINGERPRINT = "libfprint-tod-goodix"
-XBOX, DISPLAYLINK, RAZER = "akmod-xone", "displaylink", "openrazer-meta"
+XBOX, DISPLAYLINK, RAZER, SOLAAR = "akmod-xone", "displaylink", "openrazer-meta", "solaar"
 # Their repositories stay off until this hardware is there. The packages to install with each.
 EXTRA = {XBOX: ("negativo17-xbox", [XBOX]),
          DISPLAYLINK: ("negativo17-displaylink", [DISPLAYLINK, "xorg-x11-displaylink", "akmod-evdi"]),
@@ -33,7 +33,7 @@ EXTRA = {XBOX: ("negativo17-xbox", [XBOX]),
 DRIVER_PACKAGES = ("kernel", "kernel-core", "kernel-modules*", "kernel-devel*", "*-firmware", "linux-firmware*",
                    "microcode_ctl", "akmod-*", "*nvidia*", "broadcom-wl", "creative-ae9", "mesa-*", "libva-*",
                    "alsa-*", "sane-*", "cups-filters*", "hplip*", "gutenprint*", "printer-driver-*", "libfprint*", "intel-media-driver",
-                   "fwupd*", "displaylink", "xpad-kmod-common", "openrazer-*")
+                   "fwupd*", "displaylink", "xpad-kmod-common", "openrazer-*", "solaar")
 
 
 def read(*command):
@@ -45,6 +45,8 @@ def catalog():
     drivers = [(FINGERPRINT, ["usb:v27c6p550a*"]),
                # Only the wireless adapters: controllers on a cable or Bluetooth work with the kernel's drivers.
                (XBOX, [f"usb:v045ep{product}*" for product in ("02e6", "02f9", "02fe", "091e")]),
+               # Logitech Unifying, Bolt and Lightspeed receivers (userspace settings app, not a kernel module).
+               (SOLAAR, [f"usb:v046dp{product}*" for product in ("c52b", "c539", "c53f", "c547", "c548")]),
                (DISPLAYLINK, ["usb:v17e9p*"]), (RAZER, ["usb:v1532p*"])]
     for path in Path("/usr/share/swcatalog/xml").glob("rpmfusion-*.xml.gz"):
         with gzip.open(path) as stream:
@@ -115,8 +117,8 @@ def survey():
         # The kernel takes the Xbox adapter for a Wi-Fi stick. It drives old DisplayLink chips itself, with udl.
         fallback = driver == "nouveau" or package == XBOX and driver == "mt76x2u"
         ok = works(device)
-        blocked = secure and package != FINGERPRINT
-        if package == DISPLAYLINK and "udl" in driver or package == RAZER and "usbhid" not in driver:
+        blocked = secure and package not in (FINGERPRINT, SOLAAR)
+        if package == DISPLAYLINK and "udl" in driver or package in (RAZER, SOLAAR) and "usbhid" not in driver:
             package = ""
         elif package == DISPLAYLINK:
             ok = False  # Its sound and network parts have drivers, its picture has none.
@@ -132,6 +134,9 @@ def survey():
             rows.append((2, f"Working. {name}, driver {driver}. OpenRazer adds its lighting, battery and sensitivity settings. "
                             + ("Turn off Secure Boot in the firmware settings first." if blocked
                                else "Install and update adds it."), package, device))
+        elif package == SOLAAR and not installed(package):
+            rows.append((2, f"Working. {name}, driver {driver}. Solaar adds battery, sensitivity and pairing settings. "
+                            "Install and update adds it.", package, device))
         elif ok and not (fallback and package):
             rows.append((3, f"Working. {name}, driver {driver}", "", device))
         elif package in (FINGERPRINT, DISPLAYLINK) and installed(package) and not blocked:
@@ -227,8 +232,8 @@ def ae9_firmware():
 
 def install(auto):
     rows, failed = survey(), 0
-    # Razer devices work without OpenRazer, so only a person decides about it.
-    packages = sorted({package for _, _, package, _ in rows if package and not (auto and package == RAZER)})
+    # Razer and Logitech devices work without these apps, so only a person decides about them.
+    packages = sorted({package for _, _, package, _ in rows if package and not (auto and package in (RAZER, SOLAAR))})
     yes = ["-y"] if auto else []
     if FINGERPRINT in packages:
         packages.remove(FINGERPRINT)
