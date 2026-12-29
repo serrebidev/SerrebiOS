@@ -1,6 +1,7 @@
 #!/usr/bin/python3
 """Manage rclone connections from the MATE desktop."""
-from http.client import HTTPConnection
+from http.client import HTTPConnection, HTTPException
+from contextlib import closing
 import json
 import os
 from pathlib import Path
@@ -54,12 +55,12 @@ class Setup:
                 self.log.seek(0)
                 raise RuntimeError(self.log.read().strip() or "rclone could not start.")
             time.sleep(.1)
-        link = HTTPConnection("rclone")
-        link.sock = socket.socket(socket.AF_UNIX)
-        link.sock.connect(self.socket)
-        link.request("POST", "/" + path, json.dumps(values), {"Content-Type": "application/json"})
-        answer = link.getresponse()
-        result = json.load(answer)
+        with closing(HTTPConnection("rclone")) as link:
+            link.sock = socket.socket(socket.AF_UNIX)
+            link.sock.connect(self.socket)
+            link.request("POST", "/" + path, json.dumps(values), {"Content-Type": "application/json"})
+            answer = link.getresponse()
+            result = json.load(answer)
         if answer.status != 200:
             raise RuntimeError(result.get("error") or "rclone could not finish.")
         return result
@@ -209,7 +210,7 @@ class Manager(Gtk.Window):
         def work():
             try:
                 rows = manage(action, name)
-            except (OSError, RuntimeError, ValueError) as error:
+            except (HTTPException, OSError, RuntimeError, ValueError) as error:
                 GLib.idle_add(self.finish, name, [], str(error))
             else:
                 GLib.idle_add(self.finish, name, rows, None)
@@ -245,7 +246,7 @@ class Manager(Gtk.Window):
         def thread():
             try:
                 result.append((work(), None))
-            except (OSError, RuntimeError, ValueError) as error:
+            except (HTTPException, OSError, RuntimeError, ValueError) as error:
                 result.append((None, error))
             GLib.idle_add(dialog.response, Gtk.ResponseType.OK)
         Thread(target=thread, daemon=True).start()
@@ -331,9 +332,10 @@ class Manager(Gtk.Window):
             dialog.destroy()
 
     def add_account(self, *_):
-        setup = Setup()
+        setup = None
         name = None  # what to take away again if this does not work out
         try:
+            setup = Setup()
             found = services(self.wait("Getting the list of services…", lambda: setup.call("config/providers"))["providers"])
             taken = {n.casefold() for n in setup.call("config/listremotes")["remotes"] or []}
             first = [{"Name": "service", "Help": "Service", "DefaultStr": found[0][1]["Name"], "Required": True, "Type": "string",
@@ -368,11 +370,12 @@ class Manager(Gtk.Window):
                 if options:
                     self.ask(title, options, answers, error)
                 usual = {option["Name"]: option["DefaultStr"] for option in options}
+                parameters = answers.copy()
                 if answers.get("vendor") == "nextcloud" and answers.get("user") and "/dav/" not in answers["url"]:
-                    answers["url"] = f"{answers['url'].rstrip('/')}/remote.php/dav/files/{quote(answers['user'])}"
+                    parameters["url"] = f"{answers['url'].rstrip('/')}/remote.php/dav/files/{quote(answers['user'], safe='')}"
                 name = wanted
                 try:
-                    self.sign_in(setup, name, service["Name"], {k: v for k, v in answers.items() if v and v != usual.get(k)})
+                    self.sign_in(setup, name, service["Name"], {k: v for k, v in parameters.items() if v and v != usual.get(k)})
                     self.wait("Checking the connection…", lambda: setup.call("operations/list", fs=name + ":", remote=""))
                     break
                 except RuntimeError as problem:
@@ -388,12 +391,13 @@ class Manager(Gtk.Window):
             done, name = name, None
         except Cancelled:
             pass
-        except (OSError, RuntimeError, ValueError) as problem:
+        except (HTTPException, OSError, RuntimeError, ValueError) as problem:
             self.message(Gtk.MessageType.ERROR, Gtk.ButtonsType.CLOSE, "The account could not be added", str(problem))
         else:
             self.start(None, "Open", done)
         finally:
-            setup.close()
+            if setup is not None:
+                setup.close()
             if name:
                 subprocess.run([*RCLONE, "config", "delete", name], stdin=subprocess.DEVNULL, capture_output=True)
 

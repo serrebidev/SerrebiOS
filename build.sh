@@ -8,6 +8,8 @@ set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 WORK=${WORK:-/root/serrebios}
 RELEASE=45
+IMAGE_RELEASE=${IMAGE_RELEASE:-$(date +%Y%m%d)}
+printf '%s\n' "$IMAGE_RELEASE" | grep -Eq '^[0-9]{8}([.][0-9]+)?$' || exit 2
 mkdir -p "$WORK/keys" "$WORK/out" "$WORK/cache/kiwi"
 started=$(date +%s)
 
@@ -108,13 +110,13 @@ tail -3 "$DESC/config.sh" | grep -q '^exit 0$'
 
 echo "== kiwi after $(($(date +%s) - started)) seconds"
 rm -rf "$WORK/out" "$WORK/out-build"
-docker run --rm --privileged -v /dev:/dev -v "$WORK:/work:z" \
+docker run --rm --privileged -e IMAGE_RELEASE="$IMAGE_RELEASE" -v /dev:/dev -v "$WORK:/work:z" \
 	-v "$WORK/cache/kiwi:/var/cache/kiwi:z" fedora:$RELEASE bash -c '
 set -euo pipefail
 dnf -q -y install kiwi-cli kiwi-systemdeps distribution-gpg-keys >/dev/null
 cd /work/kiwi-desc
 ./kiwi-build --kiwi-file=Fedora.kiwi --image-type=iso --image-profile=MATE_Compiz-Live \
-	--kiwi-bundle-format="SerrebiOS-%v.%I.%A" --image-release="$(date +%Y%m%d)" --output-dir=/work/out
+	--kiwi-bundle-format="SerrebiOS-%v.%I.%A" --image-release="$IMAGE_RELEASE" --output-dir=/work/out
 '
 test -s "$(find "$WORK/out" -name '*.iso' -print -quit)"
 rm -rf -- "$WORK/out-build" "$evolution_rpms"

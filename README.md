@@ -140,7 +140,7 @@ What you dictate stays on your computer. The programs and cloud services you cho
 
 ## Building
 
-Run `sudo sh build.sh` from this directory on a Linux host with Docker and Git. The build uses a privileged container. Set `WORK` to a dedicated build directory if needed. The default is `/root/serrebios`. A rebuild replaces the contents of `out`, `out-build` and the temporary KIWI checkout, so move any image you want to keep somewhere else first.
+Run `sudo sh build.sh` from this directory on a Linux host with Docker and Git. The build uses a privileged container. Set `WORK` to a dedicated build directory if needed. The default is `/root/serrebios`. For a second release on the same day, pass an explicit revision such as `sudo IMAGE_RELEASE=20261228.1 sh build.sh`. A rebuild replaces the contents of `out`, `out-build` and the temporary KIWI checkout, so move any image you want to keep somewhere else first.
 
 Successful builds remove the temporary image tree. Rebuilds reuse KIWI downloads and one verified Evolution RPM set under `$WORK/cache`. If you want everything fresh, delete this directory between builds. The separate Docker volume `linda-nix` holds Linda's build inputs.
 

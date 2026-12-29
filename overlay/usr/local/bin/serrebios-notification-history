@@ -33,8 +33,13 @@ def locked():
 
 def save(entry):
     with locked():
-        with LOG.open("a", encoding="utf-8") as stream:
-            stream.write(json.dumps(entry) + "\n")
+        with LOG.open("ab+") as stream:
+            # A power loss may have left the last record without a newline.
+            if stream.tell():
+                stream.seek(-1, 2)
+                if stream.read(1) != b"\n":
+                    stream.write(b"\n")
+            stream.write((json.dumps(entry) + "\n").encode())
         lines = LOG.read_text(encoding="utf-8", errors="replace").splitlines()
         if len(lines) > KEEP:
             LOG.write_text("\n".join(lines[-KEEP:]) + "\n", encoding="utf-8")
