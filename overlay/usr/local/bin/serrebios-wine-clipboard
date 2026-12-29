@@ -1,0 +1,133 @@
+#!/usr/bin/python3
+"""Translate local file selections on MATE/X11. Never start Wine or open files."""
+import re
+from urllib.parse import quote_from_bytes, unquote_to_bytes
+
+import gi
+
+gi.require_version("Gdk", "3.0")
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gdk, GLib, Gtk
+
+URI = "text/uri-list"
+MATE = "x-special/mate-copied-files"
+GNOME = "x-special/gnome-copied-files"
+EFFECT = "Preferred DropEffect"
+CLIP = Gdk.SELECTION_CLIPBOARD
+# These belong to the old owner. In particular, never replay COM references
+# after Wine has received SelectionClear and released its IDataObject.
+PRIVATE = {"TARGETS", "MULTIPLE", "TIMESTAMP", "SAVE_TARGETS", "DELETE",
+           "INSERT_SELECTION", "INSERT_PROPERTY", "FILE_NAME", "FileContents",
+           "DataObject", "Wine Marshalled DataObject", "Ole Private Data",
+           "application/vnd.portal.filetransfer", "application/vnd.portal.files"}
+
+
+def translate(source, data, effect=None):
+    lines = data.rstrip(b"\0").splitlines()
+    if source == URI:
+        # Wine already resolves drive letters via the originating prefix's
+        # dosdevices, but escapes even '/' (%2f), which GIO rejects.
+        if not effect and not re.match(br"file:///(?:%[0-9a-fA-F]{2})+(?:\r?\n|$)", data):
+            return
+        cut = effect == b"\x02\0\0\0"
+    else:
+        if not lines or lines[0] not in (b"copy", b"cut"):
+            return
+        cut = lines.pop(0) == b"cut"
+        effect = None
+
+    files = []
+    for line in lines:
+        if not line or line.startswith(b"#"):
+            continue
+        if not line.startswith(b"file:///") or re.search(br"[?#]|%(?![0-9a-fA-F]{2})", line):
+            return
+        path = unquote_to_bytes(line[7:])
+        if b"\0" in path or path.startswith(b"//") or path == b"/":
+            return
+        files.append(b"file://" + quote_from_bytes(path).encode())
+    if files:
+        listing = b"\n".join([b"cut" if cut else b"copy", *files])
+        if not effect or len(effect) != 4:
+            effect = (2 if cut else 1).to_bytes(4, "little")
+        return {URI: b"\r\n".join(files) + b"\r\n", MATE: listing, GNOME: listing, EFFECT: effect}
+
+
+def atom(name):
+    return Gdk.Atom.intern(name, False)
+
+
+class Bridge:
+    def __init__(self):
+        self.window = Gtk.Invisible()
+        self.window.realize()
+        self.window.connect("selection-get", self.provide)
+        self.clip = Gtk.Clipboard.get(CLIP)
+        self.clip.connect("owner-change", self.changed)
+        self.current = None
+        self.values = {}
+
+    def changed(self, clip, event):
+        self.current = object()
+        if event.owner == self.window.get_window():
+            return
+        self.values.clear()
+        if event.owner:
+            GLib.idle_add(self.inspect, self.current, event.owner, event.selection_time)
+
+    def inspect(self, change, owner, timestamp):
+        if change is not self.current:
+            return
+        clip = self.clip
+        ok, targets = clip.wait_for_targets()
+        if not ok or change is not self.current:
+            return
+        names = {t.name() for t in targets}
+        if any(n.startswith("image/") for n in names):
+            return
+        source = next((n for n in (MATE, GNOME, URI) if n in names), None)
+        if not source or {MATE, GNOME, URI, EFFECT} <= names:
+            return
+        # Read only file metadata until we know a conversion is needed.
+        selection = clip.wait_for_contents(atom(source))
+        if change is not self.current or not selection or selection.get_length() <= 0:
+            return
+        data = selection.get_data()
+        if source == MATE and URI in names and data.startswith(b"copy\n"):
+            return  # Native Caja/GTK copy already imports as CF_HDROP.
+        effect = None
+        if source == URI and EFFECT in names:
+            value = clip.wait_for_contents(atom(EFFECT))
+            if value:
+                effect = value.get_data()
+        converted = translate(source, data, effect)
+        if not converted:
+            return
+        values = {n: (atom(n), v) for n, v in converted.items()}
+        # Keep alternate text encodings and application formats, including
+        # foobar2000 playlist locations. GTK handles large INCR transfers.
+        for name in names - PRIVATE - converted.keys():
+            if change is not self.current:
+                return
+            item = clip.wait_for_contents(atom(name))
+            if item and item.get_format() == 8 and item.get_length() > 0:
+                values[name] = (item.get_data_type(), item.get_data())
+        # Requests above can dispatch another owner-change. The X timestamp
+        # also prevents a late result from replacing a newer selection.
+        if change is not self.current or Gdk.selection_owner_get(CLIP) != owner:
+            return
+        Gtk.selection_clear_targets(self.window, CLIP)
+        for name in values:
+            Gtk.selection_add_target(self.window, CLIP, atom(name), 0)
+        self.values = values
+        Gtk.selection_owner_set(self.window, CLIP, timestamp)
+
+    def provide(self, widget, selection, info, time):
+        item = self.values.get(selection.get_target().name())
+        if item:
+            selection.set(item[0], 8, item[1])
+
+
+if __name__ == "__main__":
+    bridge = Bridge()
+    Gtk.main()

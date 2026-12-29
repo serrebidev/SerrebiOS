@@ -803,6 +803,10 @@ The [Hearthstone guide](hearthstone.md) has the full walkthrough, from installin
 
 SerrebiOS runs Windows programs through Wine. When you first open Windows Notepad, wait for **Starting Notepad** to close. Wine is preparing its new profile in the background, and you don't need to press Enter. On an installed system, this can also happen at login.
 
+To copy local audio files from foobar2000, select the tracks in the playlist and press **Ctrl+C**. Open the destination folder in Caja and press **Ctrl+V**. Streams have no local file to copy. Cut in foobar2000 removes tracks from the playlist and leaves the original files in place.
+
+Copy and paste also works between Caja and other Windows programs that share files. Use **Copy** to keep the originals. If a program requests a move when you cut files, pasting can remove the originals.
+
 Linda connects to Windows programs through a bridge that SerrebiOS sets up in Wine at login, and sets up again when Linda changes. The OpenEVV voices are installed there too, so Windows programs that speak through SAPI have a voice to use. None of this happens in the live session, because a Wine profile takes about 1 GB.
 
 ## Search the web

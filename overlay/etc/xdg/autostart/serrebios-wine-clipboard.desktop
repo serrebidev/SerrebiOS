@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Wine file clipboard
+Comment=Share copied files between Windows programs and Caja
+Exec=serrebios-wine-clipboard
+OnlyShowIn=MATE;
+NoDisplay=true
