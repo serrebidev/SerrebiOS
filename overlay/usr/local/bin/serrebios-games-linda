@@ -12,6 +12,14 @@ if [ -e "$drive/Program Files/RS Games Client/rsg.exe" ] &&
 		wine reg add 'HKCU\Software\Wine\AppDefaults\rsg.exe\DllOverrides' /v sapi /d '' /f >/dev/null 2>&1 || true
 fi
 
+# Side Party can crash on exit with DXVK's Direct3D 11 renderer. Without DXGI it uses Direct3D 9.
+# Leave any existing per-game DLL settings alone.
+if [ -f "$drive/Program Files/Side Party/SideParty.exe" ] &&
+	! grep -qiF 'AppDefaults\\SideParty.exe\\DllOverrides]' "$HOME/.local/wine64/user.reg"; then
+	WINEPREFIX=$HOME/.local/wine64 WINEDEBUG=-all timeout 60 \
+		wine reg add 'HKCU\Software\Wine\AppDefaults\SideParty.exe\DllOverrides' /v dxgi /d '' /f >/dev/null 2>&1 || true
+fi
+
 info=${XDG_RUNTIME_DIR:-/run/user/$UID}/linda/wine-bridge.json
 pid=$(grep -oE '"pid": *[0-9]+' "$info" 2>/dev/null | tr -dc 0-9) || true
 [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null || exit 1

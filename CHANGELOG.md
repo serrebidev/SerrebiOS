@@ -4,6 +4,7 @@ What's new in each release, newest first. If something here sounds useful, the [
 
 ## Desktop update for installed systems, December 29, 2026
 
+- **Side Party** uses Direct3D 9 in Audiogame Manager to prevent a Wine crash when you choose Exit. Existing per-game DLL settings are preserved.
 - **Copy files from Windows programs into Caja.** Select local tracks in foobar2000, press Ctrl+C, then press Ctrl+V in a folder. The file clipboard starts at your next login.
 - **A nearly empty battery now shuts the laptop down.** MATE was set to hibernate, which SerrebiOS cannot do without a swap partition. If you chose another action yourself, it stays.
 - **Zoom updates** try again when the network is not ready yet, as after sleep.
