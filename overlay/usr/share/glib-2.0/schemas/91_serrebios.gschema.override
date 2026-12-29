@@ -60,6 +60,10 @@ tile-to-side-e='<Super>Right'
 # serrebios-close has Alt+F4.
 close='disabled'
 
+# MATE hibernates, which needs a swap partition. SerrebiOS only has compressed memory as swap.
+[org.mate.power-manager]
+action-critical-battery='shutdown'
+
 # serrebios-desktop has Control+Alt+Delete.
 [org.mate.SettingsDaemon.plugins.media-keys]
 power=''

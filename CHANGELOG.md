@@ -2,6 +2,11 @@
 
 What's new in each release, newest first. If something here sounds useful, the [user guide](docs/user-guide.md) explains how to use it.
 
+## Desktop update for installed systems, December 29, 2026
+
+- **A nearly empty battery now shuts the laptop down.** MATE was set to hibernate, which SerrebiOS cannot do without a swap partition. If you chose another action yourself, it stays.
+- **Zoom updates** try again when the network is not ready yet, as after sleep.
+
 ## 45.20261228.1
 
 This image includes the December 28 desktop update described below. Existing installations can get the same changes through **Software Updates**.

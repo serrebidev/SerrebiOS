@@ -448,6 +448,8 @@ effects = ("org.mate.Marco.general compositing-manager", "org.mate.interface ena
            "org.mate.panel highlight-launchers-on-mouseover", "org.mate.background background-fade")
 fast = run("; ".join(f"{U} gsettings get {key}" for key in effects))
 check("no visual effects", re.findall(r"(?m)^(true|false)\r?$", fast) == ["false"] * len(effects), fast)
+power = run(f"{U} gsettings get org.mate.power-manager action-critical-battery")
+check("an empty battery shuts down", "'shutdown'" in power, power)
 evolution = run(f"{U} gsettings get org.gnome.evolution.shell skip-warning-dialog")
 check("Evolution skips the development notice", bool(re.search(r"(?m)^true\r?$", evolution)), evolution)
 accounts = run("rpm -q serrebios-gvfs-google gvfs-goa; ldd /usr/libexec/gvfsd-google | grep 'not found'; cat /usr/share/gvfs/mounts/google.mount; "
