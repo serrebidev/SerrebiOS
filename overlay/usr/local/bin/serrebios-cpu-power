@@ -33,4 +33,19 @@ fi
     # A sound chip that sleeps cuts off the start of speech.
     echo "$codec" >"${CODEC:-/sys/module/snd_hda_intel/parameters/power_save}"
 } 2>/dev/null
+# Keep PCI graphics and audio ready on AC. Restore only devices we changed.
+for device in "${PCI_DEVICES:-/sys/bus/pci/devices}"/*; do
+    control=$device/power/control
+    saved=$state.${device##*/}.auto
+    if [[ $now == charger ]]; then
+        case $(cat "$device/class" 2>/dev/null) in
+            0x03*|0x0401*|0x0403*) ;;
+            *) continue ;;
+        esac
+        [[ $(cat "$control" 2>/dev/null) == auto ]] || continue
+        echo on >"$control" && touch "$saved"
+    elif [[ -f $saved ]]; then
+        echo auto >"$control" && rm -f "$saved"
+    fi
+done
 echo "$now" >"$state"

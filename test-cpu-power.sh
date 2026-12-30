@@ -11,15 +11,27 @@ echo Battery >"$work/supplies/BAT0/type"
 echo intel_pstate >"$work/cpufreq/policy0/scaling_driver"
 touch "$work"/{profiles,preempt,watermark,codec,cpufreq/policy0/scaling_governor,cpufreq/policy0/energy_performance_preference}
 run() {
-	PATH="$work/bin:$PATH" SUPPLIES=$work/supplies CPUFREQ=$work/cpufreq STATE=$work/state PREEMPT=$work/preempt \
+	PCI_DEVICES=$work/pci PATH="$work/bin:$PATH" SUPPLIES=$work/supplies CPUFREQ=$work/cpufreq STATE=$work/state PREEMPT=$work/preempt \
 		WATERMARK=$work/watermark CODEC=$work/codec bash "$(dirname "$0")/overlay/usr/local/bin/serrebios-cpu-power"
 }
 is() { [[ $(paste -sd' ' "$work/$1") == "$2" ]] || { echo "$1 is $(paste -sd' ' "$work/$1"), not $2" >&2; exit 1; }; }
+for class in 030000 040300 020000 040100; do
+    mkdir -p "$work/pci/$class/power"
+    echo "0x$class" >"$work/pci/$class/class"
+    echo auto >"$work/pci/$class/power/control"
+done
+echo on >"$work/pci/040100/power/control"
 touch "$work/ac"; run
+is pci/030000/power/control on
+is pci/040300/power/control on
+is pci/020000/power/control auto
 is profiles performance; is watermark 125; is codec 0; is state charger
 run # The battery reports: the mode the user picked meanwhile stays.
 is profiles performance
 rm "$work/ac"; run
+is pci/030000/power/control auto
+is pci/040300/power/control auto
+is pci/040100/power/control on
 is profiles "performance power-saver"; is watermark 10; is codec 10
 touch "$work/ac" "$work/broken"; run # Without the power service it writes the governor itself.
 is cpufreq/policy0/scaling_governor performance
