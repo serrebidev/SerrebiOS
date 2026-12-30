@@ -37,7 +37,7 @@ Known problems in this image:
 
 ## Desktop update for installed systems, December 28, 2026
 
-- **Laptops answer faster on the charger.** The processor stays at full speed, waiting programs get it sooner, memory is freed ahead of time and PCI graphics and audio devices stay awake. On battery everything goes back to saving power. Before, another power service could undo the full speed. A power mode you choose yourself stays until the charger comes or goes.
+- **Laptops answer faster on the charger.** The processor stays at full speed, waiting programs get it sooner, memory is freed ahead of time and the sound chip stays awake. On battery everything goes back to saving power. Before, another power service could undo the full speed. A power mode you choose yourself stays until the charger comes or goes.
 - **Alt+Tab answers at once.** Before, it drew a small picture of every open window first, so it got slower with each window. It shows their icons now. Programs also faded in as they came to the front and did not answer Linda until that was done, most of all those with long lists, such as BlindPilot and Sona Telegram. That fade is off. Both start after you log in again.
 - **Visual effects are off.** Windows have no shadows or transparency, the text cursor does not blink, and panels and the desktop background do not animate. To get shadows back, run `gsettings set org.mate.Marco.general compositing-manager true`.
 - **Updates finish sooner.** Automatic updates, and updates of Linda, programs and containers, no longer wait for everything else to finish with the processor and disk.
