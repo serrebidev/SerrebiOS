@@ -255,7 +255,7 @@ Want it more often, less often or not at all? Open **Software Updates** and pres
 
 You don't have to set anything here. SerrebiOS notices whether the charger is in and changes these by itself:
 
-- On the charger, the processor runs at full speed, programs that wait get the processor sooner, memory is freed ahead of time, and the sound chip stays awake. Speech and keys answer faster. On battery, all of this goes back to saving power.
+- On the charger, the processor runs at full speed, programs that wait get the processor sooner, memory is freed ahead of time, and the sound chip stays awake. Speech and keys answer faster. On battery, SerrebiOS selects Power Saver and restores the usual scheduling, memory and audio settings.
 - You can still choose another power mode, for example in [Lenovo Vantage](#drivers). It stays until you connect or remove the charger, or restart.
 - On battery, PCIe devices use less power too.
 - The file search index is only rebuilt on the charger.

@@ -14,7 +14,7 @@ state=${STATE:-/run/serrebios-cpu-power}
 if [[ $now == charger ]]; then
     profile=performance governor=performance preempt=full watermark=125 codec=0
 else
-    profile=balanced governor=powersave preempt=lazy watermark=10 codec=10
+    profile=power-saver governor=powersave preempt=lazy watermark=10 codec=10
 fi
 # power-profiles-daemon overwrites what others write to the processor, so ask it first.
 if ! powerprofilesctl set "$profile"; then
@@ -22,7 +22,7 @@ if ! powerprofilesctl set "$profile"; then
         # With other drivers, "powersave" means the lowest speed all the time.
         case $(cat "$policy/scaling_driver" 2>/dev/null) in intel_pstate|amd-pstate-epp) ;; *) continue ;; esac
         echo "$governor" >"$policy/scaling_governor"
-        [[ $now == charger || ! -e $policy/energy_performance_preference ]] || echo balance_performance >"$policy/energy_performance_preference"
+        [[ $now == charger || ! -e $policy/energy_performance_preference ]] || echo power >"$policy/energy_performance_preference"
     done
 fi
 # Secure Boot forbids the first, some kernels and sound chips lack the others, and none of them is needed.

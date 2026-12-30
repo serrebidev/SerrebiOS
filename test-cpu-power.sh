@@ -20,9 +20,13 @@ is profiles performance; is watermark 125; is codec 0; is state charger
 run # The battery reports: the mode the user picked meanwhile stays.
 is profiles performance
 rm "$work/ac"; run
-is profiles "performance balanced"; is watermark 10; is codec 10
+is profiles "performance power-saver"; is watermark 10; is codec 10
 touch "$work/ac" "$work/broken"; run # Without the power service it writes the governor itself.
 is cpufreq/policy0/scaling_governor performance
+rm "$work/ac"; run
+is cpufreq/policy0/scaling_governor powersave
+is cpufreq/policy0/energy_performance_preference power
+touch "$work/ac"
 echo Device >"$work/supplies/BAT0/scope"; rm "$work/ac" "$work/state"; run # Only a mouse has a battery.
 [[ ! -e $work/state ]]
 echo "serrebios-cpu-power: all checks passed"

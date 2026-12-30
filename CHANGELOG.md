@@ -2,6 +2,10 @@
 
 What's new in each release, newest first. If something here sounds useful, the [user guide](docs/user-guide.md) explains how to use it.
 
+## Desktop update for installed systems, December 30, 2026
+
+- Laptops switch to Power Saver when unplugged or started on battery. Plugging in restores Performance. You can still choose a different profile until the next charger change or restart.
+
 ## Desktop update for installed systems, December 29, 2026
 
 - **Side Party** uses Direct3D 9 in Audiogame Manager to prevent a Wine crash when you choose Exit. Existing per-game DLL settings are preserved.
