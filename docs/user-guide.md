@@ -20,6 +20,10 @@ Installing next to Windows? The installer can warn that `/boot/efi` is less than
 
 Ctrl+Super+Arrow switches workspaces, which leaves Ctrl+Alt+Arrow to Linda for navigating tables. NVIDIA cards use the open nouveau driver in the live session.
 
+## Cheat sheet
+
+Open **SerrebiOS Cheat Sheet.txt** on the desktop or search for **Cheat Sheet**. It opens in Pluma at login. Press Ctrl+F to find a word, F3 for the next match and Ctrl+Home to return to the start. To stop it opening automatically, open **Startup Applications** and uncheck **SerrebiOS Cheat Sheet**. The desktop link and app search still work.
+
 ## App search and power
 
 This is the quickest way to open anything. Tap and release either **Windows key**, or press **Alt+F3**. Type an app name such as `pluma` and press Enter to launch the first match. Not sure it's the right one? Press Down to hear the first result, then use the arrows to choose another. When no app matches, Enter [searches the web](#search-the-web) for what you typed. Escape closes search. Holding the Windows key with another key still works for shortcuts.
@@ -129,7 +133,7 @@ Linda includes the [Serrebi Add-on Store](https://git.serrebiradio.com/serrebi/n
 
 Press **Alt+Shift+D**, talk, then press it again. Your words are typed into the current window, copied to the clipboard and read back to you.
 
-The first use downloads a speech model of 190 MB. After that, dictation works offline, and what you say stays on your computer. It understands English only, and recording stops after ten minutes.
+The first press downloads a speech model of about 190 MB. Wait for the ready message, then press Alt+Shift+D again to start recording. After that, dictation works offline, and what you say stays on your computer. It understands English only, and recording stops after ten minutes.
 
 ## Casting
 

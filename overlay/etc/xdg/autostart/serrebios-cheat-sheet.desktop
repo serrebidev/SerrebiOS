@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=SerrebiOS Cheat Sheet
+Comment=Show the keyboard shortcuts and user guide at login
+Exec=/usr/local/bin/serrebios-cheat-sheet
+OnlyShowIn=MATE;
+X-MATE-Autostart-Phase=Application

@@ -1,0 +1,11 @@
+#!/bin/sh
+# Use the translated desktop directory. A desktop set to HOME is disabled.
+sheet=/usr/local/share/serrebios/SerrebiOS-Cheat-Sheet.txt
+desktop=$(xdg-user-dir DESKTOP 2>/dev/null) || desktop=$HOME/Desktop
+if [ -d "$desktop" ] && [ ! "$desktop" -ef "$HOME" ]; then
+    link="$desktop/SerrebiOS Cheat Sheet.txt"
+    if [ ! -e "$link" ] && [ ! -L "$link" ]; then
+        ln -sT "$sheet" "$link" || :
+    fi
+fi
+exec pluma --new-window +1 "$sheet"

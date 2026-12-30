@@ -103,6 +103,8 @@ The games themselves aren't included. SerrebiOS installs and connects them, and 
 
 ## Help
 
+The [SerrebiOS Cheat Sheet](overlay/usr/local/share/serrebios/SerrebiOS-Cheat-Sheet.txt) opens at login. Find it on the desktop or in app search. To skip it at login, uncheck it in Startup Applications.
+
 This README is a mix of user and contributor material, and only a summary. The [user guide](docs/user-guide.md) is the real manual: every feature, key and setting, each under its own heading. It also says [what I changed under the hood](docs/user-guide.md#what-i-changed-under-the-hood).
 
 Two games have guides of their own. The [Minecraft guide](docs/minecraft.md) sets up United Minecraft, and the [Hearthstone guide](docs/hearthstone.md) walks through Battle.net, the game and the Hearthstone Access patch. For a version-by-version history, see the [changelog](CHANGELOG.md).
@@ -153,6 +155,8 @@ Run `sudo python3 test-vm.py /absolute/path/to/image.iso` on an Ubuntu host with
 Before a release, also run `python3 test-media.py /absolute/path/to/image.iso` on a Fedora host with KVM, QEMU, edk2-ovmf and Docker. It starts the unchanged image from raw, Ventoy and NTFS sticks, on UEFI and BIOS, and each one has to speak. Add `--wide` to start raw sticks on many kinds of computer instead, such as old and AMD processors, other graphics cards, little memory, no network and a slow USB port.
 
 ## Contributing
+
+After editing the guide, image files or shortcuts, run `python3 make-cheat-sheet.py` and commit the updated text file. Run `python3 make-cheat-sheet.py --check` and `python3 test-cheat-sheet.py` before publishing.
 
 Pull requests are welcome on [GitHub](https://github.com/serrebidev/SerrebiOS). If SerrebiOS has been useful to you, open a PR with a fix or feature and I'll review it. [SourceForge](https://sourceforge.net/p/serrebios/code/) has the same source. Releases are on [SourceForge](https://sourceforge.net/projects/serrebios/files/).
 

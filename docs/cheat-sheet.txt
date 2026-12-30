@@ -1,0 +1,60 @@
+SerrebiOS Cheat Sheet
+
+Start here
+Alt+Shift+D dictates into the current text field. The first press downloads about 190 MB. Wait for “Dictation is ready” and press it again to record.
+Speak English, then press Alt+Shift+D to stop. Your words are typed, copied and read aloud. Recording stops after ten minutes. Avoid passwords.
+Ctrl+Alt+N restarts Linda if speech stops.
+Ctrl+Alt+S switches sound outputs and announces the new one.
+Windows+O reads a picture of the active window. Close the result with Ctrl+Q.
+Tap Windows to search for an app. Type its name, press Down to check the match and Enter to open it. With no match, Enter searches the web.
+Windows+I opens Control Center. Choose Keyboard Shortcuts to review or change keys, including Dictate.
+Windows means Super. Press all keys joined by a plus sign together.
+
+Reading this sheet
+Use the arrow keys to read. In Pluma, Ctrl+F finds text, F3 finds the next match and Ctrl+Home returns to the top. Alt+F4 closes this window.
+To skip this window at login, search for Startup Applications and uncheck SerrebiOS Cheat Sheet. Check it again to bring it back.
+Reopen SerrebiOS Cheat Sheet.txt on the desktop or search for Cheat Sheet.
+The keys below are defaults. Personal shortcuts and application settings can differ.
+
+Moving around
+Alt+F3 or Ctrl+Escape opens app search. In search, Alt+O opens Folders, Alt+P opens Power and Escape closes search.
+Windows+D shows the desktop or returns to your windows.
+Tab and Shift+Tab cycle between the desktop, Super button, running apps and system tray.
+Windows+T and Windows+Shift+T move through running apps. Windows+B goes to the tray.
+Windows+1 through Windows+9 select programs in panel order. Windows+0 selects number ten. Add Shift to open another copy.
+Alt+Tab switches windows. Add Shift to go back. Windows+Tab includes other workspaces.
+Ctrl+Alt+Tab opens a persistent window list. Use the arrows and Enter. Ctrl+Alt+Escape still moves between panels.
+Ctrl+Windows+Arrow switches workspaces. Ctrl+Alt+Arrow is available to Linda for tables.
+Windows+Up maximizes. Windows+Down restores or minimizes. Windows+Left or Windows+Right tiles a window.
+Windows+M minimizes all windows. Windows+Shift+M restores them. Windows+Home toggles the other windows.
+Alt+F4 closes a window. On the desktop it opens Shut Down.
+Print Screen copies a screenshot. Alt+Print Screen copies just the active window.
+Ctrl+Alt+T opens MATE Terminal. Ctrl+Alt+F3 switches to a text console with Fenrir. Ctrl+Alt+F7 returns to MATE.
+Windows+C casts the screen. Windows+W casts a window. In Caster, Alt+T stops casting.
+Linda+Ctrl+S chooses a synthesizer. Search for Speech Dispatcher Voice to change speech for other programs.
+On the Lenovo IdeaPad Slim 3 15IRU8, Windows+Fn+Up or Down adjusts volume and Windows+Fn+Left or Right adjusts brightness. Right Control opens the context menu.
+In FastSMRW on this model, Ctrl+Alt+Windows+Fn+Arrow sends the matching arrow command. Alt+Windows+Page Up or Page Down jumps. Alt+Windows+Home or End goes to the top or bottom.
+
+What changes from Fedora MATE
+Orca speaks at sign-in and Linda takes over in the desktop. Speech and accessibility services get priority during heavy work. The session guard helps recover lost speech. Braille, Bluetooth pairing and desktop audio are set up for spoken use.
+The panels have spoken labels. Animations, blinking cursors and Marco compositing are off. Evolution skips its startup warning.
+On battery, laptops select Power Saver and can save power on PCIe. On AC, Performance returns and PCI graphics and audio stay awake. A manual profile lasts until a charger change or restart.
+Listen for battery warnings at 10 and 3 percent. Save your work and plug in. The default critical action is shutdown.
+Compressed swap uses LZ4 and can hold up to the size of RAM before compression. The system favors compressed swap over dropping cached files. File indexing waits for AC.
+PipeWire gives Speech Dispatcher a larger audio buffer to reduce game stutter. GameMode leaves split-lock protection on. Wine uses ntsync and can share file selections with Caja.
+The desktop adds cloud actions in Caja, app search, update notifications, a software store, driver detection, casting, and tools for Linux containers and Windows programs.
+The live session allows changes in memory up to half of RAM under /run. It includes extra firmware, codecs, a talking installer workflow and startup support for different USB formats.
+Read the sections on drives, input access, DNS, casting and updates before changing those settings. Some apps need a first download, an account or supported hardware.
+
+Other defaults worth knowing
+The wallpaper, panel icon, login screen, installer and boot menu use SerrebiOS branding. Fedora package names and signed EFI paths remain in place.
+The login screen uses Orca with a minimum volume of 70 percent. Your account uses Linda with ReLoq C by default. Speech Dispatcher follows Linda for supported voices. Flatpaks and containers use the host accessibility services.
+Notifications are saved in Notification History. Press Enter on a notification to open its app, Ctrl+C to copy it or Delete to remove it.
+New sound outputs start at 70 percent and microphones at 31 percent. Local speakers and headphones take priority over monitor audio. Equalizer supports microphone and playback presets, including access to the Kraken V3 Pro dongle.
+Mail links open in Evolution. Paperback handles ebooks and can open documents when LibreOffice is absent. Debian packages have an installer and MSI files open with Wine.
+NextDNS uses encrypted lookups by default. Local names and some sign-in networks use network DNS. Search for DNS Configuration to change providers.
+NetworkManager keeps your computer name. Casting has a firewall service. Tailscale has a tray control for authorized users. Bluetooth pairing uses spoken codes.
+Active local administrators can mount internal drives without the usual prompt. Lock the screen with Windows+L. The first account has direct input access for FastSMRW. Read the accessibility notes under What I changed under the hood.
+Software Updates checks for RPM updates hourly with a random delay of up to 15 minutes. Automatic installation does not reboot the computer. Other timers handle Flatpaks, containers, drivers and separately installed programs.
+The image enables Flathub and Flathub Beta, Snap support and the Nix daemon socket. The App Store also offers software from other distributions in containers.
+Look under Drivers for hardware-specific choices. The image includes support for Broadcom Wi-Fi on older Intel Macs, Sound Blaster AE-9 and extra printer, scanner and multimedia packages.

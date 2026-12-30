@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=SerrebiOS Cheat Sheet
+Comment=Read keyboard shortcuts, dictation instructions and the offline user guide
+Keywords=Help;Shortcuts;Dictation;Linda;Guide;
+Icon=help-browser
+Exec=/usr/local/bin/serrebios-cheat-sheet
+Categories=Utility;Accessibility;

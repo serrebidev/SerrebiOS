@@ -4,6 +4,7 @@ What's new in each release, newest first. If something here sounds useful, the [
 
 ## Desktop update for installed systems, December 30, 2026
 
+- **SerrebiOS Cheat Sheet** opens at login and is available on the desktop and in app search. It includes dictation, speech recovery, keyboard shortcuts and an offline guide. Uncheck it in Startup Applications to skip it at login.
 - Laptops switch to Power Saver when unplugged or started on battery. Plugging in restores Performance and keeps PCI graphics and audio devices awake. You can still choose a different profile until the next charger change or restart.
 
 ## Desktop update for installed systems, December 29, 2026
