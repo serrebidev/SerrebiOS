@@ -1666,7 +1666,12 @@ overlay/usr/lib/NetworkManager/conf.d/50-serrebios-hostname.conf
 overlay/usr/lib/firewalld/services/serrebios-cast.xml
 overlay/usr/lib/firmware/serrebios-hda.fw
 overlay/usr/lib/systemd/resolved.conf.d/50-nextdns.conf
+overlay/usr/lib/systemd/system/user@.service.d/50-serrebios-oom.conf
 overlay/usr/lib/systemd/system-preset/80-serrebios.preset
+overlay/usr/lib/systemd/user/at-spi-dbus-bus.service.d/50-serrebios-oom.conf
+overlay/usr/lib/systemd/user/dbus-broker.service.d/50-serrebios-oom.conf
+overlay/usr/lib/systemd/user/pipewire-pulse.service.d/50-serrebios-oom.conf
+overlay/usr/lib/systemd/user/pipewire.service.d/50-serrebios-oom.conf
 overlay/usr/lib/systemd/user/serrebios-distrobox-update.service
 overlay/usr/lib/systemd/user/serrebios-distrobox-update.timer
 overlay/usr/lib/systemd/user/serrebios-equalizer.service
@@ -1675,8 +1680,11 @@ overlay/usr/lib/systemd/user/serrebios-linda-speech-sync.service
 overlay/usr/lib/systemd/user/serrebios-notification-history.service
 overlay/usr/lib/systemd/user/serrebios-programs-update.service
 overlay/usr/lib/systemd/user/serrebios-programs-update.timer
+overlay/usr/lib/systemd/user/speech-dispatcher.service.d/50-serrebios-oom.conf
 overlay/usr/lib/systemd/user/wireplumber.service.d/50-serrebios-mic.conf
+overlay/usr/lib/systemd/user/wireplumber.service.d/50-serrebios-oom.conf
 overlay/usr/lib/systemd/user-preset/80-serrebios.preset
+overlay/usr/lib/systemd/user.conf.d/50-serrebios-oom.conf
 overlay/usr/lib/udev/rules.d/91-serrebios-usb-sleep.rules
 overlay/usr/local/bin/archlinux
 overlay/usr/local/bin/audiogame-manager

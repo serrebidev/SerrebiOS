@@ -18,7 +18,7 @@ import subprocess
 import sys
 
 from gi.repository import Gio, GLib
-from Xlib import display
+from Xlib import display, error as xerror
 from Xlib.ext import xinput
 
 # XF86AudioLowerVolume, XF86AudioMute, XF86AudioRaiseVolume; XF86MonBrightnessUp and Down.
@@ -142,4 +142,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except xerror.ConnectionClosedError:  # The session ended.
+        pass
