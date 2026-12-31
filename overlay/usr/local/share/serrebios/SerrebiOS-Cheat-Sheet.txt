@@ -13,7 +13,7 @@ Windows means Super. Press all keys joined by a plus sign together.
 
 Reading this sheet
 Use the arrow keys to read. In Pluma, Ctrl+F finds text, F3 finds the next match and Ctrl+Home returns to the top. Alt+F4 closes this window.
-To skip this window at login, search for Startup Applications and uncheck SerrebiOS Cheat Sheet. Check it again to bring it back.
+This window opens by itself only the first time you log in.
 Reopen SerrebiOS Cheat Sheet.txt on the desktop or search for Cheat Sheet.
 The keys below are defaults. Personal shortcuts and application settings can differ.
 
@@ -180,7 +180,7 @@ Ctrl+Super+Arrow switches workspaces, which leaves Ctrl+Alt+Arrow to Linda for n
 
 Cheat sheet
 
-Open SerrebiOS Cheat Sheet.txt on the desktop or search for Cheat Sheet. It opens in Pluma at login. Press Ctrl+F to find a word, F3 for the next match and Ctrl+Home to return to the start. To stop it opening automatically, open Startup Applications and uncheck SerrebiOS Cheat Sheet. The desktop link and app search still work.
+Open SerrebiOS Cheat Sheet.txt on the desktop or search for Cheat Sheet. It opens in Pluma, by itself only the first time you log in. Press Ctrl+F to find a word, F3 for the next match and Ctrl+Home to return to the start.
 
 Data Disks
 
@@ -1131,7 +1131,7 @@ etc/xdg/autostart
 Linda Wine setup — Prepare the default Wine prefix for Linda
 Linda — Linda screen reader
 Orca Screen Reader (disabled) — orca-autostart.desktop
-SerrebiOS Cheat Sheet — Show the keyboard shortcuts and user guide at login
+SerrebiOS Cheat Sheet — Show the keyboard shortcuts and user guide at the first login
 Volume and brightness announcements — Tell the screen reader the level after its keys are pressed
 Windows key application search — serrebios-launcher.desktop
 Tab on the desktop and the panels — Move with Tab between the desktop, the Super button, the running apps and the system tray

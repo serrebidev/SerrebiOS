@@ -107,7 +107,7 @@ The games themselves aren't included. SerrebiOS installs and connects them, and 
 
 ## Help
 
-The [SerrebiOS Cheat Sheet](overlay/usr/local/share/serrebios/SerrebiOS-Cheat-Sheet.txt) opens at login. Find it on the desktop or in app search. To skip it at login, uncheck it in Startup Applications.
+The [SerrebiOS Cheat Sheet](overlay/usr/local/share/serrebios/SerrebiOS-Cheat-Sheet.txt) opens the first time you log in. Find it later on the desktop or in app search.
 
 This README is a mix of user and contributor material, and only a summary. The [user guide](docs/user-guide.md) is the real manual: every feature, key and setting, each under its own heading. It also says [what I changed under the hood](docs/user-guide.md#what-i-changed-under-the-hood).
 

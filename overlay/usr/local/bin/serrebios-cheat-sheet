@@ -1,11 +1,19 @@
 #!/bin/sh
+# With --login, open the sheet only at an account's first login.
+shown=${XDG_STATE_HOME:-$HOME/.local/state}/serrebios/cheat-sheet-shown
+if [ "$1" = --login ] && [ -e "$shown" ]; then exit 0; fi
+seen=
 # Use the translated desktop directory. A desktop set to HOME is disabled.
 sheet=/usr/local/share/serrebios/SerrebiOS-Cheat-Sheet.txt
 desktop=$(xdg-user-dir DESKTOP 2>/dev/null) || desktop=$HOME/Desktop
 if [ -d "$desktop" ] && [ ! "$desktop" -ef "$HOME" ]; then
     link="$desktop/SerrebiOS Cheat Sheet.txt"
+    # Accounts from before this file was kept have the link, so they have seen the sheet.
+    if [ "$1" = --login ] && [ -L "$link" ]; then seen=1; fi
     if [ ! -e "$link" ] && [ ! -L "$link" ]; then
         ln -sT "$sheet" "$link" || :
     fi
 fi
+mkdir -p "${shown%/*}" && : >"$shown"
+if [ "$seen" ]; then exit 0; fi
 exec pluma --new-window +1 "$sheet"

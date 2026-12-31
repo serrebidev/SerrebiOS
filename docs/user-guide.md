@@ -26,7 +26,7 @@ Ctrl+Super+Arrow switches workspaces, which leaves Ctrl+Alt+Arrow to Linda for n
 
 ## Cheat sheet
 
-Open **SerrebiOS Cheat Sheet.txt** on the desktop or search for **Cheat Sheet**. It opens in Pluma at login. Press Ctrl+F to find a word, F3 for the next match and Ctrl+Home to return to the start. To stop it opening automatically, open **Startup Applications** and uncheck **SerrebiOS Cheat Sheet**. The desktop link and app search still work.
+Open **SerrebiOS Cheat Sheet.txt** on the desktop or search for **Cheat Sheet**. It opens in Pluma, by itself only the first time you log in. Press Ctrl+F to find a word, F3 for the next match and Ctrl+Home to return to the start.
 
 ## Data Disks
 

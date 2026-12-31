@@ -10,6 +10,7 @@ What's new in each release, newest first. If something here sounds useful, the [
 - **Braille** works again after a crash or a power cut. BRLTTY could mistake a leftover lock file for a running copy of itself, and then Linda could not reach the braille display until a restart.
 - **Speech and sound keep working when the memory is full.** Linux ended the user's sound, speech and desktop services first, which could log you out while the program that used the memory kept running. Now the biggest program is ended first. This starts at your next login.
 - **Speech comes back after the sound restarts.** Speech Dispatcher crashed when it spoke or stopped speaking after losing its connection to the sound. SerrebiOS now has its own build with the fix from its developers and one more of ours.
+- **The cheat sheet opens by itself only once,** the first time you log in. It is still in the menu and on the desktop.
 - **The mail button on the panel** opens Evolution. It pointed to Thunderbird, which isn't installed, so the button was missing. It appears at your next login, and Windows+number counts it too.
 - **Tapping the touchpad** to click is turned on at the login screen. The login screen always tried to, but the program it needs was missing.
 - **Fewer errors in the system log**, at startup, at login and when NextDNS is out of reach.
