@@ -267,5 +267,39 @@ printf ' Hello.\\n there\\n' >"$2.txt"; echo srt >"$2.srt"; echo vtt >"$2.vtt"
                     job.transcribe(str(folder / "a: b.wav"), ("model.bin", "Test", 1, ""), "auto", False, None)
 
 
+class Browsers(unittest.TestCase):
+    def test_keeps_what_people_chose_and_runs_once(self):
+        defaults = runpy.run_path(str(BIN / "serrebios-browser-defaults"), run_name="browser_defaults")
+        with tempfile.TemporaryDirectory() as folder:
+            brave = Path(folder) / "BraveSoftware/Brave-Browser"
+            preferences, local = brave / "Default/Preferences", brave / "Local State"
+            preferences.parent.mkdir(parents=True)
+            preferences.write_text('{"brave":{"new_tab_page":{"show_clock":true}},"other":"é"}')
+            broken = Path(folder) / "google-chrome/Default/Preferences"
+            broken.parent.mkdir(parents=True)
+            broken.write_text("{")
+            environment = {"XDG_CONFIG_HOME": folder, "XDG_STATE_HOME": folder + "/state"}
+            with patch.dict(os.environ, environment), patch("shutil.which", lambda command: "edge" not in command), \
+                    patch("sys.stderr"):
+                (brave / "SingletonLock").symlink_to("host-99999999")  # left by a crash
+                defaults["main"]()
+                saved = json.loads(preferences.read_text())
+                self.assertEqual(saved["other"], "é")
+                self.assertTrue(saved["brave"]["new_tab_page"]["show_clock"])
+                self.assertFalse(saved["brave"]["new_tab_page"]["show_stats"])
+                self.assertFalse(json.loads(local.read_text())["browser"]["hovercard"]["memory_usage_enabled"])
+                self.assertEqual(broken.read_text(), "{")
+                self.assertFalse((Path(folder) / "microsoft-edge").exists())
+                local.unlink()
+                defaults["main"]()
+                self.assertFalse(local.exists())
+
+    def test_policies_are_valid(self):
+        files = [*(BIN.parents[2] / "etc").glob("**/policies/**/*.json")]
+        self.assertEqual(len(files), 6)
+        for file in files:
+            json.loads(file.read_text())
+
+
 if __name__ == "__main__":
     unittest.main()

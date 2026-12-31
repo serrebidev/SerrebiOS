@@ -1,0 +1,53 @@
+{
+  "policies": {
+    "DisableFirefoxStudies": true,
+    "DisableTelemetry": true,
+    "FirefoxHome": {
+      "Highlights": false,
+      "Search": false,
+      "SponsoredStories": false,
+      "SponsoredTopSites": false,
+      "Stories": false,
+      "TopSites": true,
+      "Weather": false,
+      "Widgets": {"Enabled": false},
+      "Locked": false
+    },
+    "FirefoxSuggest": {
+      "SponsoredSuggestions": false,
+      "WebSuggestions": false,
+      "Locked": false
+    },
+    "GenerativeAI": {
+      "Chatbot": false,
+      "LinkPreviews": false,
+      "SmartWindow": false,
+      "TabGroups": false,
+      "Locked": false
+    },
+    "PictureInPicture": {
+      "Enabled": false,
+      "Locked": false
+    },
+    "Preferences": {
+      "browser.newtabpage.activity-stream.newtabWallpapers.enabled": {"Value": false, "Status": "default"},
+      "browser.tabs.groups.hoverPreview.enabled": {"Value": false, "Status": "default"},
+      "browser.tabs.hoverPreview.enabled": {"Value": false, "Status": "default"},
+      "browser.urlbar.trending.featureGate": {"Value": false, "Status": "default"}
+    },
+    "SearchEngines": {
+      "Default": "Google"
+    },
+    "UserMessaging": {
+      "ExtensionRecommendations": false,
+      "FeatureRecommendations": false,
+      "FirefoxLabs": false,
+      "MoreFromMozilla": false,
+      "SkipOnboarding": true,
+      "UrlbarInterventions": false,
+      "WhatsNew": false,
+      "Locked": false
+    },
+    "VisualSearchEnabled": false
+  }
+}

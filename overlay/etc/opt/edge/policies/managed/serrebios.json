@@ -1,0 +1,14 @@
+{
+  "EdgeShoppingAssistantEnabled": false,
+  "HubsSidebarEnabled": false,
+  "Microsoft365CopilotChatIconEnabled": false,
+  "NewTabPageAllowedBackgroundTypes": 3,
+  "NewTabPageAppLauncherEnabled": false,
+  "NewTabPageContentEnabled": false,
+  "NewTabPageSearchBox": "redirect",
+  "PersonalizationReportingEnabled": false,
+  "PromotionalTabsEnabled": false,
+  "ShowMicrosoftRewards": false,
+  "ShowRecommendationsEnabled": false,
+  "VisualSearchEnabled": false
+}

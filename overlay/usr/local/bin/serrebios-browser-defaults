@@ -1,0 +1,84 @@
+#!/usr/bin/python3 -I
+"""Once per account and browser, hide clutter that has no policy in Brave, Chrome and Edge.
+
+Runs before the desktop starts, because a running browser overwrites its files. Browsers store only what was
+changed, so a setting that is already there was somebody's choice and stays.
+"""
+import json
+import os
+import shutil
+import sys
+from pathlib import Path
+
+VERSION = "1"
+QUIET_TABS = {"browser": {"hovercard": {"memory_usage_enabled": False}}}  # else it is in the name of each tab
+BROWSERS = {
+    "brave-browser": ("BraveSoftware/Brave-Browser", {
+        "bookmark_bar": {"show_tab_groups": False},
+        "tab_search": {"pinned_to_tabstrip": False},
+        "brave": {
+            "show_side_panel_button": False,
+            "brave_search": {"show-ntp-search": False, "show-ntp-chat": False},
+            "new_tab_page": dict.fromkeys((
+                "show_background_image", "show_branded_background_image", "show_brave_news", "show_brave_vpn",
+                "show_clock", "show_rewards", "show_stats", "show_together"), False),
+        },
+    }, QUIET_TABS | {"brave": {"ad_block": {"regional_filters": {
+        "67E792D4-AE03-4D1A-9EDE-80E01C81F9B8": {"enabled": True},  # annoying distractions
+        "690FF3B4-8B6B-4709-8505-FEC6643D7BD9": {"enabled": True},  # newsletter popups
+    }}}}),
+    "google-chrome-stable": ("google-chrome", {"tab_search": {"pinned_to_tabstrip": False}}, QUIET_TABS),
+    "microsoft-edge-stable": ("microsoft-edge", {}, QUIET_TABS),
+}
+
+
+def add(settings, new):
+    """Add what is missing. Return whether anything was."""
+    changed = False
+    for key, value in new.items():
+        if key not in settings:
+            settings[key] = value
+            changed = True
+        elif isinstance(value, dict) and isinstance(settings[key], dict):
+            changed |= add(settings[key], value)
+    return changed
+
+
+def update(path, new):
+    settings = json.loads(path.read_text()) if path.exists() else {}
+    if add(settings, new):
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        temporary = path.with_name(path.name + ".serrebios")
+        temporary.write_text(json.dumps(settings, ensure_ascii=False, separators=(",", ":")))
+        temporary.chmod(0o600)
+        temporary.replace(path)
+
+
+def running(folder):
+    """The lock is a link to HOST-PID, and stays after a crash."""
+    try:
+        pid = os.readlink(folder / "SingletonLock").rpartition("-")[2]
+        return "/".join(os.readlink(f"/proc/{pid}/exe").split("/")[:3]) in ("/opt/brave.com", "/opt/google", "/opt/microsoft")
+    except OSError:
+        return False
+
+
+def main():
+    config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    state = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "serrebios"
+    for command, (name, profile, local) in BROWSERS.items():
+        done, folder = state / f"{command}-defaults", config / name
+        if not shutil.which(command) or done.exists() and done.read_text() == VERSION or running(folder):
+            continue
+        try:
+            for preferences in {folder / "Default/Preferences", *folder.glob("Profile */Preferences")}:
+                update(preferences, profile)
+            update(folder / "Local State", local)
+            state.mkdir(parents=True, exist_ok=True)
+            done.write_text(VERSION)
+        except (OSError, ValueError, AttributeError) as error:
+            print(f"serrebios-browser-defaults: {command}: {error}", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()
