@@ -2,6 +2,10 @@
 
 What's new in each release, newest first. If something here sounds useful, the [user guide](docs/user-guide.md) explains how to use it.
 
+## Desktop update for installed systems, December 31, 2026
+
+- **Google Chrome, Discord and Fenrir Terminal** are in the menu only when they are installed. Before, choosing one that was missing did nothing.
+
 ## Desktop update for installed systems, December 30, 2026
 
 - **Several Google Drive accounts at once.** Open **Add Google Drive account**, type a name and sign in. Each account has its own folder in `~/Cloud`, connects by itself at login and appears in Caja's side pane. With more than one, **Google Drive** opens a list of them. Your first account stays as it is. See [Cloud storage](docs/user-guide.md#cloud-storage).

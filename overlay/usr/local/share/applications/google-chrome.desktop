@@ -9,6 +9,7 @@
 # flag survives Chrome updates from Google's repository.
 Name=Google Chrome
 Comment=Access the Internet
+TryExec=/usr/bin/google-chrome-stable
 Exec=/usr/bin/google-chrome-stable --force-renderer-accessibility %U
 StartupNotify=true
 StartupWMClass=google-chrome
