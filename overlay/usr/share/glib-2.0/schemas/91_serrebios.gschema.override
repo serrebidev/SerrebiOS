@@ -88,3 +88,7 @@ command-window-screenshot='mate-screenshot --window --clipboard'
 # sona-bt-pair asks instead. Blueman's questions are notifications with buttons out of reach.
 [org.blueman.general]
 plugin-list=['!AuthAgent']
+
+# KDE's sounds. The freedesktop ones for USB devices are too short and quiet to notice.
+[org.mate.sound]
+theme-name='ocean'

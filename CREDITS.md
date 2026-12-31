@@ -14,6 +14,7 @@ SerrebiOS is an independent distribution, and I didn't write most of what's in i
 - [Sonarr](https://github.com/Sonarr/Sonarr), [Radarr](https://github.com/Radarr/Radarr), [Prowlarr](https://github.com/Prowlarr/Prowlarr) and [Jackett](https://github.com/Jackett/Jackett)
 - [whisper.cpp](https://github.com/ggml-org/whisper.cpp) for dictation and Transcribe Audio, with [its models](https://huggingface.co/ggerganov/whisper.cpp)
 - [plocate](https://plocate.sesse.net/) by Steinar H. Gunderson, which does the searching in File Search
+- [Ocean Sound Theme](https://invent.kde.org/plasma/ocean-sound-theme) by KDE, the default sounds. License: CC BY-SA 4.0
 - Sona's `sona-sounds.py`, from which System Sounds is adapted. License: GPL version 3 or later
 - [OCRdesktop](https://github.com/chrys87/ocrdesktop), which reads the text in the picture of a window
 - [AntiMicroX](https://github.com/AntiMicroX/antimicrox) for playing keyboard games with a gamepad

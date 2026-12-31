@@ -185,7 +185,7 @@ Whisper can mishear, and it sometimes invents words where there is only music or
 
 SerrebiOS plays a sound when you log in, when you log out, restart or shut down, and when a USB device is connected or disconnected. Open **System Sounds** from app search to change them.
 
-- **Sound pack** chooses the pack. This also changes MATE's own sounds. For more packs, install **chase-sound-packs** from App Store: Arcade, Coffee House, Country and two others.
+- **Sound pack** chooses the pack. This also changes MATE's own sounds. **Ocean**, from KDE, is the default. Arcade, Coffee House, Country, Orchestra and Woodland come from Sona Linux. If you ever chose a pack in MATE's Sound Preferences, that one stays until you change it here.
 - Each sound can be turned off, listened to or replaced with your own WAV, OGG, MP3 or FLAC file.
 
 The login sound plays after you sign in, not while the computer starts. The shutdown sound can hold up a shutdown for five seconds at most. Turn off all four if you want silence.
