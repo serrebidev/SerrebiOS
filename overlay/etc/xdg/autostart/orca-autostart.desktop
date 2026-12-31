@@ -1,8 +1,6 @@
 [Desktop Entry]
 Type=Application
 Name=Orca Screen Reader
-# Never run. Without it, the session reports a broken file at each login.
-Exec=/usr/bin/true
 Exec=/usr/bin/true
 # Only Linda speaks in the session. This system entry is neutralized, so the
 # screen-reader-enabled autostart condition can never start Orca alongside
