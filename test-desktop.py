@@ -100,5 +100,140 @@ class DataDisks(unittest.TestCase):
         self.assertEqual(self.disks["without"](fstab, "AAAA"), fstab)
 
 
+class FileSearch(unittest.TestCase):
+    find = runpy.run_path(str(BIN / "serrebios-find"), run_name="find")
+
+    def test_order(self):
+        home = self.find["HOME"]
+        paths = [f"{home}/.config/notes.txt", "/usr/share/notes.txt", f"{home}/a/my notes.txt", f"{home}/a/Notes of May.txt", f"{home}/b/notes.txt"]
+        self.assertEqual(sorted(paths, key=lambda path: self.find["rank"](path, "notes")),
+                         [paths[4], paths[3], paths[2], paths[1], paths[0]])
+
+    def test_finds_new_files_on_every_index(self):
+        with tempfile.TemporaryDirectory(dir=Path.home()) as folder:  # updatedb leaves /tmp out.
+            home, cache = Path(folder, "home"), Path(folder, "cache/serrebios-find")
+            (home / "Music").mkdir(parents=True)
+            (home / "Music/It's a -test: 1.mp3").write_bytes(b"x" * 1500)
+            (home / "Music/gone test.mp3").touch()
+            (home / os.fsdecode(b"bad \xff test.mp3")).touch()
+            values = dict(HOME=str(home), CACHE=cache, SYSTEM=Path("/nowhere"), roots=lambda: {"home": str(home)})
+            with patch.dict(self.find["find"].__globals__, values):
+                self.assertEqual(self.find["find"]("test"), ([], 0))
+                self.assertEqual(self.find["refresh"](), "")
+                (home / "Music/gone test.mp3").unlink()
+                rows, _ = self.find["find"]("TEST mp3")
+                self.assertEqual({path for _, path in rows}, {str(path) for path in home.rglob("*.mp3")})
+                self.assertIn("It's a -test: 1.mp3, in Home/Music, 1.5 kB, ", [text for text, _ in rows if "It's" in text][0])
+                self.assertEqual(len(self.find["find"]("music/ it*.mp3")[0]), 1)
+                (home / "Music/[2020] mix\\ed.ogg").touch()
+                self.find["refresh"]()
+                self.assertEqual([len(self.find["find"](text)[0]) for text in ("[2020]", "[2020]*", "x\\e", "home/music/[2020]")], [1, 1, 1, 1])
+                self.assertEqual(self.find["find"]("-t")[0][0][1], str(home / "Music/It's a -test: 1.mp3"))
+
+
+class Sounds(unittest.TestCase):
+    sounds = runpy.run_path(str(BIN / "serrebios-sounds"), run_name="sounds")
+
+    def test_own_file_then_pack(self):
+        with tempfile.TemporaryDirectory() as folder, patch.dict(self.sounds["load"].__globals__, CONFIG=Path(folder, "a/sounds.json")):
+            load, own = self.sounds["load"], Path(folder, "own.mp3")
+            own.touch()
+            self.sounds["save"]({"off": ["login"], "files": {"usb-added": str(own)}})
+            self.assertEqual(self.sounds["commands"]("usb-added", load()), [["paplay", str(own)], ["canberra-gtk-play", "--property=canberra.enable=1", "--id", "device-added"]])
+            own.unlink()  # The pack's sound plays when the file is gone.
+            self.assertEqual(self.sounds["commands"]("usb-added", load()), [["canberra-gtk-play", "--property=canberra.enable=1", "--id", "device-added"]])
+            self.assertEqual(load()["off"], ["login"])
+            for broken in ("", "[]", '{"off": 3}', '{"off": ["x"], "files": {"login": 1}}'):
+                Path(folder, "a/sounds.json").write_text(broken)
+                self.assertEqual(load(), {"off": [], "files": {}})
+
+    def test_logout_waits_for_the_sound(self):
+        """A stand-in session manager ends the session. The answer may only come after the sound."""
+        with tempfile.TemporaryDirectory() as folder:
+            for player in ("paplay", "canberra-gtk-play"):
+                Path(folder, player).write_text(f"#!/bin/sh\nsleep 0.3\necho \"$*\" >>{folder}/log\n")
+                Path(folder, player).chmod(0o755)
+            script = Path(folder, "manager.py")
+            script.write_text(SESSION_MANAGER)
+            env = dict(os.environ, PATH=f"{folder}:{os.environ['PATH']}", XDG_CONFIG_HOME=folder, GSETTINGS_BACKEND="memory",
+                       DESKTOP_AUTOSTART_ID="start-7", LOG=folder + "/log")
+            subprocess.run(["dbus-run-session", "python3", script, BIN / "serrebios-sounds"], env=env, check=True, timeout=30)
+            self.assertEqual(Path(folder, "log").read_text().splitlines(), [
+                "registered serrebios-sounds start-7", "--property=canberra.enable=1 --id desktop-login", "answered", "--property=canberra.enable=1 --id desktop-logout", "answered", "exit 0"])
+
+
+SESSION_MANAGER = """
+import os, subprocess, sys
+from gi.repository import Gio, GLib
+def log(text):
+    with open(os.environ["LOG"], "a") as file:
+        print(text, file=file)
+loop, bus = GLib.MainLoop(), Gio.bus_get_sync(Gio.BusType.SESSION)
+node = Gio.DBusNodeInfo.new_for_xml('''<node><interface name="org.gnome.SessionManager"><method name="RegisterClient">
+<arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="o" direction="out"/></method></interface>
+<interface name="org.gnome.SessionManager.ClientPrivate"><method name="EndSessionResponse"><arg type="b" direction="in"/>
+<arg type="s" direction="in"/></method></interface></node>''')
+steps = ["QueryEndSession", "EndSession"]
+def send():
+    bus.emit_signal(None, "/client", "org.gnome.SessionManager.ClientPrivate", steps.pop(0), GLib.Variant("(u)", (0,)))
+def called(_bus, _sender, _path, _interface, method, args, answer):
+    if method == "RegisterClient":
+        log("registered " + " ".join(args.unpack()))
+        answer.return_value(GLib.Variant("(o)", ("/client",)))
+        GLib.timeout_add(1500, send)
+    else:
+        log("answered")
+        answer.return_value(None)
+        send() if steps else loop.quit()
+bus.register_object("/org/gnome/SessionManager", node.interfaces[0], called)
+bus.register_object("/client", node.interfaces[1], called)
+Gio.bus_own_name_on_connection(bus, "org.gnome.SessionManager", 0)
+GLib.timeout_add_seconds(1, lambda: setattr(sys, "child", subprocess.Popen([sys.argv[1], "session"])))
+GLib.timeout_add_seconds(15, loop.quit)
+loop.run()
+log(f"exit {sys.child.wait(5)}")
+"""
+
+
+class Transcribe(unittest.TestCase):
+    whisper = runpy.run_path(str(BIN / "serrebios-transcribe"), run_name="transcribe")
+
+    def test_chooses_the_card_with_its_own_memory(self):
+        said = ("ggml_vulkan: Found 2 Vulkan devices:\n"
+                "ggml_vulkan: 0 = AMD Radeon 780M (RADV PHOENIX) (radv) | uma: 1 | fp16: 1 | warp size: 64\n"
+                "ggml_vulkan: 1 = NVIDIA GeForce RTX 4060 Laptop GPU (NVIDIA) | uma: 0 | fp16: 1 | warp size: 32\n")
+        cards = self.whisper["cards"](said)
+        self.assertEqual(cards, [(0, "AMD Radeon 780M (RADV PHOENIX)", False), (1, "NVIDIA GeForce RTX 4060 Laptop GPU", True)])
+        self.assertEqual(self.whisper["best"](cards), 1)
+        self.assertEqual(self.whisper["best"](cards[:1]), 0)
+        self.assertIsNone(self.whisper["best"]([]))
+
+    def test_falls_back_to_the_processor(self):
+        with tempfile.TemporaryDirectory() as folder:
+            fake, folder = Path(folder, "whisper"), Path(folder)
+            fake.write_text("""#!/bin/sh
+case "$*" in *-ng*) ;; *) echo "out of memory" >&2; exit 3 ;; esac
+while [ "$1" != -of ]; do shift; done
+echo "whisper_print_progress_callback: progress =  50%" >&2
+printf ' Hello.\\n there\\n' >"$2.txt"; echo srt >"$2.srt"; echo vtt >"$2.vtt"
+""")
+            fake.chmod(0o755)
+            (folder / "model.bin").touch()
+            subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=d=0.2", folder / "a: b.wav"], check=True)
+            told, parts = [], []
+            job = self.whisper["Job"](told.append, parts.append)
+            with patch.dict(job.run.__globals__, WHISPER=str(fake), MODELS=folder, CACHE=folder / "cache"):
+                texts, used = job.transcribe(str(folder / "a: b.wav"), ("model.bin", "Test", 1, ""), "auto", False, 0)
+                self.assertEqual((texts["txt"], used), ("Hello.\nthere\n", "processor"))
+                self.assertIn(0.5, parts)
+                self.assertTrue(any("graphics card could not" in text for text in told))
+                self.assertFalse(list((folder / "cache").iterdir()))
+                with self.assertRaisesRegex(ValueError, "No sound"):
+                    job.transcribe(str(fake), ("model.bin", "Test", 1, ""), "auto", False, None)
+                job.stop()
+                with self.assertRaises(self.whisper["Stopped"]):
+                    job.transcribe(str(folder / "a: b.wav"), ("model.bin", "Test", 1, ""), "auto", False, None)
+
+
 if __name__ == "__main__":
     unittest.main()

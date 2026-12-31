@@ -1,0 +1,262 @@
+#!/usr/bin/python3
+"""System Sounds: sounds for logging in and out, shutting down, and connecting and disconnecting USB devices.
+
+serrebios-sounds           opens the settings
+serrebios-sounds session   runs from login to logout and plays them
+
+Adapted from Sona's sona-sounds.py (GPL-3.0-or-later): the session manager waits for the logout sound of a program
+that has signed up with it. A service that is stopped plays too late, because the sound system is already gone.
+"""
+import configparser
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "serrebios-sounds.json"
+# What to call each one, and the names it has in sound packs, best first.
+EVENTS = {
+    "login": ("Login", ("desktop-login", "service-login", "system-bootup")),
+    "logout": ("Logout, restart and shutdown", ("desktop-logout", "desktop-logoff", "service-logout", "system-shutdown")),
+    "usb-added": ("USB device connected", ("device-added",)),
+    "usb-removed": ("USB device disconnected", ("device-removed",)),
+}
+
+
+def load():
+    """{"off": [event], "files": {event: path}}. Anything else in the file counts as not set."""
+    try:
+        saved = json.loads(CONFIG.read_text())
+        off, files = saved.get("off", []), saved.get("files", {})
+        return {"off": [e for e in off if e in EVENTS], "files": {e: f for e, f in files.items() if e in EVENTS and isinstance(f, str)}}
+    except (OSError, ValueError, AttributeError, TypeError):
+        return {"off": [], "files": {}}
+
+
+def save(settings):
+    CONFIG.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile("w", dir=CONFIG.parent, prefix=".sounds-", delete=False) as file:
+        json.dump(settings, file, indent=2)
+    os.replace(file.name, CONFIG)
+
+
+def commands(event, settings):
+    """What to run for this sound, best first. libcanberra knows the chosen pack and the packs it is based on.
+
+    MATE's own switch for sounds is off unless someone turns it on, so these play without it.
+    """
+    chosen = settings["files"].get(event)
+    # paplay also plays MP3 and FLAC, which libcanberra does not.
+    own = [["paplay", chosen]] if chosen and os.path.isfile(chosen) else []
+    return own + [["canberra-gtk-play", "--property=canberra.enable=1", "--id", name] for name in EVENTS[event][1]]
+
+
+def play(event, limit, settings=None):
+    """Play it to the end, but hold nothing up for longer than the limit."""
+    end = time.monotonic() + limit
+    for command in commands(event, settings or load()):
+        try:
+            if subprocess.run(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                              timeout=max(0.1, end - time.monotonic())).returncode == 0:
+                return True
+        except subprocess.TimeoutExpired:
+            return True
+        except OSError:
+            pass
+    return False
+
+
+def automatic(event, limit):
+    settings = load()
+    if event not in settings["off"]:
+        play(event, limit, settings)
+
+
+def packs():
+    """The installed sound packs: {folder name: name to show}."""
+    found = {}
+    folders = [os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local/share"),
+               *(os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":")]
+    for folder in folders:
+        for index in sorted(Path(folder, "sounds").glob("*/index.theme")):
+            theme = configparser.ConfigParser(interpolation=None, strict=False)
+            try:
+                theme.read(index, encoding="utf-8")
+                section = theme["Sound Theme"]
+            except (configparser.Error, KeyError, UnicodeDecodeError):
+                continue
+            if section.get("Hidden", "false").lower() != "true":
+                found.setdefault(index.parent.name, section.get("Name", index.parent.name))
+    return found
+
+
+def session():
+    # The session manager gives this to the programs it starts. The players must not sign up with it.
+    startup = os.environ.pop("DESKTOP_AUTOSTART_ID", "")
+    import threading
+
+    import pyudev
+    from gi.repository import Gio, GLib
+
+    loop = GLib.MainLoop()
+    threading.Thread(target=automatic, args=("login", 30), daemon=True).start()
+
+    monitor = pyudev.Monitor.from_netlink(pyudev.Context())
+    # One sound for a device, not one for each part of it.
+    monitor.filter_by(subsystem="usb", device_type="usb_device")
+    monitor.start()
+    last = {}
+
+    def usb(*_):
+        while (device := monitor.poll(timeout=0)) is not None:
+            event = {"add": "usb-added", "remove": "usb-removed"}.get(device.action)
+            # A hub comes and goes with everything that is plugged into it.
+            if event and time.monotonic() - last.get(event, -9) > 1:
+                last[event] = time.monotonic()
+                threading.Thread(target=automatic, args=(event, 10), daemon=True).start()
+        return True
+
+    GLib.io_add_watch(monitor.fileno(), GLib.IO_IN, usb)
+
+    manager, private = "org.gnome.SessionManager", "org.gnome.SessionManager.ClientPrivate"
+    bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+
+    def call(path, interface, method, args):
+        return bus.call_sync(manager, path, interface, method, args, None, Gio.DBusCallFlags.NONE, 5000)
+
+    def signalled(_bus, _sender, path, _interface, signal, _args):
+        if signal == "EndSession":
+            automatic("logout", 5)
+        if signal in ("QueryEndSession", "EndSession"):
+            call(path, private, "EndSessionResponse", GLib.Variant("(bs)", (True, "")))
+        if signal in ("EndSession", "Stop"):
+            loop.quit()
+
+    try:
+        client = call("/org/gnome/SessionManager", manager, "RegisterClient", GLib.Variant("(ss)", ("serrebios-sounds", startup))).unpack()[0]
+        bus.signal_subscribe(manager, private, None, client, None, Gio.DBusSignalFlags.NONE, signalled)
+    except GLib.Error as error:
+        print(f"No logout sound: {error.message}", file=sys.stderr)
+
+    # "systemctl poweroff" and the power button do not ask the session. logind waits for whoever holds a delay lock.
+    system = Gio.bus_get_sync(Gio.BusType.SYSTEM)
+    login = ("org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager")
+    try:
+        _, locks = system.call_with_unix_fd_list_sync(*login, "Inhibit", GLib.Variant(
+            "(ssss)", ("shutdown", "System Sounds", "Plays the shutdown sound", "delay")), None, Gio.DBusCallFlags.NONE, 5000, None)
+        lock = locks.get(0)
+
+        def shutdown(*args):
+            if args[5].unpack()[0]:
+                automatic("logout", 4)
+                os.close(lock)
+                loop.quit()
+
+        system.signal_subscribe(login[0], login[2], "PrepareForShutdown", login[1], None, Gio.DBusSignalFlags.NONE, shutdown)
+    except GLib.Error as error:
+        print(f"No sound for a shutdown outside the session: {error.message}", file=sys.stderr)
+    loop.run()
+
+
+def window():
+    import threading
+
+    import gi
+    gi.require_version("Gtk", "3.0")
+    from gi.repository import Gio, GLib, Gtk
+
+    settings, desktop = load(), Gio.Settings.new("org.mate.sound")
+
+    def explain(text, detail=""):
+        dialog = Gtk.MessageDialog(transient_for=main, modal=True, buttons=Gtk.ButtonsType.OK, text=text)
+        dialog.format_secondary_text(detail)
+        dialog.run()
+        dialog.destroy()
+
+    def store():
+        try:
+            save(settings)
+        except OSError as error:
+            explain("The settings could not be saved.", str(error))
+
+    def switched(check, event):
+        settings["off"] = [e for e in settings["off"] if e != event] + ([] if check.get_active() else [event])
+        store()
+
+    def test(_, event):
+        def work():
+            if not play(event, 30, settings):
+                GLib.idle_add(explain, "This sound could not be played.", "The sound pack may not have it. Choose another pack or a file.")
+        threading.Thread(target=work, daemon=True).start()
+
+    def named(button, event):
+        """The button says which sound it is for and what is chosen, because that is all a screen reader reads."""
+        chosen = settings["files"].get(event)
+        button.set_label(f"{EVENTS[event][0]} sound: {os.path.basename(chosen) if chosen else 'from the sound pack'}. Change")
+
+    def choose(button, event):
+        dialog = Gtk.FileChooserDialog(title=f"{EVENTS[event][0]} sound", transient_for=main, action=Gtk.FileChooserAction.OPEN)
+        dialog.add_buttons("_Cancel", Gtk.ResponseType.CANCEL, "Use the sound _pack", Gtk.ResponseType.REJECT, "_Select", Gtk.ResponseType.ACCEPT)
+        dialog.set_default_response(Gtk.ResponseType.ACCEPT)
+        kinds = Gtk.FileFilter()
+        kinds.set_name("Sounds: WAV, OGG, MP3, FLAC")
+        for ending in ("wav", "ogg", "oga", "opus", "mp3", "flac"):
+            kinds.add_pattern(f"*.{ending}")
+            kinds.add_pattern(f"*.{ending.upper()}")
+        dialog.add_filter(kinds)
+        if settings["files"].get(event):
+            dialog.set_filename(settings["files"][event])
+        answer, path = dialog.run(), dialog.get_filename()
+        dialog.destroy()
+        if answer == Gtk.ResponseType.ACCEPT and path:
+            settings["files"][event] = path
+        elif answer == Gtk.ResponseType.REJECT:
+            settings["files"].pop(event, None)
+        else:
+            return
+        store()
+        named(button, event)
+        test(None, event)
+
+    main = Gtk.Window(title="System Sounds", default_width=560, border_width=12)
+    main.connect("destroy", Gtk.main_quit)
+    main.connect("key-press-event", lambda _, event: event.keyval == 0xFF1B and main.destroy())
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+    main.add(box)
+    combo = Gtk.ComboBoxText()
+    installed = packs()
+    for folder, name in sorted(installed.items(), key=lambda row: row[1].casefold()):
+        combo.append(folder, name)
+    combo.set_active_id(desktop.get_string("theme-name"))
+    combo.connect("changed", lambda _: desktop.set_string("theme-name", combo.get_active_id()))
+    box.add(Gtk.Label(label="Sound _pack", use_underline=True, mnemonic_widget=combo, xalign=0))
+    box.add(combo)
+    for event, (title, _) in EVENTS.items():
+        check = Gtk.CheckButton(label=f"{title}: play a sound", active=event not in settings["off"])
+        check.connect("toggled", switched, event)
+        box.add(check)
+        change = Gtk.Button()
+        named(change, event)
+        change.connect("clicked", choose, event)
+        box.add(change)
+        listen = Gtk.Button(label=f"Listen to the {title} sound")
+        listen.connect("clicked", test, event)
+        box.add(listen)
+    if len(installed) < 3:
+        box.add(Gtk.Label(label="More packs: install chase-sound-packs from Serrebi apps in the App Store.", wrap=True, xalign=0, selectable=True))
+    close = Gtk.Button(label="_Close", use_underline=True)
+    close.connect("clicked", lambda _: main.destroy())
+    box.add(close)
+    main.show_all()
+    combo.grab_focus()
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["session"]:
+        session()
+    else:
+        window()

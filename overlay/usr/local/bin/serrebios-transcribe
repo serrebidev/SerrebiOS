@@ -1,0 +1,394 @@
+#!/usr/bin/python3
+"""Transcribe Audio: turn a recording or video into text with Whisper, on this computer.
+
+whisper.cpp uses the graphics card through Vulkan, which NVIDIA, AMD and Intel all have. Its backend is a file of its
+own, loaded only here, so that dictation keeps using the processor.
+"""
+import hashlib
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import threading
+import urllib.request
+from pathlib import Path
+
+WHISPER = "/usr/local/bin/whisper-cli"
+VULKAN = "/opt/whisper/gpu/libggml-vulkan.so"
+MODELS = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "serrebios-transcribe"
+CACHE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "serrebios-transcribe"
+SOURCE = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/"
+# File, what to call it, its size in megabytes and SHA-256.
+CHOICES = (
+    ("ggml-base.bin", "Base, fastest, makes more mistakes", 148, "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe"),
+    ("ggml-small.bin", "Small, good on most computers", 488, "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b"),
+    ("ggml-large-v3-turbo-q5_0.bin", "Large turbo, accurate, best with a graphics card", 574, "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2"),
+    ("ggml-large-v3-q5_0.bin", "Large, slowest, also translates best", 1081, "d75795ecff3f83b5faa89d1900604ad8c780abd5739fae406de19f23ecd98ad1"),
+)
+TURBO = CHOICES[2][0]  # It was not trained to translate.
+FORMATS = (("txt", "Plain text"), ("srt", "Subtitles with times, SRT"), ("vtt", "Web subtitles with times, VTT"))
+LANGUAGES = dict(pair.split(" ", 1) for pair in (
+    "af Afrikaans,sq Albanian,am Amharic,ar Arabic,hy Armenian,as Assamese,az Azerbaijani,ba Bashkir,eu Basque,be Belarusian,bn Bengali,"
+    "bs Bosnian,br Breton,bg Bulgarian,yue Cantonese,ca Catalan,zh Chinese,hr Croatian,cs Czech,da Danish,nl Dutch,en English,et Estonian,"
+    "fo Faroese,fi Finnish,fr French,gl Galician,ka Georgian,de German,el Greek,gu Gujarati,ht Haitian Creole,ha Hausa,haw Hawaiian,"
+    "he Hebrew,hi Hindi,hu Hungarian,is Icelandic,id Indonesian,it Italian,ja Japanese,jw Javanese,kn Kannada,kk Kazakh,km Khmer,ko Korean,"
+    "lo Lao,la Latin,lv Latvian,ln Lingala,lt Lithuanian,lb Luxembourgish,mk Macedonian,mg Malagasy,ms Malay,ml Malayalam,mt Maltese,"
+    "mi Maori,mr Marathi,mn Mongolian,my Myanmar,ne Nepali,no Norwegian,nn Norwegian Nynorsk,oc Occitan,ps Pashto,fa Persian,pl Polish,"
+    "pt Portuguese,pa Punjabi,ro Romanian,ru Russian,sa Sanskrit,sr Serbian,sn Shona,sd Sindhi,si Sinhala,sk Slovak,sl Slovenian,so Somali,"
+    "es Spanish,su Sundanese,sw Swahili,sv Swedish,tl Tagalog,tg Tajik,ta Tamil,tt Tatar,te Telugu,th Thai,bo Tibetan,tr Turkish,"
+    "tk Turkmen,uk Ukrainian,ur Urdu,uz Uzbek,vi Vietnamese,cy Welsh,yi Yiddish,yo Yoruba").split(","))
+
+
+class Stopped(Exception):
+    pass
+
+
+def cards(said):
+    """The graphics cards in whisper-cli's output: [(number, name, has its own memory)]. Its numbers are the ones -dev takes."""
+    found = re.findall(r"^ggml_vulkan: (\d+) = (.+?) \([^()]*\) \| uma: (\d)", said, re.M)
+    return [(int(number), name.strip(), shared == "0") for number, name, shared in found]
+
+
+def best(found):
+    """The first card with its own memory, as laptops with two often list the slower one first. Otherwise the first."""
+    return next((number for number, _, own in found if own), found[0][0] if found else None)
+
+
+def environment():
+    return {**os.environ, "GGML_BACKEND_PATH": VULKAN} if os.path.exists(VULKAN) else dict(os.environ)
+
+
+def probe():
+    """whisper-cli lists the cards before it looks at the model, so an empty one is enough."""
+    if not os.path.exists(VULKAN):
+        return []
+    try:
+        return cards(subprocess.run([WHISPER, "-m", "/dev/null", "-f", "/dev/null"], env=environment(), capture_output=True,
+                                    text=True, errors="replace", timeout=60).stderr)
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+
+
+def arguments(model, wav, output, language, translate, card):
+    # Without -mc 0 and -sns, silence and music make Whisper repeat a sentence over and over.
+    command = ["nice", WHISPER, "-m", str(model), "-f", str(wav), "-of", str(output), "-otxt", "-osrt", "-ovtt", "-pp",
+               "-l", language, "-mc", "0", "-sns", "-t", str(max(2, (os.cpu_count() or 4) // 2))]
+    return command + (["-tr"] if translate else []) + (["-ng"] if card is None else ["-dev", str(card)])
+
+
+class Job:
+    """One transcription. tell(text) and progress(fraction) are called from the thread it runs in."""
+
+    def __init__(self, tell, progress):
+        self.tell, self.progress, self.process, self.stopped = tell, progress, None, False
+
+    def stop(self):
+        self.stopped = True
+        if self.process:
+            self.process.terminate()
+
+    def run(self, command, env=None):
+        """Run it and return its exit status and what it said on stderr."""
+        if self.stopped:
+            raise Stopped
+        said = []
+        self.process = subprocess.Popen(command, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                        stderr=subprocess.PIPE, text=True, errors="replace")
+        with self.process:
+            for line in self.process.stderr:
+                said.append(line)
+                if self.stopped:  # It was stopped just as it started.
+                    self.process.terminate()
+                if done := re.search(r"progress = +(\d+)%", line):
+                    self.progress(int(done[1]) / 100)
+        status = self.process.returncode
+        if self.stopped:
+            raise Stopped
+        return status, "".join(said)
+
+    def model(self, name, title, checksum):
+        """The model's file, downloaded and checked if it is not there yet."""
+        path = MODELS / name
+        if path.exists():
+            return path
+        MODELS.mkdir(parents=True, exist_ok=True)
+        self.tell(f"Downloading the model {title.split(',')[0]}. This happens once.")
+        part, digest, done = path.with_suffix(".part"), hashlib.sha256(), 0
+        try:
+            with urllib.request.urlopen(SOURCE + name, timeout=60) as response, part.open("wb") as file:
+                size = int(response.headers.get("Content-Length") or 0)
+                while data := response.read(1 << 20):
+                    if self.stopped:
+                        raise Stopped
+                    file.write(data)
+                    digest.update(data)
+                    done += len(data)
+                    if size:
+                        self.progress(done / size)
+            if digest.hexdigest() != checksum:
+                raise ValueError("The downloaded model is damaged or has changed. Try again later.")
+            part.rename(path)
+        finally:
+            part.unlink(missing_ok=True)
+        return path
+
+    def transcribe(self, source, choice, language, translate, card):
+        """Return {format: text} and what did the work."""
+        name, title, _, checksum = choice
+        model = self.model(name, title, checksum)
+        CACHE.mkdir(mode=0o700, parents=True, exist_ok=True)
+        # Not in /tmp, which is memory: an hour takes 115 megabytes.
+        with tempfile.TemporaryDirectory(dir=CACHE) as folder:
+            wav, output = Path(folder, "sound.wav"), Path(folder, "text")
+            self.tell("Reading the file.")
+            status, said = self.run(["ffmpeg", "-nostdin", "-y", "-v", "error", "-i", "file:" + source, "-vn", "-ar", "16000", "-ac", "1",
+                                     "-c:a", "pcm_s16le", str(wav)])
+            if status:
+                raise ValueError(f"No sound could be read from this file. {said.strip()[-300:]}")
+            self.tell("Transcribing.")
+            self.progress(0)
+            status, said = self.run(arguments(model, wav, output, language, translate, card), environment())
+            if status and card is not None:
+                # Often too little memory on the card.
+                self.tell("The graphics card could not do it. Starting again on the processor.")
+                self.progress(0)
+                status, said = self.run(arguments(model, wav, output, language, translate, None), environment())
+            if status:
+                raise ValueError(f"Whisper failed. {said.strip()[-300:]}")
+            used = "graphics card" if re.search(r"using Vulkan\d+ backend", said) else "processor"
+            texts = {ending: Path(f"{output}.{ending}").read_text(errors="replace") for ending, _ in FORMATS}
+            texts["txt"] = "\n".join(line.strip() for line in texts["txt"].strip().splitlines()) + "\n"
+            return texts, used
+
+
+def main():
+    import gi
+    gi.require_version("Gtk", "3.0")
+    gi.require_version("Gdk", "3.0")
+    from gi.repository import Gdk, GLib, Gtk
+
+    state = {"file": None, "job": None, "texts": None, "shown": "txt", "saved": True, "thread": None}
+
+    def speak(text):
+        try:
+            subprocess.Popen(["spd-say", "--", text], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError:
+            pass
+
+    def tell(text):
+        status.set_text(text)
+        speak(text)
+
+    def explain(text, detail="", buttons=Gtk.ButtonsType.OK):
+        dialog = Gtk.MessageDialog(transient_for=window, modal=True, buttons=buttons, text=text)
+        dialog.format_secondary_text(detail)
+        answer = dialog.run()
+        dialog.destroy()
+        return answer
+
+    def content():
+        return buffer.get_text(buffer.get_start_iter(), buffer.get_end_iter(), False)
+
+    def keep():
+        """Corrections belong to the format they were typed in."""
+        if state["texts"]:
+            state["texts"][state["shown"]] = content()
+
+    def opened(path):
+        state["file"] = path
+        pick.set_label(f"_File: {os.path.basename(path).replace('_', '__')}. Change")
+
+    def choose(*_):
+        dialog = Gtk.FileChooserDialog(title="Recording or video", transient_for=window, action=Gtk.FileChooserAction.OPEN)
+        dialog.add_buttons("_Cancel", Gtk.ResponseType.CANCEL, "_Open", Gtk.ResponseType.ACCEPT)
+        dialog.set_default_response(Gtk.ResponseType.ACCEPT)
+        for title, kinds in (("Sound and video", ("audio/*", "video/*")), ("All files", ("*",))):
+            only = Gtk.FileFilter()
+            only.set_name(title)
+            for kind in kinds:
+                only.add_mime_type(kind) if "/" in kind else only.add_pattern(kind)
+            dialog.add_filter(only)
+        if state["file"]:
+            dialog.set_filename(state["file"])
+        if dialog.run() == Gtk.ResponseType.ACCEPT and dialog.get_filename():
+            opened(dialog.get_filename())
+        dialog.destroy()
+
+    def finished(texts, message, problem=""):
+        state["job"] = None
+        settings.set_sensitive(True)
+        start.set_label("_Start")
+        bar.set_fraction(0)
+        if texts:
+            state.update(texts=texts, saved=False, shown=shape.get_active_id())
+            buffer.set_text(texts[state["shown"]])
+            buffer.place_cursor(buffer.get_start_iter())
+            view.grab_focus()
+        tell(message)
+        if problem:
+            explain(message, problem)
+
+    def lose():
+        """Whether the text in the window may go."""
+        return state["saved"] or not content().strip() or explain(
+            "The text is not saved.", "Go on without saving it?", Gtk.ButtonsType.YES_NO) == Gtk.ResponseType.YES
+
+    def begin(*_):
+        if state["job"]:
+            state["job"].stop()
+            tell("Stopping.")
+            return
+        if not state["file"]:
+            choose()
+            if not state["file"]:
+                return
+        choice = next(row for row in CHOICES if row[0] == model.get_active_id())
+        if translate.get_active() and choice[0] == TURBO:
+            explain("This model cannot translate.", "Choose Small or Large to translate to English.")
+            model.grab_focus()
+            return
+        if not lose():
+            return
+        card = None if device.get_active_id() == "cpu" else int(device.get_active_id())
+        job = state["job"] = Job(lambda text: GLib.idle_add(tell, text), lambda part: GLib.idle_add(bar.set_fraction, part))
+        settings.set_sensitive(False)
+        start.set_label("_Stop")
+        start.grab_focus()
+        asked = (state["file"], choice, language.get_active_id(), translate.get_active(), card)
+
+        def work():
+            try:
+                texts, used = job.transcribe(*asked)
+                message = f"Done, on the {used}." if texts["txt"].strip() else "Done, but no words were heard."
+                GLib.idle_add(finished, texts, message)
+            except Stopped:
+                GLib.idle_add(finished, None, "Stopped.")
+            except (OSError, ValueError) as error:
+                GLib.idle_add(finished, None, "The file was not transcribed.", str(error))
+
+        state["thread"] = threading.Thread(target=work, daemon=True)
+        state["thread"].start()
+
+    def reshape(*_):
+        keep()
+        state["shown"] = shape.get_active_id()
+        if state["texts"]:
+            saved = state["saved"]
+            buffer.set_text(state["texts"][state["shown"]])
+            buffer.place_cursor(buffer.get_start_iter())
+            state["saved"] = saved
+
+    def store(*_):
+        if not content().strip():
+            explain("There is no text to save yet.")
+            return
+        dialog = Gtk.FileChooserDialog(title="Save the text", transient_for=window, action=Gtk.FileChooserAction.SAVE, do_overwrite_confirmation=True)
+        dialog.add_buttons("_Cancel", Gtk.ResponseType.CANCEL, "_Save", Gtk.ResponseType.ACCEPT)
+        dialog.set_default_response(Gtk.ResponseType.ACCEPT)
+        source = Path(state["file"])
+        dialog.set_current_folder(str(source.parent))
+        dialog.set_current_name(f"{source.stem}.{state['shown']}")
+        answer, path = dialog.run(), dialog.get_filename()
+        dialog.destroy()
+        if answer != Gtk.ResponseType.ACCEPT or not path:
+            return
+        try:
+            Path(path).write_text(content())
+        except OSError as error:
+            explain("The text could not be saved.", str(error))
+            return
+        state["saved"] = True
+        tell(f"Saved as {os.path.basename(path)}.")
+
+    def copy(*_):
+        clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+        clipboard.set_text(content(), -1)
+        clipboard.store()
+        speak("Text copied.")
+
+    def leave(*_):
+        if state["job"] and explain("A file is being transcribed.", "Stop it and close?", Gtk.ButtonsType.YES_NO) != Gtk.ResponseType.YES:
+            return True
+        if state["job"]:
+            state["job"].stop()
+        return not lose()
+
+    def found(cards_here):
+        """Put the graphics cards in the list once whisper-cli has named them."""
+        for number, name, _ in cards_here:
+            device.append(str(number), f"Graphics card: {name}")
+        if cards_here:
+            device.set_active_id(str(best(cards_here)))
+            if not (MODELS / CHOICES[1][0]).exists() and any(own for _, _, own in cards_here):
+                model.set_active_id(TURBO)
+        start.set_sensitive(True)
+        status.set_text("Choose a file, then Start." if cards_here else "Choose a file, then Start. No graphics card can be used here, so the processor does the work.")
+
+    def labelled(text, widget):
+        box = Gtk.Box(spacing=8)
+        box.add(Gtk.Label(label=text, use_underline=True, mnemonic_widget=widget))
+        box.pack_start(widget, True, True, 0)
+        return box
+
+    def combo(rows, active):
+        widget = Gtk.ComboBoxText()
+        for key, text in rows:
+            widget.append(key, text)
+        widget.set_active_id(active)
+        return widget
+
+    window = Gtk.Window(title="Transcribe Audio", default_width=720, default_height=640, border_width=12)
+    window.connect("delete-event", leave)
+    window.connect("destroy", Gtk.main_quit)
+    outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+    window.add(outer)
+    settings = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+    outer.add(settings)
+    pick = Gtk.Button(label="Choose a _file", use_underline=True)
+    pick.connect("clicked", choose)
+    settings.add(pick)
+    language = combo([("auto", "Find out by itself"), *LANGUAGES.items()], "auto")
+    settings.add(labelled("_Language spoken", language))
+    model = combo([(name, f"{title}, {'ready' if (MODELS / name).exists() else f'{size} MB to download once'}") for name, title, size, _ in CHOICES], CHOICES[1][0])
+    settings.add(labelled("_Model", model))
+    device = combo([("cpu", "Processor")], "cpu")
+    settings.add(labelled("Work _on", device))
+    translate = Gtk.CheckButton(label="_Translate to English", use_underline=True)
+    settings.add(translate)
+    start = Gtk.Button(label="_Start", use_underline=True, sensitive=False)
+    start.connect("clicked", begin)
+    outer.add(start)
+    bar = Gtk.ProgressBar()
+    bar.get_accessible().set_name("Progress")
+    outer.add(bar)
+    status = Gtk.Label(label="Looking for graphics cards.", wrap=True, xalign=0)
+    outer.add(status)
+    shape = combo(FORMATS, "txt")
+    shape.connect("changed", reshape)
+    outer.add(labelled("Sho_w and save as", shape))
+    view = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, accepts_tab=False)
+    view.get_accessible().set_name("Text")
+    buffer = view.get_buffer()
+    buffer.connect("changed", lambda _: state.update(saved=False))
+    scroll = Gtk.ScrolledWindow()
+    scroll.add(view)
+    outer.pack_start(scroll, True, True, 0)
+    row = Gtk.Box(spacing=8)
+    for text, action in (("Sa_ve", store), ("_Copy all", copy)):
+        button = Gtk.Button(label=text, use_underline=True)
+        button.connect("clicked", action)
+        row.add(button)
+    outer.add(row)
+    if len(sys.argv) > 1 and os.path.isfile(sys.argv[1]):
+        opened(os.path.abspath(sys.argv[1]))
+    threading.Thread(target=lambda: GLib.idle_add(found, probe()), daemon=True).start()
+    window.show_all()
+    pick.grab_focus()
+    Gtk.main()
+    if state["thread"]:
+        state["thread"].join(10)  # It deletes its temporary files.
+
+
+if __name__ == "__main__":
+    main()

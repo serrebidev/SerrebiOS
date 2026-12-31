@@ -41,12 +41,14 @@ The steps are under [Install](#install).
 - [Braille displays](docs/user-guide.md#braille) work when you plug them in, on the desktop, at the login screen and in the console.
 - The Serrebi [Add-on Store](docs/user-guide.md#add-ons-for-linda) for Linda.
 - [Dictation](docs/user-guide.md#dictation) types what you say and works offline.
+- [Transcribe Audio](docs/user-guide.md#transcribe-audio) turns recordings and videos into text or subtitles with Whisper, on your own NVIDIA, AMD or Intel graphics card or on the processor.
 - Windows+O [reads the text in the picture](docs/user-guide.md#windows-that-say-nothing) of a window that says nothing.
 - [Fenrir Terminal](docs/user-guide.md#fenrir-terminal) is a terminal with a screen reader of its own.
 
 ### Desktop and keyboard
 
 - The Windows key opens [app search](docs/user-guide.md#app-search-and-power), with your folders and the power options.
+- [File Search](docs/user-guide.md#file-search) finds files by name while you type, like Everything on Windows. Press Windows+F.
 - [Windows shortcuts](docs/user-guide.md#windows-shortcuts) work, such as Windows+E, Windows+R, Windows+L and Windows+1 to Windows+0.
 - Tab goes around the desktop: the icons, the Super button, the running apps and the system tray.
 - [WiFi Settings](docs/user-guide.md#wifi-settings), an [App Store](docs/user-guide.md#app-store-and-software-updates), [Remove Applications](docs/user-guide.md#remove-applications) and a [Drivers](docs/user-guide.md#drivers) list, all made for the keyboard.
@@ -55,6 +57,7 @@ The steps are under [Install](#install).
 ### Sound, casting and Bluetooth
 
 - [Equalizer](docs/user-guide.md#equalizer) for every speaker, headphone and microphone. It reads Equalizer APO's files, corrects headphones and sets up gaming headsets. Installed systems get it with their updates, and the next ISO has it.
+- [System Sounds](docs/user-guide.md#system-sounds) for login, shutdown and USB devices, with sound packs or your own files.
 - [Casting](docs/user-guide.md#casting): Windows+C sends the whole computer to a Chromecast, DLNA, UPnP or AirPlay device, and Windows+W sends one window. AirPlay carries sound only.
 - [Bluetooth pairing](docs/user-guide.md#bluetooth) in a window you can actually read, with the code spoken. It also shows an iPhone's or Android phone's screen here.
 - [OSARA](docs/user-guide.md#reaper-with-osara) is included, so the audio editor REAPER speaks. Install REAPER from its website.
@@ -165,7 +168,7 @@ The source contains the image configuration, application updaters and tests. The
 
 ## License
 
-SerrebiOS's own files in this repository are under the [MIT License](LICENSE) — use them, change them, redistribute them, no permission needed. One file is different: `overlay/usr/local/bin/serrebios-dictate` is adapted from Sona Linux and is under the [GNU GPL, version 3 or later](LICENSES/GPL-3.0-or-later.txt).
+SerrebiOS's own files in this repository are under the [MIT License](LICENSE) — use them, change them, redistribute them, no permission needed. Two files are different: `overlay/usr/local/bin/serrebios-dictate` and `overlay/usr/local/bin/serrebios-sounds` are adapted from Sona Linux and are under the [GNU GPL, version 3 or later](LICENSES/GPL-3.0-or-later.txt).
 
 Bundled programs, firmware and drivers keep their own licenses, and the image includes nonfree parts such as device firmware.
 

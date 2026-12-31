@@ -50,6 +50,19 @@ Press **Tab** to move past the results to **Folders**, then **Power**. Folders l
 
 Press Enter on **Power**, or Alt+P from anywhere in app search, to choose Sleep, Hibernate, Hybrid sleep, Log out, Restart, Shut down or [Change boot option](#change-boot-option). Apps with unsaved work can ask you to save before logging out, restarting or shutting down. Hibernate and Hybrid sleep need a swap partition and Secure Boot turned off. Without those, they're marked unavailable.
 
+## File Search
+
+Press **Windows+F** or **Windows+S** to find files and folders by name, as Everything does on Windows. Type a part of the name. The results come while you type, and Linda says how many there are and reads the first one.
+
+- Several words must all match, in any order. `*.mp3` finds one kind of file. With a slash, as in `music/live`, the folder counts too.
+- **Down** moves to the results. Each one says its name, folder, size and date. **Up** on the first one goes back to typing.
+- **Enter** opens the file. **Ctrl+Enter** shows it in its folder in Caja. **Ctrl+C** copies its path. The context menu has the same choices.
+- **Escape** closes the window.
+
+Your home folder and connected disks are read again when you open the window, or when you come back to it after a minute. **F5** does it right away. The first time takes a few seconds. System files come from an index that is renewed once a day on AC power. Cloud folders that are only connected, such as Google Drive, are left out.
+
+File Search looks at names only. To search inside files, open **MATE Search Tool** from app search.
+
 ## Windows shortcuts
 
 If you're coming from Windows, your fingers already know most of this. The list follows [LinDeck](https://github.com/aaron-gh/LinDeck), and you can change most of it in **Keyboard Shortcuts**, in the Control Center.
@@ -79,7 +92,7 @@ Programs and tools:
 
 - **Windows+E** opens Computer in Caja.
 - **Windows+R** opens Run.
-- **Windows+F** or **Windows+S** searches for files.
+- **Windows+F** or **Windows+S** opens [File Search](#file-search).
 - **Windows+I** opens the Control Center. **Windows+U** opens Assistive Technologies.
 - **Windows+Pause** shows system information. **Ctrl+Shift+Escape** opens System Monitor.
 - **Ctrl+Alt+T** opens MATE Terminal.
@@ -152,6 +165,30 @@ Linda includes the [Serrebi Add-on Store](https://git.serrebiradio.com/serrebi/n
 Press **Alt+Shift+D**, talk, then press it again. Your words are typed into the current window, copied to the clipboard and read back to you.
 
 The first press downloads a speech model of about 190 MB. Wait for the ready message, then press Alt+Shift+D again to start recording. After that, dictation works offline, and what you say stays on your computer. It understands English only, and recording stops after ten minutes.
+
+## Transcribe Audio
+
+**Transcribe Audio** turns a recording or video into text with Whisper. Open it from app search. It works on your computer, and your recordings are not sent anywhere.
+
+1. Choose the file. Anything FFmpeg can read works, such as MP3, M4A, WAV, MP4 and MKV.
+2. Choose the language, or leave **Find out by itself**. Whisper knows 100 languages.
+3. Choose a model. Each one downloads once. **Small** suits most computers. **Large turbo** makes fewer mistakes and is best with a graphics card.
+4. Press **Start**. Linda says when it is done, and the text is in the window. Correct it there if you like, then save or copy it.
+
+- **Work on** lists your graphics cards by name. NVIDIA, AMD and Intel all work, through Vulkan and the normal drivers. In a laptop with two, the one with its own memory is chosen. If the card runs out of memory, the work starts again on the processor. The window says which one did it.
+- **Show and save as** switches between plain text and subtitles with times, SRT or VTT.
+- **Translate to English** works with every model except Large turbo.
+
+Whisper can mishear, and it sometimes invents words where there is only music or silence. Check anything important.
+
+## System Sounds
+
+SerrebiOS plays a sound when you log in, when you log out, restart or shut down, and when a USB device is connected or disconnected. Open **System Sounds** from app search to change them.
+
+- **Sound pack** chooses the pack. This also changes MATE's own sounds. For more packs, install **chase-sound-packs** from App Store: Arcade, Coffee House, Country and two others.
+- Each sound can be turned off, listened to or replaced with your own WAV, OGG, MP3 or FLAC file.
+
+The login sound plays after you sign in, not while the computer starts. The shutdown sound can hold up a shutdown for five seconds at most. Turn off all four if you want silence.
 
 ## Casting
 

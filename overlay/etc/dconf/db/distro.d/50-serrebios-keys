@@ -15,12 +15,12 @@ action='mate-panel --run-dialog'
 [org/mate/desktop/keybindings/serrebios-search-f]
 name='Search for files'
 binding='<Mod4>f'
-action='mate-search-tool'
+action='serrebios-find'
 
 [org/mate/desktop/keybindings/serrebios-search-s]
 name='Search for files'
 binding='<Mod4>s'
-action='mate-search-tool'
+action='serrebios-find'
 
 [org/mate/desktop/keybindings/serrebios-taskbar]
 name='Next window button on the panel'

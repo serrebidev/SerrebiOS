@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Transcribe Audio
+Comment=Turn a recording or video into text on this computer
+Exec=/usr/local/bin/serrebios-transcribe %f
+Icon=audio-input-microphone
+Categories=AudioVideo;Audio;
+Keywords=Whisper;Transcription;Speech to text;Subtitles;Recording;Translate;

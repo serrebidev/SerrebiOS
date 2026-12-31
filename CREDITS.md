@@ -12,7 +12,9 @@ SerrebiOS is an independent distribution, and I didn't write most of what's in i
 - [Sona Linux](https://github.com/sona-linux) and its programs and games. `/usr/local/bin/source-app-update` lists the source address of each one
 - [Programs, browser games and the Hogwarts Legacy mod](https://github.com/matalvernaz) by matalvernaz
 - [Sonarr](https://github.com/Sonarr/Sonarr), [Radarr](https://github.com/Radarr/Radarr), [Prowlarr](https://github.com/Prowlarr/Prowlarr) and [Jackett](https://github.com/Jackett/Jackett)
-- [whisper.cpp](https://github.com/ggml-org/whisper.cpp) for dictation
+- [whisper.cpp](https://github.com/ggml-org/whisper.cpp) for dictation and Transcribe Audio, with [its models](https://huggingface.co/ggerganov/whisper.cpp)
+- [plocate](https://plocate.sesse.net/) by Steinar H. Gunderson, which does the searching in File Search
+- Sona's `sona-sounds.py`, from which System Sounds is adapted. License: GPL version 3 or later
 - [OCRdesktop](https://github.com/chrys87/ocrdesktop), which reads the text in the picture of a window
 - [AntiMicroX](https://github.com/AntiMicroX/antimicrox) for playing keyboard games with a gamepad
 - [HeadsetControl](https://github.com/Sapd/HeadsetControl) by Denis Arnst and contributors for the settings of gaming headsets

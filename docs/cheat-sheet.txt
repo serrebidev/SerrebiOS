@@ -7,6 +7,7 @@ Ctrl+Alt+N restarts Linda if speech stops.
 Ctrl+Alt+S switches sound outputs and announces the new one.
 Windows+O reads a picture of the active window. Close the result with Ctrl+Q.
 Tap Windows to search for an app. Type its name, press Down to check the match and Enter to open it. With no match, Enter searches the web.
+Windows+F finds files by name while you type. Press Down for the results, Enter to open one and Ctrl+Enter to show it in its folder.
 Windows+I opens Control Center. Choose Keyboard Shortcuts to review or change keys, including Dictate.
 Windows means Super. Press all keys joined by a plus sign together.
 

@@ -7,6 +7,7 @@ Ctrl+Alt+N restarts Linda if speech stops.
 Ctrl+Alt+S switches sound outputs and announces the new one.
 Windows+O reads a picture of the active window. Close the result with Ctrl+Q.
 Tap Windows to search for an app. Type its name, press Down to check the match and Enter to open it. With no match, Enter searches the web.
+Windows+F finds files by name while you type. Press Down for the results, Enter to open one and Ctrl+Enter to show it in its folder.
 Windows+I opens Control Center. Choose Keyboard Shortcuts to review or change keys, including Dictate.
 Windows means Super. Press all keys joined by a plus sign together.
 
@@ -104,6 +105,7 @@ Cheat sheet
 Data Disks
 USB sticks and disks
 App search and power
+File Search
 Windows shortcuts
 Speech and spoken messages
 Login screen
@@ -111,6 +113,8 @@ Bluetooth
 Braille
 Add-ons for Linda
 Dictation
+Transcribe Audio
+System Sounds
 Casting
 WiFi Settings
 NextDNS
@@ -200,6 +204,19 @@ Press Tab to move past the results to Folders, then Power. Folders lists Home, D
 
 Press Enter on Power, or Alt+P from anywhere in app search, to choose Sleep, Hibernate, Hybrid sleep, Log out, Restart, Shut down or Change boot option. Apps with unsaved work can ask you to save before logging out, restarting or shutting down. Hibernate and Hybrid sleep need a swap partition and Secure Boot turned off. Without those, they're marked unavailable.
 
+File Search
+
+Press Windows+F or Windows+S to find files and folders by name, as Everything does on Windows. Type a part of the name. The results come while you type, and Linda says how many there are and reads the first one.
+
+- Several words must all match, in any order. *.mp3 finds one kind of file. With a slash, as in music/live, the folder counts too.
+- Down moves to the results. Each one says its name, folder, size and date. Up on the first one goes back to typing.
+- Enter opens the file. Ctrl+Enter shows it in its folder in Caja. Ctrl+C copies its path. The context menu has the same choices.
+- Escape closes the window.
+
+Your home folder and connected disks are read again when you open the window, or when you come back to it after a minute. F5 does it right away. The first time takes a few seconds. System files come from an index that is renewed once a day on AC power. Cloud folders that are only connected, such as Google Drive, are left out.
+
+File Search looks at names only. To search inside files, open MATE Search Tool from app search.
+
 Windows shortcuts
 
 If you're coming from Windows, your fingers already know most of this. The list follows LinDeck (https://github.com/aaron-gh/LinDeck), and you can change most of it in Keyboard Shortcuts, in the Control Center.
@@ -229,7 +246,7 @@ Programs and tools:
 
 - Windows+E opens Computer in Caja.
 - Windows+R opens Run.
-- Windows+F or Windows+S searches for files.
+- Windows+F or Windows+S opens File Search.
 - Windows+I opens the Control Center. Windows+U opens Assistive Technologies.
 - Windows+Pause shows system information. Ctrl+Shift+Escape opens System Monitor.
 - Ctrl+Alt+T opens MATE Terminal.
@@ -302,6 +319,30 @@ Dictation
 Press Alt+Shift+D, talk, then press it again. Your words are typed into the current window, copied to the clipboard and read back to you.
 
 The first press downloads a speech model of about 190 MB. Wait for the ready message, then press Alt+Shift+D again to start recording. After that, dictation works offline, and what you say stays on your computer. It understands English only, and recording stops after ten minutes.
+
+Transcribe Audio
+
+Transcribe Audio turns a recording or video into text with Whisper. Open it from app search. It works on your computer, and your recordings are not sent anywhere.
+
+1. Choose the file. Anything FFmpeg can read works, such as MP3, M4A, WAV, MP4 and MKV.
+2. Choose the language, or leave Find out by itself. Whisper knows 100 languages.
+3. Choose a model. Each one downloads once. Small suits most computers. Large turbo makes fewer mistakes and is best with a graphics card.
+4. Press Start. Linda says when it is done, and the text is in the window. Correct it there if you like, then save or copy it.
+
+- Work on lists your graphics cards by name. NVIDIA, AMD and Intel all work, through Vulkan and the normal drivers. In a laptop with two, the one with its own memory is chosen. If the card runs out of memory, the work starts again on the processor. The window says which one did it.
+- Show and save as switches between plain text and subtitles with times, SRT or VTT.
+- Translate to English works with every model except Large turbo.
+
+Whisper can mishear, and it sometimes invents words where there is only music or silence. Check anything important.
+
+System Sounds
+
+SerrebiOS plays a sound when you log in, when you log out, restart or shut down, and when a USB device is connected or disconnected. Open System Sounds from app search to change them.
+
+- Sound pack chooses the pack. This also changes MATE's own sounds. For more packs, install chase-sound-packs from App Store: Arcade, Coffee House, Country and two others.
+- Each sound can be turned off, listened to or replaced with your own WAV, OGG, MP3 or FLAC file.
+
+The login sound plays after you sign in, not while the computer starts. The shutdown sound can hold up a shutdown for five seconds at most. Turn off all four if you want silence.
 
 Casting
 
@@ -1063,15 +1104,18 @@ Data Disks — Connect a data disk or partition at every startup
 DNS Configuration — Switch between NextDNS, Cloudflare 1.1.1.1, Google, Quad9, OpenDNS, AdGuard and your own DNS servers
 Drivers — Check hardware, then install and update drivers
 Equalizer — Change the bass, treble and every other part of the sound, correct headphones, use spatial audio and set up gaming headsets
+File Search — Find files and folders by name while you type
 muse.ai — Open muse.ai in a terminal. First use needs an internet connection.
 Muse Code — Open Muse Code in a terminal. First use needs an internet connection.
 Notification History — Read and deal with notifications you may have missed
 Remove Applications — Remove installed packages from every source
+System Sounds — Choose the sounds for login, shutdown and USB devices
 Speech Dispatcher Voice — Choose eSpeak NG or ReLoq C for apps without changing Linda's voice
 Steam Big Picture — Steam in one window, for the arrow keys or a game controller. The first start downloads Steam.
 App Store — Search for software and install packages
 Super — serrebios-super.desktop
 Tailscale — Copy your Tailscale address and manage your connection
+Transcribe Audio — Turn a recording or video into text on this computer
 Software Updates — Check for and install system package updates
 WiFi Settings — See, connect to and forget Wi-Fi networks
 Bluetooth Pairing — Pair a device with spoken codes, or type on your phone from here
@@ -1088,6 +1132,7 @@ Volume and brightness announcements — Tell the screen reader the level after i
 Windows key application search — serrebios-launcher.desktop
 Tab on the desktop and the panels — Move with Tab between the desktop, the Super button, the running apps and the system tray
 Accessibility and battery guard — Restart the accessibility service if it stops, and say when the battery is low
+System Sounds — Play sounds for login, shutdown and USB devices
 Tailscale tray — serrebios-tailscale.desktop
 Wine file clipboard — Share copied files between Windows programs and Caja
 Bluetooth pairing questions — Say the pairing code and ask in a window that screen readers can reach
@@ -1588,6 +1633,7 @@ overlay/etc/xdg/autostart/serrebios-key-announce.desktop
 overlay/etc/xdg/autostart/serrebios-launcher.desktop
 overlay/etc/xdg/autostart/serrebios-panel-keys.desktop
 overlay/etc/xdg/autostart/serrebios-session-guard.desktop
+overlay/etc/xdg/autostart/serrebios-sounds.desktop
 overlay/etc/xdg/autostart/serrebios-tailscale.desktop
 overlay/etc/xdg/autostart/serrebios-wine-clipboard.desktop
 overlay/etc/xdg/autostart/sona-bt-pair.desktop
@@ -1650,6 +1696,7 @@ overlay/usr/local/bin/serrebios-dns
 overlay/usr/local/bin/serrebios-drivers
 overlay/usr/local/bin/serrebios-enable-arch
 overlay/usr/local/bin/serrebios-equalizer
+overlay/usr/local/bin/serrebios-find
 overlay/usr/local/bin/serrebios-first-use
 overlay/usr/local/bin/serrebios-games-linda
 overlay/usr/local/bin/serrebios-greeter-speech
@@ -1666,11 +1713,13 @@ overlay/usr/local/bin/serrebios-programs-update
 overlay/usr/local/bin/serrebios-rclone
 overlay/usr/local/bin/serrebios-remove-apps
 overlay/usr/local/bin/serrebios-session-guard
+overlay/usr/local/bin/serrebios-sounds
 overlay/usr/local/bin/serrebios-store
 overlay/usr/local/bin/serrebios-tailscale
 overlay/usr/local/bin/serrebios-timezone
 overlay/usr/local/bin/serrebios-tool
 overlay/usr/local/bin/serrebios-torbrowser-setup
+overlay/usr/local/bin/serrebios-transcribe
 overlay/usr/local/bin/serrebios-update-notified
 overlay/usr/local/bin/serrebios-update-schedule
 overlay/usr/local/bin/serrebios-usb-sleep
@@ -1714,15 +1763,18 @@ overlay/usr/local/share/applications/serrebios-disks.desktop
 overlay/usr/local/share/applications/serrebios-dns.desktop
 overlay/usr/local/share/applications/serrebios-drivers.desktop
 overlay/usr/local/share/applications/serrebios-equalizer.desktop
+overlay/usr/local/share/applications/serrebios-find.desktop
 overlay/usr/local/share/applications/serrebios-muse-cli.desktop
 overlay/usr/local/share/applications/serrebios-muse.desktop
 overlay/usr/local/share/applications/serrebios-notifications.desktop
 overlay/usr/local/share/applications/serrebios-remove-apps.desktop
+overlay/usr/local/share/applications/serrebios-sounds.desktop
 overlay/usr/local/share/applications/serrebios-speech-voice.desktop
 overlay/usr/local/share/applications/serrebios-steam-big-picture.desktop
 overlay/usr/local/share/applications/serrebios-store.desktop
 overlay/usr/local/share/applications/serrebios-super.desktop
 overlay/usr/local/share/applications/serrebios-tailscale.desktop
+overlay/usr/local/share/applications/serrebios-transcribe.desktop
 overlay/usr/local/share/applications/serrebios-updates.desktop
 overlay/usr/local/share/applications/serrebios-wifi.desktop
 overlay/usr/local/share/applications/sona-bt-pair.desktop

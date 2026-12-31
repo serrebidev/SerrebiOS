@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=System Sounds
+Comment=Choose the sounds for login, shutdown and USB devices
+Exec=/usr/local/bin/serrebios-sounds
+Icon=preferences-desktop-sound
+Categories=Settings;HardwareSettings;
+Keywords=Startup sound;Shutdown sound;USB;Sound pack;Sound theme;Login;Logout;

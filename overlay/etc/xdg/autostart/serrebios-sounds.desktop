@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=System Sounds
+Comment=Play sounds for login, shutdown and USB devices
+Exec=serrebios-sounds session
+OnlyShowIn=MATE;
+NoDisplay=true

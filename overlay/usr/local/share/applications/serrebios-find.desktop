@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=File Search
+Comment=Find files and folders by name while you type
+Exec=/usr/local/bin/serrebios-find
+Icon=system-search
+Categories=Utility;
+Keywords=Everything;Find;Locate;Files;Folders;

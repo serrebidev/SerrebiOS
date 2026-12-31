@@ -1,0 +1,306 @@
+#!/usr/bin/python3
+"""File Search: find files and folders by name while you type, from an index as Everything does on Windows.
+
+plocate does the searching. Its system index is a day old at worst, so this keeps one of its own for the home
+folder and connected disks, which a normal user may make and which takes seconds to bring up to date.
+"""
+import os
+import re
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+HOME = str(Path.home())
+CACHE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "serrebios-find"
+SYSTEM = Path("/var/lib/plocate/plocate.db")
+SHOWN = 500  # More rows than this make the list slow, and nobody arrows through them.
+LIMIT = 50000  # shortcut: a word in more names than this is ranked from the first ones, and the window says so.
+FRESH = 60  # Seconds before the index is brought up to date again when the window comes to the front.
+
+
+def roots():
+    """The folders with an index of their own. updatedb leaves /media and /run/media out of the system index."""
+    found = {"home": HOME}
+    for name, folder in (("media", "/media"), ("removable", f"/run/media/{os.environ.get('USER', '')}")):
+        if os.path.isdir(folder) and os.listdir(folder):
+            found[name] = folder
+    return found
+
+
+def refresh():
+    """Bring the indexes up to date. updatedb only reads the folders that changed."""
+    CACHE.mkdir(mode=0o700, parents=True, exist_ok=True)
+    current, problem = roots(), ""
+    for name in ("home", "media", "removable"):
+        database = CACHE / f"{name}.db"
+        if name not in current:
+            database.unlink(missing_ok=True)
+            continue
+        places = ["--add-prunepaths", str(CACHE.parent)] if name == "home" else ["--prunepaths", ""]
+        done = subprocess.run(["nice", "updatedb", "-l", "0", "-U", current[name], "-o", str(database), *places],
+                              capture_output=True, text=True)
+        if done.returncode:
+            problem = done.stderr.strip() or "updatedb failed"
+    return problem
+
+
+def pattern(word, whole):
+    """The word as plocate wants it. Only * and ? are special here, and with those plocate compares the whole name or path."""
+    if not re.search(r"[*?\\[]", word):
+        return word
+    quoted = re.sub(r"([\\[])", r"\\\1", word)
+    if not re.search(r"[*?]", word):
+        return f"*{quoted}*"
+    return "*" + quoted if whole else quoted
+
+
+def command(text):
+    """The search for the typed words, all of which must match. A slash searches whole paths, otherwise names count."""
+    words = text.split()
+    databases = [str(path) for path in (*(CACHE / f"{name}.db" for name in ("home", "media", "removable")), SYSTEM) if path.exists()]
+    if not words or not databases:
+        return None
+    return ["plocate", "-d", ":".join(databases), "-0", "-i", "-w" if "/" in text else "-b", "-l", str(LIMIT), "--", *(pattern(word, "/" in text) for word in words)]
+
+
+def rank(path, first):
+    """Order: exact name, name that starts with the word, other. Hidden folders go last and the home folder first."""
+    name = os.path.basename(path).casefold()
+    return ("/." in path, not path.startswith(HOME + "/"), name != first and os.path.splitext(name)[0] != first,
+            not name.startswith(first), len(name), path)
+
+
+def describe(path):
+    """What the list says about a file, or None when it is gone."""
+    try:
+        state = os.lstat(path)
+    except OSError:
+        return None
+    folder = os.path.dirname(path)
+    folder = "Home" + folder[len(HOME):] if folder == HOME or folder.startswith(HOME + "/") else folder
+    if os.path.isdir(path):
+        return f"{os.path.basename(path)}, folder, in {folder}"
+    size = float(state.st_size)
+    for unit in ("bytes", "kB", "MB", "GB", "TB"):
+        if size < 1000 or unit == "TB":
+            break
+        size /= 1000
+    size = f"{size:.0f} {unit}" if unit == "bytes" or size >= 10 else f"{size:.1f} {unit}"
+    return f"{os.path.basename(path)}, in {folder}, {size}, {time.strftime('%Y-%m-%d %H:%M', time.localtime(state.st_mtime))}"
+
+
+def find(text):
+    """Return the rows to show as (description, path), and how many names matched before the check that they exist."""
+    asked = command(text)
+    if not asked:
+        return [], 0
+    said = subprocess.run(asked, capture_output=True).stdout
+    paths = list(dict.fromkeys(os.fsdecode(path) for path in said.split(b"\0") if path))
+    first = text.split()[0].casefold()
+    paths.sort(key=lambda path: rank(path, first))
+    rows = []
+    for path in paths:
+        described = describe(path)
+        if described:
+            # A name can hold bytes that are not text, which GTK refuses.
+            rows.append((described.encode("utf-8", "replace").decode(), path))
+            if len(rows) == SHOWN:
+                break
+    return rows, len(paths)
+
+
+def summary(rows, matched):
+    if not rows:
+        return "Nothing found."
+    if len(rows) < SHOWN:
+        return f"{len(rows)} found." if len(rows) != 1 else "1 found."
+    return f"More than {LIMIT if matched >= LIMIT else SHOWN} found. The first {SHOWN} are listed."
+
+
+def main():
+    # The input method service can keep typed letters to itself. See serrebios-launcher.
+    os.environ["GTK_IM_MODULE"] = "gtk-im-context-simple"
+    import gi
+    gi.require_version("Gtk", "3.0")
+    gi.require_version("Gdk", "3.0")
+    from gi.repository import Gdk, Gio, GLib, Gtk
+
+    state = {"wanted": 0, "timer": 0, "refreshed": 0.0, "busy": False}
+    paths = []
+
+    def speak(text):
+        try:
+            subprocess.Popen(["spd-say", "--", text], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError:
+            pass
+
+    def explain(text, detail):
+        dialog = Gtk.MessageDialog(transient_for=window, modal=True, buttons=Gtk.ButtonsType.OK, text=text)
+        dialog.format_secondary_text(detail)
+        dialog.run()
+        dialog.destroy()
+
+    def show(number, rows, matched, aloud):
+        if number != state["wanted"]:
+            return  # Something else was typed since.
+        if not aloud and rows and [path for _, path in rows] == paths:
+            return  # Nothing new, so leave the list alone while someone reads it.
+        # Without the model the view does not redraw for each row.
+        chosen = selected()
+        view.set_model(None)
+        model.clear()
+        paths[:] = [path for _, path in rows]
+        for described, _ in rows:
+            model.append((described,))
+        view.set_model(model)
+        if rows:
+            view.set_cursor(paths.index(chosen) if not aloud and chosen in paths else 0)
+        status.set_text(summary(rows, matched) if entry.get_text().strip() else HINT)
+        if aloud:
+            speak(f"{status.get_text()} {rows[0][0]}" if rows else status.get_text())
+
+    def search(aloud=True):
+        state["timer"] = 0
+        state["wanted"] += 1
+        number, text = state["wanted"], entry.get_text()
+        if not text.strip():
+            show(number, [], 0, False)
+            return False
+        threading.Thread(target=lambda: GLib.idle_add(show, number, *find(text), aloud), daemon=True).start()
+        return False
+
+    def typed(_):
+        if state["timer"]:
+            GLib.source_remove(state["timer"])
+        state["timer"] = GLib.timeout_add(300, search)
+
+    def update(*_, asked=False):
+        """Bring the index up to date in the background and search again."""
+        if state["busy"] or not asked and time.monotonic() - state["refreshed"] < FRESH and state["refreshed"]:
+            return
+        state["busy"] = True
+        first = not (CACHE / "home.db").exists()
+        if first or asked:
+            status.set_text("Reading the names of your files.")
+            speak(status.get_text())
+
+        def finished(problem):
+            state.update(busy=False, refreshed=time.monotonic())
+            if problem:
+                status.set_text(f"The index could not be updated. {problem}")
+                speak("The index could not be updated.")
+            elif first or asked:
+                speak("The index is up to date.")
+            if entry.get_text().strip():
+                search(aloud=first or asked)
+            elif not problem:
+                status.set_text(HINT)
+
+        def work():
+            try:
+                problem = refresh()
+            except OSError as error:
+                problem = str(error)
+            GLib.idle_add(finished, problem)
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def selected():
+        rows, chosen = view.get_selection().get_selected()
+        return paths[rows.get_path(chosen)[0]] if chosen else None
+
+    def launch(*_):
+        path = selected()
+        if state["timer"]:  # Enter came before the search for the last letters.
+            GLib.source_remove(state["timer"])
+            search()
+        elif path:
+            try:
+                Gio.AppInfo.launch_default_for_uri(Gio.File.new_for_path(path).get_uri(), window.get_display().get_app_launch_context())
+            except GLib.Error as error:
+                explain("The file could not be opened.", error.message)
+
+    def reveal(*_):
+        if selected():
+            subprocess.Popen(["caja", "--select", Gio.File.new_for_path(selected()).get_uri()])
+
+    def copy(*_):
+        if selected():
+            clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+            clipboard.set_text(os.fsencode(selected()).decode("utf-8", "replace"), -1)
+            clipboard.store()
+            speak("Path copied.")
+
+    def menu(*_):
+        if not selected():
+            return False
+        popup = Gtk.Menu(attach_widget=view)
+        for label, action in (("_Open", launch), ("Open its _folder", reveal), ("_Copy the path", copy)):
+            item = Gtk.MenuItem(label=label, use_underline=True)
+            item.connect("activate", action)
+            popup.append(item)
+        popup.show_all()
+        popup.popup_at_widget(view, Gdk.Gravity.CENTER, Gdk.Gravity.NORTH_WEST, None)
+        popup.select_first(True)
+        return True
+
+    def pressed(_, event):
+        control = event.state & Gdk.ModifierType.CONTROL_MASK
+        if event.keyval == Gdk.KEY_Escape:
+            window.destroy()
+        elif event.keyval == Gdk.KEY_F5:
+            update(asked=True)
+        elif control and event.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
+            reveal()
+        elif control and event.keyval in (Gdk.KEY_c, Gdk.KEY_C) and view.is_focus():
+            copy()
+        elif event.keyval == Gdk.KEY_Down and entry.is_focus() and paths:
+            view.grab_focus()
+        elif event.keyval == Gdk.KEY_Up and view.is_focus() and view.get_cursor()[0] == Gtk.TreePath.new_first():
+            entry.grab_focus()
+        else:
+            return False
+        return True
+
+    HINT = "Type a part of the name. Several words must all match. *.mp3 finds one kind of file."
+    window = Gtk.Window(title="File Search", default_width=820, default_height=560, border_width=12)
+    window.connect("destroy", Gtk.main_quit)
+    window.connect("key-press-event", pressed)
+    window.connect("focus-in-event", update)
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+    window.add(box)
+    entry = Gtk.Entry(text=" ".join(sys.argv[1:]))
+    label = Gtk.Label(label="_Find files and folders", use_underline=True, mnemonic_widget=entry, xalign=0)
+    box.add(label)
+    box.add(entry)
+    model = Gtk.ListStore(str)
+    view = Gtk.TreeView(model=model, enable_search=False, headers_visible=False)
+    view.append_column(Gtk.TreeViewColumn("Results", Gtk.CellRendererText(), text=0))
+    view.get_accessible().set_name("Results")
+    scroll = Gtk.ScrolledWindow()
+    scroll.add(view)
+    box.pack_start(scroll, True, True, 0)
+    status = Gtk.Label(label=HINT, wrap=True, xalign=0)
+    box.add(status)
+    buttons = Gtk.Box(spacing=8)
+    for text, action in (("_Open", launch), ("Open its fol_der", reveal), ("_Copy the path", copy),
+                         ("_Update the index", lambda _: update(asked=True))):
+        button = Gtk.Button(label=text, use_underline=True)
+        button.connect("clicked", action)
+        buttons.add(button)
+    box.add(buttons)
+    entry.connect("changed", typed)
+    entry.connect("activate", launch)
+    view.connect("row-activated", launch)
+    view.connect("popup-menu", menu)
+    window.show_all()
+    entry.grab_focus()
+    if entry.get_text():
+        search()
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    main()
