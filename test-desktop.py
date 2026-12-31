@@ -100,6 +100,17 @@ class DataDisks(unittest.TestCase):
         self.assertEqual(self.disks["without"](fstab, "AAAA"), fstab)
 
 
+class PanelMail(unittest.TestCase):
+    def test_only_the_missing_thunderbird_is_replaced(self):
+        script = BIN.parents[2] / "etc/X11/xinit/xinitrc.d/91-panel-mail.sh"
+        for value, written in (("'/usr/share/applications/mozilla-thunderbird.desktop'", True), ("'/usr/share/applications/mine.desktop'", False), ("", False)):
+            with tempfile.TemporaryDirectory() as folder:
+                Path(folder, "dconf").write_text(f"""#!/bin/sh\n[ "$1" = read ] && echo "{value}" || echo "$3" >{folder}/written\n""")
+                Path(folder, "dconf").chmod(0o755)
+                subprocess.run(["sh", script], env=dict(os.environ, PATH=f"{folder}:{os.environ['PATH']}"), check=True)
+                self.assertEqual(Path(folder, "written").exists(), written)
+
+
 class FileSearch(unittest.TestCase):
     find = runpy.run_path(str(BIN / "serrebios-find"), run_name="find")
 

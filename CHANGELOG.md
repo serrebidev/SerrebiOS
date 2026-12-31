@@ -7,6 +7,8 @@ What's new in each release, newest first. If something here sounds useful, the [
 - **File Search** is new. Press **Windows+F** and type a part of a name: the results come while you type, as in Everything on Windows. It reads your home folder and connected disks again each time you open it, so new files are there. MATE Search Tool is still in the menu for searching inside files. See [File Search](docs/user-guide.md#file-search).
 - **Transcribe Audio** is new. It turns a recording or video into text or subtitles with Whisper, on your own computer. It uses NVIDIA, AMD and Intel graphics cards, and the processor when there is none. Every control has a name and works from the keyboard. See [Transcribe Audio](docs/user-guide.md#transcribe-audio).
 - **System Sounds** is new. You hear when you log in, log out or shut down, and when a USB device is connected or disconnected. The sounds are KDE's Ocean. Choose one of seven other packs, add the Windows or Mac sounds from your own disk, use your own files or turn each one off. The sounds start at your next login. See [System Sounds](docs/user-guide.md#system-sounds).
+- **Braille** works again after a crash or a power cut. BRLTTY could mistake a leftover lock file for a running copy of itself, and then Linda could not reach the braille display until a restart.
+- **The mail button on the panel** opens Evolution. It pointed to Thunderbird, which isn't installed, so the button was missing. It appears at your next login, and Windows+number counts it too.
 - **Google Chrome, Discord and Fenrir Terminal** are in the menu only when they are installed. Before, choosing one that was missing did nothing.
 
 ## Desktop update for installed systems, December 30, 2026
