@@ -1,2 +1,3 @@
 # Not "restart": a loose charger reports many times in a second, and each time would stop the run before it is done.
-SUBSYSTEM=="power_supply", ACTION!="remove", RUN+="/usr/bin/systemctl --no-block start serrebios-cpu-power.service"
+# The first part of startup has a copy of this rule, but not the service.
+SUBSYSTEM=="power_supply", ACTION!="remove", TEST!="/etc/initrd-release", RUN+="/usr/bin/systemctl --no-block start serrebios-cpu-power.service"

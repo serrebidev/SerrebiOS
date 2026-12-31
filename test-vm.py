@@ -806,7 +806,7 @@ nextdns = run(DNS, 60)
 check("NextDNS is the DNS, encrypted and with the SerrebiOS profile", '"DOT"' in nextdns and PROFILE in nextdns and "0.0.0.0" in nextdns
       and nextdns.count("STREAM") == 2, nextdns + run("resolvectl status --no-pager; cat /run/systemd/resolved.conf.d/* 2>&1"))
 NET = ("nmcli connection up \"$(nmcli -g NAME connection show --active | grep -v lo | head -1)\" >/dev/null; "
-       "for i in $(seq 30); do [ %s -L /run/systemd/resolved.conf.d/50-nextdns.conf ] && break; sleep 1; done; ")
+       "for i in $(seq 30); do [ %s -e /run/systemd/resolved.conf.d/50-nextdns.conf ] && break; sleep 1; done; ")
 run("nft add table inet t; nft 'add chain inet t o { type filter hook output priority 0; }'; nft add rule inet t o tcp dport 853 drop")
 # The network's own DNS is that of the computer running this test, which can be NextDNS too: ask how the answer came, not who gave it.
 blocked = run(NET % "" + "sleep 1; getent ahostsv4 fedoraproject.org | head -1; resolvectl query --cache=no fedoraproject.org", 120)

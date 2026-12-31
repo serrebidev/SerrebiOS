@@ -14,14 +14,14 @@ if [ "${state^^}" != PORTAL ]; then
 	done
 fi
 if [ -n "$reached" ]; then
-	[ -L $off ] || exit 0
+	[ -e $off ] || exit 0
 	rm $off
 else
-	[ ! -L $off ] || exit 0
+	[ ! -e $off ] || exit 0
 	mkdir -p "${off%/*}"
-	ln -s /dev/null $off
+	: >$off  # Empty, not a link to /dev/null: systemd-resolved reports an error for that.
 	# NetworkManager says nothing when only NextDNS was out of reach for a moment, so ask again. The name lets only one run.
 	systemd-run --quiet --collect --unit=serrebios-nextdns-retry \
-		bash -c "while [ -L $off ]; do sleep 20; $0 '' up; done" 2>/dev/null
+		bash -c "while [ -e $off ]; do sleep 20; $0 '' up; done" 2>/dev/null
 fi
 systemctl try-reload-or-restart systemd-resolved

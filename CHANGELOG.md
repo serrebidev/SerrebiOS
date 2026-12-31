@@ -9,6 +9,8 @@ What's new in each release, newest first. If something here sounds useful, the [
 - **System Sounds** is new. You hear when you log in, log out or shut down, and when a USB device is connected or disconnected. The sounds are KDE's Ocean. Choose one of seven other packs, add the Windows or Mac sounds from your own disk, use your own files or turn each one off. The sounds start at your next login. See [System Sounds](docs/user-guide.md#system-sounds).
 - **Braille** works again after a crash or a power cut. BRLTTY could mistake a leftover lock file for a running copy of itself, and then Linda could not reach the braille display until a restart.
 - **The mail button on the panel** opens Evolution. It pointed to Thunderbird, which isn't installed, so the button was missing. It appears at your next login, and Windows+number counts it too.
+- **Tapping the touchpad** to click is turned on at the login screen. The login screen always tried to, but the program it needs was missing.
+- **Fewer errors in the system log**, at startup, at login and when NextDNS is out of reach.
 - **Google Chrome, Discord and Fenrir Terminal** are in the menu only when they are installed. Before, choosing one that was missing did nothing.
 
 ## Desktop update for installed systems, December 30, 2026
