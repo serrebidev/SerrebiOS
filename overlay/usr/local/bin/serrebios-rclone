@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import socket
 import subprocess
+import sys
 import tempfile
 from threading import Thread
 import time
@@ -19,6 +20,9 @@ gi.require_version("Gdk", "3.0")
 from gi.repository import Gdk, GLib, Gtk
 
 ROOT = Path.home() / "Cloud"
+# The Google Drive entry opens this window with its own accounts only, once there is more than one.
+ONLY_GOOGLE = "--google" in sys.argv[1:]
+LOGIN = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "systemd/user/default.target.wants"
 RCLONE = ["rclone", "--password-command", "zenity --password --title=Rclone"]
 GOOGLE = Path("/usr/share/serrebi-rclone-gdrive/client.conf")
 # The services most people look for come first. The others follow by rclone's own names.
@@ -103,7 +107,8 @@ def command(*args):
 def mount_path(name):
     if not name or name in (".", "..") or "/" in name or name.startswith("-"):
         raise ValueError("Rename this account in the expert setup before opening it.")
-    path = ROOT / name
+    # Google Drive from app search mounts its first account here.
+    path = Path.home() / "GoogleDrive" if name == "gdrive" else ROOT / name
     if path.is_symlink():
         raise ValueError("The mount folder is a symbolic link. Choose a different account name.")
     return path
@@ -117,6 +122,35 @@ def connected(path):
     return True
 
 
+def login_unit(name):
+    """The service that connects this account at login."""
+    if name == "gdrive":
+        return "serrebi-rclone-gdrive.service"
+    return command("systemd-escape", "--template=serrebi-rclone@.service", "--", name).strip()
+
+
+def start_unit(unit):
+    try:
+        command("systemctl", "--user", "start", unit)
+    except RuntimeError:
+        reason = command("journalctl", "--user", "--unit", unit, "--identifier", "rclone", "--lines", "1", "--output", "cat").strip()
+        command("systemctl", "--user", "stop", unit)
+        raise RuntimeError(reason or "The account could not be connected.") from None
+
+
+def connect_at_login(name, wanted):
+    unit = login_unit(name)
+    if not wanted:
+        command("systemctl", "--user", "disable", unit)  # It stays connected until you sign out.
+        return
+    config = Path(command("rclone", "config", "file").strip().splitlines()[-1])
+    if config.exists() and "RCLONE_ENCRYPT_V" in config.read_text(errors="replace"):
+        raise ValueError("A password protects your cloud accounts, and nobody can type it at login. Open the account here instead.")
+    if not connected(mount_path(name)):
+        start_unit(unit)
+    command("systemctl", "--user", "enable", unit)
+
+
 def manage(action, name):
     if action == "Configure":
         command("mate-terminal", "--disable-factory", "-x", "rclone", "config")
@@ -127,21 +161,30 @@ def manage(action, name):
                 command("fusermount3", "-u", path)
         elif action == "Open":
             path.mkdir(mode=0o700, parents=True, exist_ok=True)
-            if not connected(path):
+            if not connected(path) and (LOGIN / login_unit(name)).is_symlink():
+                start_unit(login_unit(name))
+            elif not connected(path):
                 command(*RCLONE, "mount", name + ":", path, "--daemon", "--vfs-cache-mode", "writes",
                         "--vfs-write-back", "0s")
             subprocess.Popen(["caja", str(path)])
         elif action == "Remove":
             if connected(path):
                 command("fusermount3", "-u", path)
-            if name == "gdrive":  # Google Drive from app search mounts this one.
-                subprocess.run(["systemctl", "--user", "disable", "--now", "serrebi-rclone-gdrive.service"], capture_output=True)
+            subprocess.run(["systemctl", "--user", "disable", "--now", login_unit(name)], capture_output=True)
             command(*RCLONE, "config", "delete", name)
-    names = [line.removesuffix(":") for line in command(*RCLONE, "listremotes").splitlines()]
-    if ROOT.is_dir():
+    elif action in ("Login", "NoLogin"):
+        connect_at_login(name, action == "Login")
+    names = [line.removesuffix(":") for line in
+             command(*RCLONE, "listremotes", *(["--type", "drive", "--exact"] if ONLY_GOOGLE else [])).splitlines()]
+    if ROOT.is_dir() and not ONLY_GOOGLE:
         names.extend(p.name for p in ROOT.iterdir() if p.name not in names and not p.is_symlink() and p.is_mount())
-    return [(n, (ROOT / n).is_mount() if n not in (".", "..") and "/" not in n else False)
-            for n in sorted(names, key=str.casefold)]
+    rows = []
+    for n in sorted(names, key=str.casefold):
+        try:
+            rows.append((n, mount_path(n).is_mount(), (LOGIN / login_unit(n)).is_symlink()))
+        except ValueError:
+            rows.append((n, False, False))
+    return rows
 
 
 def jump(combo, event):
@@ -160,7 +203,7 @@ def jump(combo, event):
 
 class Manager(Gtk.Window):
     def __init__(self):
-        super().__init__(title="Rclone Manager")
+        super().__init__(title="Google Drive" if ONLY_GOOGLE else "Rclone Manager")
         self.set_border_width(16)
         self.connect("destroy", Gtk.main_quit)
         self.connect("key-press-event", self.key)
@@ -169,11 +212,15 @@ class Manager(Gtk.Window):
         self.status = Gtk.Label(xalign=0)
         box.add(self.status)
         self.mounted = set()
+        self.at_login = set()
         self.remotes = Gtk.ComboBoxText()
         label = Gtk.Label.new_with_mnemonic("Cloud a_ccount")
         label.set_mnemonic_widget(self.remotes)
         box.add(label)
         box.add(self.remotes)
+        self.login = Gtk.CheckButton.new_with_mnemonic("Connect at _login")
+        self.login_toggled = self.login.connect("toggled", lambda box: self.start(None, "Login" if box.get_active() else "NoLogin"))
+        box.add(self.login)
         buttons = Gtk.Box(spacing=8)
         box.add(buttons)
         self.buttons = {}
@@ -182,7 +229,8 @@ class Manager(Gtk.Window):
                      "Configure": "Expert setup in _terminal", "Refresh": "Re_fresh"}.get(action, "_" + action)
             button = Gtk.Button.new_with_mnemonic(title)
             button.connect("clicked", {"Add": self.add_account, "Remove": self.remove_account}.get(action, self.start), action)
-            buttons.add(button)
+            if not (ONLY_GOOGLE and action == "Configure"):
+                buttons.add(button)
             self.buttons[action] = button
         self.remotes.connect("changed", self.selection)
         self.buttons["Open"].set_can_default(True)
@@ -201,6 +249,9 @@ class Manager(Gtk.Window):
         self.buttons["Open"].set_sensitive(bool(name))
         self.buttons["Remove"].set_sensitive(bool(name))
         self.buttons["Disconnect"].set_sensitive(name in self.mounted)
+        self.login.set_sensitive(bool(name))
+        with self.login.handler_block(self.login_toggled):
+            self.login.set_active(name in self.at_login)
 
     def start(self, button, action, name=None):
         name = name or self.remotes.get_active_id()
@@ -211,17 +262,23 @@ class Manager(Gtk.Window):
             try:
                 rows = manage(action, name)
             except (HTTPException, OSError, RuntimeError, ValueError) as error:
-                GLib.idle_add(self.finish, name, [], str(error))
+                try:  # The list stays, so that the account can be tried again.
+                    rows = manage("Refresh", None)
+                except (OSError, RuntimeError):
+                    rows = []
+                GLib.idle_add(self.finish, name, rows, str(error))
             else:
                 GLib.idle_add(self.finish, name, rows, None)
         Thread(target=work, daemon=True).start()
 
     def finish(self, name, rows, error):
         self.get_child().set_sensitive(True)
-        self.mounted = {n for n, mounted in rows if mounted}
+        self.mounted = {n for n, mounted, _ in rows if mounted}
+        self.at_login = {n for n, _, at_login in rows if at_login}
         self.remotes.remove_all()
-        for n, mounted in rows:
-            self.remotes.append(n, n + (" — connected" if mounted else " — disconnected"))
+        for n, mounted, _ in rows:
+            title = "GoogleDrive, the first account" if ONLY_GOOGLE and n == "gdrive" else n
+            self.remotes.append(n, title + (" — connected" if mounted else " — disconnected"))
         if not self.remotes.set_active_id(name or ""):
             self.remotes.set_active(0)
         self.selection(self.remotes)
@@ -332,6 +389,14 @@ class Manager(Gtk.Window):
             dialog.destroy()
 
     def add_account(self, *_):
+        if ONLY_GOOGLE:  # This one also helps when Google blocks the sign-in. It opens the new folder when it is done.
+            def work():
+                subprocess.run(["serrebios-cloud", "GoogleDrive", "add"])
+                GLib.idle_add(self.start, None, "Refresh")
+            self.get_child().set_sensitive(False)
+            self.status.set_text("Adding an account in another window…")
+            Thread(target=work, daemon=True).start()
+            return
         setup = None
         name = None  # what to take away again if this does not work out
         try:

@@ -4,6 +4,12 @@ What's new in each release, newest first. If something here sounds useful, the [
 
 ## Desktop update for installed systems, December 30, 2026
 
+- **Several Google Drive accounts at once.** Open **Add Google Drive account**, type a name and sign in. Each account has its own folder in `~/Cloud`, connects by itself at login and appears in Caja's side pane. With more than one, **Google Drive** opens a list of them. Your first account stays as it is. See [Cloud storage](docs/user-guide.md#cloud-storage).
+- **Rclone Manager** has a **Connect at login** check box for every cloud account, so you don't have to open them again after a restart.
+- **Data Disks** is new. It connects a second disk or partition at every startup, and shows the label, model and serial number of each. See [Data Disks](docs/user-guide.md#data-disks).
+- **USB sticks stay cooler.** They kept running even when nothing used them. USB sticks now sleep after 30 seconds without use and external disks after 5 minutes, and wake up by themselves. See [USB sticks and disks](docs/user-guide.md#usb-sticks-and-disks).
+- A loose charger that connects and disconnects many times no longer keeps a laptop from changing its power mode.
+- **Installer, from the next ISO on:** it names each disk by its serial number and partition labels, and asks one last time before it writes, saying which disk will be erased and which ones stay untouched. It is built into the ISO, so there is nothing to set up.
 - **SerrebiOS Cheat Sheet** opens at login and is available on the desktop and in app search. It includes dictation, speech recovery, keyboard shortcuts and an offline guide. Uncheck it in Startup Applications to skip it at login.
 - Laptops switch to Power Saver when unplugged or started on battery. Plugging in restores Performance and keeps PCI graphics and audio devices awake. You can still choose a different profile until the next charger change or restart.
 

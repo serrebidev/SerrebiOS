@@ -19,6 +19,11 @@ class CloudStorage(GObject.GObject, Caja.MenuProvider):
                                    tip="Open or set up " + label, icon="folder-remote")
             action.connect("activate", self.open_folder, service)
             menu.append_item(action)
+            if service == "GoogleDrive":
+                action = Caja.MenuItem(name="SerrebiOS::GoogleDriveAdd", label="Add Google Drive account",
+                                       tip="Connect one more Google account, with its own name and folder", icon="folder-remote")
+                action.connect("activate", lambda item: subprocess.Popen(["/usr/local/bin/serrebios-cloud", "GoogleDrive", "add"]))
+                menu.append_item(action)
         if shutil.which("gnome-online-accounts-gtk"):
             action = Caja.MenuItem(name="SerrebiOS::OnlineAccounts", label="Online Accounts",
                                    tip="Google, Microsoft 365, Nextcloud and WebDAV in the side pane", icon="folder-remote")

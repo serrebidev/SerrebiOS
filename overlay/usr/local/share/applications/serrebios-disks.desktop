@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Data Disks
+Comment=Connect a data disk or partition at every startup
+Exec=/usr/local/bin/serrebios-disks
+Icon=drive-harddisk
+Categories=Settings;System;
+Keywords=Mount;Drive;Partition;Second disk;Windows;NTFS;fstab;Startup;

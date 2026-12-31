@@ -49,3 +49,5 @@ for device in "${PCI_DEVICES:-/sys/bus/pci/devices}"/*; do
     fi
 done
 echo "$now" >"$state"
+# systemd starts no second run while this one works, so look again: the charger can have come or gone meanwhile.
+exec bash "$0"

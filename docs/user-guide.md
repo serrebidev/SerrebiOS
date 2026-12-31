@@ -16,6 +16,10 @@ The first boot entry, Start SerrebiOS, starts by itself after ten seconds. The s
 
 When you're ready, choose Install SerrebiOS on the desktop. The installer opens in Firefox, and nothing is written until you confirm it there. Choosing the whole disk erases Windows and everything else on it, so back up first.
 
+From the next ISO on, the installer also gives the serial number and the partitions of each disk, with their labels. A space in a label can appear as an underscore, so `My Data` is `My_Data`. With more than one disk it chooses none for you: press **Change destination** and check the right one. After the review page, one last question names the disks that will be erased and the disks that stay untouched. **Cancel** has the focus, and nothing is written before you choose **Yes, erase and install**. Tip: give your data partition a clear label in Windows first.
+
+Is there a second disk with your data? After the installation, open [Data Disks](#data-disks) to connect it at every startup.
+
 Installing next to Windows? The installer can warn that `/boot/efi` is less than 500 MiB. That's only a recommendation: press Next again to continue. Don't format or delete the existing EFI partition — Windows needs it to start.
 
 Ctrl+Super+Arrow switches workspaces, which leaves Ctrl+Alt+Arrow to Linda for navigating tables. NVIDIA cards use the open nouveau driver in the live session.
@@ -23,6 +27,20 @@ Ctrl+Super+Arrow switches workspaces, which leaves Ctrl+Alt+Arrow to Linda for n
 ## Cheat sheet
 
 Open **SerrebiOS Cheat Sheet.txt** on the desktop or search for **Cheat Sheet**. It opens in Pluma at login. Press Ctrl+F to find a word, F3 for the next match and Ctrl+Home to return to the start. To stop it opening automatically, open **Startup Applications** and uncheck **SerrebiOS Cheat Sheet**. The desktop link and app search still work.
+
+## Data Disks
+
+Open **Data Disks** from app search to connect a second disk or partition at every startup. The list gives the label, size, format, model and serial number of each one. Choose one with the arrow keys, press Alt+C for **Connect at every startup** and enter your password. The disk is then in `/media`, in a folder with its label, and in Caja's side pane. The computer also starts normally when the disk is missing.
+
+Alt+D stops connecting it at startup. Nothing on the disk is erased or formatted either way. Alt+O or Enter opens a disk in Caja. Other accounts on this computer can read a Windows disk that you connect this way.
+
+If Windows was not shut down completely, you can only read its disks. Turn off Fast Startup in Windows and shut it down again. Encrypted partitions and USB sticks are not listed.
+
+## USB sticks and disks
+
+USB sticks sleep after 30 seconds without use and external USB disks after 5 minutes, so they stay cooler and use less power. They wake up by themselves when a program needs them, and a disk with a motor then takes a few seconds. You still have to eject a stick before you pull it out. The disk SerrebiOS runs from never sleeps this way.
+
+If a stick or disk disconnects by itself, turn this off with this command and restart: `sudo touch /etc/udev/rules.d/91-serrebios-usb-sleep.rules`
 
 ## App search and power
 
@@ -561,7 +579,7 @@ To share something, press Shift+F10 on one file or folder in SeaDrive, Dropbox o
 - **Rclone Manager** adds almost any other cloud service or server, without a terminal. That includes Nextcloud, Proton Drive, MEGA, a shared folder on Windows or a NAS, and SFTP. It keeps the accounts in a list and opens each as a folder in Caja under `~/Cloud`.
   - To add an account, press Alt+A for **Add account**. Choose the service: press the first letter of its name, or the arrow keys. Give the account a name if you like, and press Enter. Services such as Dropbox, OneDrive and Box then open your browser to sign in. The others show a form for things like the address, user name and password. Press Tab to go through it and Enter to go on. The manager tests the connection, tells you what is wrong if it fails, and otherwise opens your files.
   - For Nextcloud, choose **WebDAV**. Type the address you use in the browser, press the Down arrow in the next field until you hear `nextcloud`, then fill in your user name and password. If you sign in with a code from your phone, make an app password in Nextcloud's security settings and use that.
-  - Choose an account with Alt+C, and press Alt+O to open it. What you change there changes in the cloud. Wait for uploads to finish and close files before you press Alt+D to disconnect. After you restart the computer, open the account here again.
+  - Choose an account with Alt+C, and press Alt+O to open it. What you change there changes in the cloud. Wait for uploads to finish and close files before you press Alt+D to disconnect. Check **Connect at login**, Alt+L, to have the account back by itself each time you log in. Without it, open the account here again after a restart. Accounts protected by an rclone password cannot connect at login.
   - Alt+M removes an account from this computer. Your files stay in the cloud. Alt+F refreshes the list. Closing the manager leaves connections open until you disconnect or sign out.
   - **Expert setup in terminal**, Alt+T, is there for encrypted or combined accounts and rclone's advanced options. Type `q` at its main menu to return.
 - **Online Accounts**, in app search and in this menu, puts cloud files in Caja's side pane, with nothing to sync. It is the way GNOME and Linux Mint do it, and it works with four kinds of accounts: **Google** Drive, **Microsoft 365** with OneDrive, **Nextcloud** or ownCloud, and **WebDAV**, which knows the addresses of Fastmail, mailbox.org and Mail.ru by itself.
@@ -573,6 +591,7 @@ To share something, press Shift+F10 on one file or folder in SeaDrive, Dropbox o
 - **Google Drive** opens your browser. Sign in to Google and choose **Allow**, and your files open in Caja at `~/GoogleDrive`, now and after each login. Files download when you open them, and what you change or delete there changes in Google Drive. Google Docs, Sheets and Slides are links that open in the browser. If the sign-in expires or you closed the browser too early, open **Google Drive** from app search again.
   - Google may say that it has not verified the app. Choose **Advanced**, then the link that goes on.
   - Google lets only 100 people use an app it has not verified. If it blocks your sign-in, use **Online Accounts** above, which has no such limit. Or go back to the **Google Drive** window, choose **Cancel**, then **Make my own key**. Google's page opens. Sign in with the same account, choose **Desktop app**, accept the terms and choose **Continue**. Copy the client ID and the client secret into the window, then sign in once more. Only your account can use this key, it is free, and Google shows no warning for it.
+  - **More than one Google account?** Open **Add Google Drive account** from app search or the **Cloud storage** menu. Type a name, such as Work, then choose the account in the browser. Each account has its own folder, `~/Cloud/Work` in this example, connects by itself at login and is in Caja's side pane under its name. Your first account stays at `~/GoogleDrive`. With several accounts, **Google Drive** opens a list where you can open, add, disconnect and remove them.
   - To disconnect, open **Rclone Manager** from app search, choose `gdrive` and press Alt+M for **Remove account**. To take away its access too, remove it in your Google Account under third-party connections.
 - **OneDrive** uses the Linux command-line client. Follow the terminal instructions to sign in. Paste the full redirect URL only into the terminal that asked for it. Type `yes` to turn on two-way sync now and at login. The default sync includes all files in `~/OneDrive`. Changes and deletions can go both ways, so deleting a file here can delete it in the cloud. To stop automatic syncing, run `systemctl --user disable --now onedrive.service`.
 

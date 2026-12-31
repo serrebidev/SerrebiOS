@@ -1,0 +1,246 @@
+#!/usr/bin/python3
+"""Connect a data disk at every startup, or stop that. The window asks pkexec to run this file again for the change."""
+import json
+import os
+from pathlib import Path
+import pwd
+import re
+import subprocess
+import sys
+import tempfile
+
+FSTAB = Path("/etc/fstab")
+MARK = "x-serrebios-disk"  # Only lines with this option are ours to remove.
+WINDOWS = {"ntfs": "ntfs-3g", "exfat": "exfat", "vfat": "vfat"}  # These keep no Linux owner, so the mount names one.
+LINUX = {"ext2", "ext3", "ext4", "xfs", "btrfs", "f2fs"}
+# The EFI, Microsoft reserved and Windows recovery partitions.
+HIDDEN = {"c12a7328-f81f-11d2-ba4b-00a0c93ec93b", "e3c9e316-0b5c-4db8-817d-f92df00215ae", "de94bba4-06d1-4d40-a16a-bfd50179d6ac"}
+
+
+def entries(fstab):
+    """Return the UUID, folder and options of each line that names a UUID."""
+    found = {}
+    for line in fstab.splitlines():
+        fields = line.split()
+        if len(fields) >= 4 and fields[0].startswith("UUID="):
+            folder = re.sub(r"\\([0-7]{3})", lambda m: chr(int(m[1], 8)), fields[1])
+            found.setdefault(fields[0][5:].strip('"').lower(), (folder, fields[3].split(",")))
+    return found
+
+
+def partitions(devices, fstab):
+    """List what can hold data and is not a part of the running system."""
+    known, rows = entries(fstab), {}
+
+    def visit(device, disk):
+        kind, uuid = device.get("fstype"), device.get("uuid")
+        places = [place for place in device.get("mountpoints") or [] if place]
+        folder, options = known.get((uuid or "").lower(), (None, []))
+        system = any(not place.startswith(("/run/media/", "/media/", "/mnt/")) and place != folder for place in places) or (
+            folder in ("/", "/boot", "/boot/efi", "/home", "/var", "/usr"))
+        if uuid and (kind in WINDOWS or kind in LINUX) and not system and device.get("parttype") not in HIDDEN:
+            rows[device["path"]] = {
+                "path": device["path"], "uuid": uuid, "kind": kind, "size": int(device["size"]), "places": places, "folder": folder,
+                "name": device.get("label") or device.get("partlabel") or "No label", "ours": MARK in options,
+                "model": (disk.get("model") or "").strip(), "serial": (disk.get("serial") or "").strip()}
+        if kind != "crypto_LUKS":
+            for child in device.get("children") or []:
+                visit(child, disk)
+
+    for disk in devices:
+        if not disk.get("rm"):
+            visit(disk, disk)
+    return list(rows.values())
+
+
+def read():
+    said = subprocess.run(["lsblk", "--json", "--bytes", "--output", "PATH,SIZE,FSTYPE,LABEL,PARTLABEL,UUID,PARTTYPE,MODEL,SERIAL,RM,MOUNTPOINTS"],
+                          capture_output=True, text=True, check=True).stdout
+    # The live session has no fstab.
+    return partitions(json.loads(said)["blockdevices"], FSTAB.read_text() if FSTAB.exists() else "")
+
+
+def new_folder(name, taken):
+    """A folder in /media with the name of the partition, and a number if another disk has the same name."""
+    base = re.sub(r"[^\w .+@-]", "_", name).strip(" .") or "Disk"
+    folder, number = f"/media/{base}", 2
+    while folder in taken:
+        folder, number = f"/media/{base} {number}", number + 1
+    return folder
+
+
+def new_line(row, folder, uid, gid):
+    # nofail: the computer also starts without the disk.
+    options = ["nosuid", "nodev", "nofail", "x-systemd.device-timeout=10s", "x-gvfs-show", MARK]
+    if row["kind"] in WINDOWS:
+        options += [f"uid={uid}", f"gid={gid}", "umask=022"]
+    place = folder.replace("\\", "\\134").replace(" ", "\\040")
+    return f"UUID={row['uuid']} {place} {WINDOWS.get(row['kind'], row['kind'])} {','.join(options)} 0 0\n"
+
+
+def without(fstab, uuid):
+    """Take out our line for this partition, and no other."""
+    return "".join(line for line in fstab.splitlines(keepends=True)
+                   if not (len(line.split()) >= 4 and line.split()[0].lower() == f"uuid={uuid.lower()}" and MARK in line.split()[3].split(",")))
+
+
+def save(text):
+    """Replace fstab in one step, so that a power loss leaves the old or the new one."""
+    with tempfile.NamedTemporaryFile("w", dir=FSTAB.parent, prefix=".fstab-", delete=False) as file:
+        file.write(text)
+        file.flush()
+        os.fchmod(file.fileno(), 0o644)
+        os.fsync(file.fileno())
+    os.replace(file.name, FSTAB)
+    subprocess.run(["systemctl", "daemon-reload"], check=False)
+
+
+def run(*command):
+    return subprocess.run(command, capture_output=True, text=True, env={**os.environ, "LC_ALL": "C.UTF-8"})
+
+
+def change(action, uuid):
+    """Runs as root. What it prints is for the person at the screen."""
+    rows = [row for row in read() if row["uuid"] == uuid]
+    if len(rows) != 1:
+        sys.exit("Two partitions have the same ID, as after copying a disk, so they cannot be told apart." if rows
+                 else "That partition is no longer there.")
+    row, old = rows[0], FSTAB.read_text()
+    if action == "--remove":
+        if not row["ours"]:
+            sys.exit("Someone added this disk to /etc/fstab by hand. Remove it there.")
+        save(without(old, uuid))
+        if row["folder"] in row["places"] and run("umount", row["folder"]).returncode:
+            print("A program still uses the disk, so it stays connected until you restart.")
+            return
+        try:
+            os.rmdir(row["folder"])
+        except OSError:
+            pass
+        print("The disk no longer connects at startup. You can still open it in Caja.")
+        return
+    if row["folder"]:
+        sys.exit("This disk already connects at startup.")
+    user = pwd.getpwuid(int(os.environ["PKEXEC_UID"]))
+    folder = new_folder(row["name"], {place for place, _ in entries(old).values()} | {str(path) for path in Path("/media").glob("*")})
+    os.makedirs(folder)
+    save(old.rstrip("\n") + "\n" + new_line(row, folder, user.pw_uid, user.pw_gid))
+    for place in row["places"]:
+        if run("umount", place).returncode:
+            print(f"A program still uses the disk. After the next restart it is at {folder}.")
+            return
+    mounted = run("mount", folder)
+    if mounted.returncode:
+        save(old)
+        os.rmdir(folder)
+        sys.exit(f"The disk could not be connected, so nothing was changed. {mounted.stderr.strip()}")
+    print(f"The disk is at {folder}, now and after every start.")
+    if "ro" in run("findmnt", "--noheadings", "--output", "OPTIONS", "--mountpoint", folder).stdout.strip().split(","):
+        print("You can only read it for now, because Windows did not shut down completely. In Windows, turn off Fast Startup, "
+              "shut down, and start SerrebiOS again.")
+
+
+def window():
+    import gi
+    gi.require_version("Gtk", "3.0")
+    from gi.repository import Gio, GLib, Gtk
+
+    def message(text, detail="", buttons=Gtk.ButtonsType.OK):
+        dialog = Gtk.MessageDialog(transient_for=main, modal=True, text=text, buttons=buttons)
+        dialog.format_secondary_text(detail)
+        response = dialog.run()
+        dialog.destroy()
+        return response
+
+    def fill(select=None):
+        model.clear()
+        for row in read():
+            state = "connects at startup" if row["folder"] else "does not connect at startup"
+            disk = f"disk {row['model'] or 'of unknown model'}" + (f", serial number {row['serial']}" if row["serial"] else "")
+            model.append((", ".join([row["name"], GLib.format_size(row["size"]), row["kind"], state, disk]), row["uuid"],
+                          row["folder"] or "", row["path"]))
+            if row["uuid"] == select:
+                view.set_cursor(len(model) - 1)
+        if select is None and len(model):
+            view.set_cursor(0)
+        for button in buttons[:3]:
+            button.set_sensitive(len(model) > 0)
+        status.set_text("" if len(model) else "There is no other disk or partition that can hold data. Encrypted ones are not listed.")
+
+    def chosen():
+        rows, selected = view.get_selection().get_selected()
+        return tuple(rows[selected]) if selected else None
+
+    def start(action):
+        row = chosen()
+        if not row:
+            return
+
+        def finished(process, result):
+            _, said, error = process.communicate_utf8_finish(result)
+            box.set_sensitive(True)
+            fill(row[1])
+            view.grab_focus()
+            if process.get_exit_status() == 0:
+                message("Done.", said.strip())
+            elif process.get_exit_status() != 126:  # 126: the password prompt was cancelled.
+                message("Nothing was changed.", error.strip())
+
+        box.set_sensitive(False)
+        process = Gio.Subprocess.new(["pkexec", os.path.realpath(__file__), action, row[1]],
+                                     Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE)
+        process.communicate_utf8_async(None, None, finished)
+
+    def show(*_):
+        row = chosen()
+        if not row:
+            return
+        places = next((r["places"] for r in read() if r["uuid"] == row[1]), [])
+        if places:
+            subprocess.Popen(["caja", places[0]])
+            return
+        said = run("mount", row[2]) if row[2] and os.geteuid() == 0 else run("udisksctl", "mount", "--block-device", row[3])
+        places = next((r["places"] for r in read() if r["uuid"] == row[1]), [])
+        if places:
+            subprocess.Popen(["caja", places[0]])
+        else:
+            message("The disk could not be opened.", said.stderr.strip())
+
+    main = Gtk.Window(title="Data Disks", default_width=640, default_height=360, border_width=12)
+    main.connect("destroy", Gtk.main_quit)
+    main.connect("key-press-event", lambda _, event: event.keyval == 0xFF1B and main.destroy())
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+    main.add(box)
+    model = Gtk.ListStore(str, str, str, str)
+    view = Gtk.TreeView(model=model, enable_search=False, headers_visible=False)
+    view.append_column(Gtk.TreeViewColumn("Disks", Gtk.CellRendererText(), text=0))
+    view.get_accessible().set_name("Disks")
+    view.connect("row-activated", show)
+    scroll = Gtk.ScrolledWindow()
+    scroll.add(view)
+    box.pack_start(scroll, True, True, 0)
+    status = Gtk.Label(wrap=True)
+    box.add(status)
+    buttons = []
+    for label, action in (("_Connect at every startup", lambda _: start("--add")), ("_Do not connect at startup", lambda _: start("--remove")),
+                          ("_Open in Caja", show), ("C_lose", lambda _: main.destroy())):
+        button = Gtk.Button(label=label, use_underline=True)
+        button.connect("clicked", action)
+        box.add(button)
+        buttons.append(button)
+    fill()
+    main.show_all()
+    view.grab_focus()
+    if re.search(r"(^| )rd\.live\.image(=| |$)", Path("/proc/cmdline").read_text()):
+        message("Install SerrebiOS first.", "The live session forgets its settings when you turn off the computer.")
+        return
+    if status.get_text():
+        message("No data disks.", status.get_text())
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] in ("--add", "--remove") and os.geteuid() == 0:
+        change(sys.argv[1], sys.argv[2])
+    else:
+        window()

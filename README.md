@@ -68,7 +68,7 @@ The steps are under [Install](#install).
 - **[Programs from matalvernaz](docs/user-guide.md#programs-from-matalvernaz):** genericMud, PlayPalace, Ficary and seven others are in App Store.
 - **Media:** BlindRSS, BlindRadio, Accessible IPTV Client, FastPlay, Fauxdacious and [Sona Media Center](docs/user-guide.md#programs-from-sona).
 - **More [accessible apps](docs/user-guide.md#serrebi-apps):** blindDL, SerrebiTorrent, BlindPilot, BlindFB, FastGH, FastSMRW, TeamTalk and Paperback.
-- **[Cloud storage](docs/user-guide.md#cloud-storage):** Google Drive, SeaDrive, Dropbox, OneDrive, pCloud and Rclone Manager from the context menu in Caja. [iCloud](docs/user-guide.md#icloud) works in the browser, with its mail, calendars and contacts in Evolution.
+- **[Cloud storage](docs/user-guide.md#cloud-storage):** Google Drive with several accounts, SeaDrive, Dropbox, OneDrive, pCloud and Rclone Manager from the context menu in Caja. [iCloud](docs/user-guide.md#icloud) works in the browser, with its mail, calendars and contacts in Evolution.
 - **[Developer tools](docs/user-guide.md#developer-tools):** launchers for Claude Code, OpenAI Codex, Antigravity CLI, Muse Code and muse.ai. Each downloads on first use.
 
 ### Programs from other systems
@@ -96,6 +96,7 @@ The games themselves aren't included. SerrebiOS installs and connects them, and 
 
 - The installer runs in Firefox, so your screen reader works there as on any web page. It detects your hardware and downloads [drivers](docs/user-guide.md#drivers), including NVIDIA's.
 - Support for the [Sound Blaster AE-9](docs/user-guide.md#sound-blaster-ae-9) and for Broadcom Wi-Fi in older Intel Macs.
+- [Data Disks](docs/user-guide.md#data-disks) connects a second disk at every startup.
 - Laptops run at full speed on the charger and [save power on battery](docs/user-guide.md#laptops-and-battery).
 - [Change boot option](docs/user-guide.md#change-boot-option) restarts into Windows without a boot menu that doesn't talk.
 - [NextDNS](docs/user-guide.md#nextdns) blocks ads, trackers and malicious sites in every program. [DNS Configuration](docs/user-guide.md#dns-configuration) switches to Cloudflare, Google, Quad9, OpenDNS, AdGuard and others, or your own servers.

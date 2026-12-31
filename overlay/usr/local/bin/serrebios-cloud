@@ -16,6 +16,8 @@ connect_google() {
         < <(tail --pid=$setup -f /dev/null); then
         # Only the rclone that waits for the sign-in. The browser it opened stays.
         pkill -P $setup || true
+        # It takes back an account that was not finished.
+        wait $setup || true
         return 1
     fi
     wait $setup && return
@@ -23,8 +25,33 @@ connect_google() {
         --text="Google Drive is not connected. $(grep -v NOTICE "$log" | tail -n 1)"
     exit 1
 }
+# Sets name to what the person types. The setup checks the characters, and only this knows the other accounts.
+ask_name() {
+    local problem="" taken
+    taken=$(rclone listremotes </dev/null)
+    while name=$(zenity --entry --title="Add a Google Drive account" \
+        --text="${problem}Name for this account, such as Work. Its folder in Caja gets the same name."); do
+        if [[ ! $name =~ ^[[:alnum:]_.+@][[:alnum:]_.+@\ -]*$ || $name == . || $name == .. || $name == *" " ]]; then
+            problem="A name can have letters, numbers, spaces and _ - . + @, and starts with a letter or number. "
+        elif grep -Fixq -- "$name:" <<<"$taken"; then
+            problem="There is already an account named $name. "
+        else
+            return 0
+        fi
+    done
+    return 1
+}
 case "$1" in
-    SeaDrive|Dropbox|OneDrive|GoogleDrive) folder="$HOME/$1" ;;
+    GoogleDrive)
+        mapfile -t accounts < <(rclone listremotes --type drive --exact </dev/null | sed 's/:$//')
+        name=${accounts[0]:-gdrive}
+        if [[ ${2:-} == add && ${#accounts[@]} -gt 0 ]]; then
+            ask_name || exit 0
+        elif [[ ${#accounts[@]} -gt 1 ]]; then
+            exec serrebios-rclone --google
+        fi
+        if [[ $name == gdrive ]]; then folder="$HOME/GoogleDrive"; else folder="$HOME/Cloud/$name"; fi ;;
+    SeaDrive|Dropbox|OneDrive) folder="$HOME/$1" ;;
     pCloud) folder="$HOME/pCloudDrive" ;;
     *) exit 2 ;;
 esac
@@ -44,7 +71,7 @@ case "$1" in
         if mountpoint -q "$folder" && timeout 20 ls "$folder" >/dev/null 2>&1; then exec caja "$folder"; fi
         log=$(mktemp)
         trap 'rm -f "$log"' EXIT
-        if ! connect_google </dev/null; then
+        if ! connect_google --name "$name" </dev/null; then
             # Google blocks an app it has not verified after 100 people. A key of your own has no limit.
             zenity --question --title="Google Drive" --ok-label="Make my own key" --cancel-label="Close" \
                 --text="Google Drive is not connected. If Google blocked the sign-in, you can make your own free key on Google's website. Only your account can use it." || exit 0
@@ -52,7 +79,7 @@ case "$1" in
             key=$(zenity --forms --title="Google Drive key" --separator=$'\n' \
                 --text="In the browser, sign in with the account of your Google Drive. Choose Desktop app, accept the terms and choose Continue. Then copy the client ID and the client secret here." \
                 --add-entry="Client ID" --add-password="Client secret") || exit 0
-            connect_google --own <<<"$key" || exit 0
+            connect_google --own --name "$name" <<<"$key" || exit 0
         fi
         rm -f "$log"
         exec caja "$folder" ;;

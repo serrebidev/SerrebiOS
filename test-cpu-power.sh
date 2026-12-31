@@ -38,6 +38,10 @@ is cpufreq/policy0/scaling_governor performance
 rm "$work/ac"; run
 is cpufreq/policy0/scaling_governor powersave
 is cpufreq/policy0/energy_performance_preference power
+touch "$work/ac"; rm "$work/broken" # The charger is taken out while the script runs.
+printf '#!/bin/sh\necho "$2" >>%s/profiles\nrm -f %s/ac\n' "$work" "$work" >"$work/bin/powerprofilesctl"
+: >"$work/profiles"; run
+is profiles "performance power-saver"; is state battery; is codec 10
 touch "$work/ac"
 echo Device >"$work/supplies/BAT0/scope"; rm "$work/ac" "$work/state"; run # Only a mouse has a battery.
 [[ ! -e $work/state ]]

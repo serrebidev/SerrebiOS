@@ -91,7 +91,7 @@ class Desktop(unittest.TestCase):
 
         with subprocess.Popen([SCRIPT]) as bridge:
             try:
-                time.sleep(.5)
+                time.sleep(2)  # A busy computer needs more than half a second to start it.
                 write(URI, wine(b"/a b"))
                 expect(MATE, b"copy\nfile:///a%20b")
                 expect(EFFECT, COPY)

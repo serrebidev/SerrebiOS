@@ -1,0 +1,31 @@
+#!/bin/bash
+# Run by 91-serrebios-usb-sleep.rules for each USB disk, such as "serrebios-usb-sleep sda".
+# Linux keeps USB storage awake all the time, and sticks get hot. Let them sleep when nothing uses them.
+sys=${SYS:-/sys}
+block=$sys/block/$1
+# The system must not wait for its own disk, and the live stick is one.
+grep -Eq '(^| )rd\.live\.image(=| |$)' "${CMDLINE:-/proc/cmdline}" && exit 0
+lsblk --noheadings --raw --output MOUNTPOINTS "/dev/$1" 2>/dev/null | sed 's/\\x0a/\n/g' | grep -qxE '/|/boot|/boot/efi|/usr|/var|/home|\[SWAP\]' && exit 0
+usb=$(readlink -f "$block/device") || exit 0
+until [[ -e $usb/idVendor ]]; do
+    usb=${usb%/*}
+    [[ $usb ]] || exit 0
+done
+# A phone or a hub with a sound card shares its connection with the storage.
+[[ $(tr -d ' ' <"$usb/bNumInterfaces") == 1 ]] || exit 0
+
+removable=$(<"$block/removable")
+if [[ $removable == 1 && $(<"$block/size") == 0 ]]; then
+    # A card reader without a card. Asking for the card every two seconds, as before, keeps it awake.
+    echo -1 >"$block/events_poll_msecs"
+    exit 0
+elif [[ $removable == 1 ]]; then
+    delay=30000
+    # The same question also kept sticks awake. Asking every two minutes still notices a card that was taken out.
+    echo 120000 >"$block/events_poll_msecs"
+else
+    delay=300000  # Disks with a motor wear out if they stop too often.
+fi
+echo "$delay" >"$block/device/power/autosuspend_delay_ms" &&
+    echo auto >"$block/device/power/control" &&
+    echo auto >"$usb/power/control"

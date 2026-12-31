@@ -70,6 +70,13 @@ def disk_hash() -> str:
 
 untouched = None if INSTALL else disk_hash()
 
+# A second disk of the same model and size, with data. Only its serial number and label tell them apart.
+if INSTALL:
+    DATA = f"{WORK}/data.img"
+    subprocess.run(f"""truncate -s 64G {DATA} && truncate -s 1022M {WORK}/ntfs.img && mkntfs -q -F -Q -L 'My Data' {WORK}/ntfs.img
+printf 'label: gpt\nstart=2048, size=2093056, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7\n' | sfdisk -q {DATA}
+dd if={WORK}/ntfs.img of={DATA} bs=1M seek=1 conv=notrunc,sparse status=none && rm {WORK}/ntfs.img""", shell=True, check=True)
+
 QEMU = [
     "qemu-system-x86_64", "-enable-kvm", "-cpu", "host", "-m", "4096", "-smp", "4", "-machine", "q35,smm=on",
     "-global", "driver=cfi.pflash01,property=secure,value=on", "-global", "ICH9-LPC.disable_s3=1",
@@ -82,6 +89,8 @@ QEMU = [
     "-serial", f"file:{WORK}/console.log",
     "-serial", f"unix:{SOCK},server=on,wait=off",
 ]
+if INSTALL:
+    QEMU += ["-drive", f"if=none,id=data,format=raw,cache=unsafe,file={DATA}", "-device", "nvme,drive=data,serial=datadisk"]
 USB = ["-drive", f"if=none,id=usb,format=qcow2,file={WORK}/usb.qcow2",
        "-device", "qemu-xhci", "-device", "usb-storage,drive=usb,removable=on",
        # A braille display, plugged in once something connects to its socket.
@@ -293,7 +302,12 @@ pgrep -x akmods >/root/akmods-left.log
     run(f"{U} xdotool key Escape; {U} xhost +si:localuser:root; "
         "(PKEXEC_UID=1000 DISPLAY=:0 setsid liveinst >/tmp/liveinst.log 2>&1 < /dev/null &)")
     steps = [ui("press", r"^button \| Next$", 300), ui("find", r"^heading \| Date and time"),
-             ui("press", r"^button \| Next$"), ui("find", r"^heading \| How would you like"),
+             ui("press", r"^button \| Next$"), ui("find", r"^heading \| .*No disks selected"),
+             # With two disks the installer chooses none.
+             ui("press", r"^button \| Change destination"),
+             ui("find", r"^check box \| .*Serial number: datadisk.*My.Data"),
+             ui("press", r"^check box \| .*Serial number: windows.*Partitions: Windows"), ui("press", r"^button \| Select$"),
+             ui("find", r"^heading \| How would you like"),
              ui("press", r"^radio button \| Use entire disk"), ui("press", r"^button \| Next$"),
              ui("find", r"^check box \| Encrypt my data"), ui("press", r"^button \| Next$"),
              ui("focus", r"^entry \| Full name")]
@@ -312,11 +326,21 @@ pgrep -x akmods >/root/akmods-left.log
             break
     steps += [ui("press", r"^button \| Next$"), ui("find", r"Test User \(")]
     check("The installer reaches its review page with named controls", all(steps), str(steps))
-    check("The review says Windows will be deleted", ui("find", "Windows will be deleted"))
+    # With a second disk that looks like Windows too, the page only warns.
+    check("The review warns about Windows", ui("find", "Windows will be deleted|may prevent Windows from booting"))
     before = run("blkid /dev/nvme0n1p1")
     check("The disk still holds Windows on the review page", 'LABEL="Windows"' in before, before)
     ui("press", r"^check box \| I understand")
-    pressed = ui("press", r"^button \| Erase data and install")
+    ui("press", r"^button \| Erase data and install")
+    asked = [ui("find", r"^heading \| Everything will be erased on"), ui("find", r"^heading \| Will stay untouched"),
+             ui("find", r"^button \| Yes, erase and install")]
+    page = run(f"{U} python3 /tmp/ui.py find NOTHING 1").split("Everything will be erased on")[-1]
+    erased, _, kept = page.partition("Will stay untouched")
+    check("The last question names the disk to erase and the disk to keep", all(asked) and "Serial number: windows" in erased
+          and "datadisk" not in erased and "Serial number: datadisk" in kept and "My_Data" in kept, page)
+    check("Nothing is written before the last answer", 'LABEL="Windows"' in run("blkid /dev/nvme0n1p1"))
+    data_before = run("sync; sha256sum /dev/nvme1n1p1", 120)
+    pressed = ui("press", r"^button \| Yes, erase and install")
     done = pressed and ui("find", r"Successfully installed|Installation failed", 3000) and ui("find", "Successfully installed", 5)
     check("The installer erases the disk and finishes", done)
     if not done:
@@ -331,7 +355,9 @@ pgrep -x akmods >/root/akmods-left.log
     s.sendall(b"\nsystemctl poweroff\n")
     qemu.wait(180)
     s.close()
-    qemu, s = start()
+    subprocess.run(["truncate", "-s", "64M", f"{WORK}/stick.img"], check=True)
+    STICK = ["-drive", f"if=none,id=stick,format=raw,file={WORK}/stick.img", "-device", "usb-storage,drive=stick,removable=on,serial=stick"]
+    qemu, s = start("-device", "qemu-xhci", *STICK)
     shell_ready()
     system = run("findmnt -no SOURCE,FSTYPE /; mokutil --sb-state; getent passwd 1000; id liveuser; cat /etc/os-release; cat /proc/cmdline")
     check("The installed system starts from the disk with Secure Boot on", "/dev/nvme0n1p3" in system and "btrfs" in system
@@ -400,6 +426,20 @@ pgrep -x akmods >/root/akmods-left.log
     check("Tor Browser is ready with its screen reader setup and nothing Tor runs at startup",
           "torbrowser-launcher" in tor and "bundle-ready" in tor and "force_disabled" in tor and "security_slider" in tor
           and "disabled" in tor and "inactive" in tor, tor)
+    sleeping = run("d=$(basename $(readlink /dev/disk/by-id/usb-*stick*0:0)); p=/sys/block/$d/device; echo $d; "
+                   "for i in $(seq 25); do sleep 2; [ $(cat $p/power/runtime_status) = suspended ] && break; done; cat $p/power/runtime_status; "
+                   "u=$(readlink -f $p); until [ -e $u/idVendor ]; do u=${u%/*}; done; for i in $(seq 5); do sleep 1; [ $(cat $u/power/runtime_status) = suspended ] && break; done; "
+                   "cat $u/power/runtime_status; dd if=/dev/$d of=/dev/null bs=1M count=8 iflag=direct 2>&1 | tail -1; cat $p/power/runtime_status", 90)
+    check("An idle USB stick sleeps and wakes up to read", sleeping.count("suspended") == 2 and "copied" in sleeping and sleeping.split()[-1] == "active", sleeping)
+    data = run("sha256sum /dev/nvme1n1p1", 120)
+    check("The other disk of the same model is unchanged", bool(data.strip()) and data.split()[0] == data_before.split()[0], data_before + data)
+    disk = run("PKEXEC_UID=1000 serrebios-disks --add $(blkid -s UUID -o value /dev/nvme1n1p1); findmnt --verify | tail -3")
+    print(disk)
+    s.sendall(b"\nsystemctl reboot\n")
+    time.sleep(20)
+    shell_ready()
+    kept = wait_for("findmnt -rno FSTYPE,OPTIONS '/media/My Data'", "fuse", 120) + run("runuser -u $(id -nu 1000) -- touch '/media/My Data/new' && echo writable")
+    check("Data Disks connects the second disk at every start", "/media/My Data" in disk and "fuse" in kept and "writable" in kept, disk + kept)
     finish()
 
 env = run("tr '\\0' '\\n' </proc/$(pgrep -u liveuser -x mate-session | head -1)/environ | grep -E 'ACCESSIBILITY|QT_|GTK_MODULES'")
@@ -660,6 +700,25 @@ if "My Cloud" in wait_for(active, "My Cloud", 15):
 run(f"{U} xdotool search --name '^Rclone Manager$' windowactivate --sync; {U} xdotool key alt+d")
 closed = wait_for(f"{U} mountpoint -q {mount} || echo disconnected", "disconnected", 15)
 check("Rclone Manager disconnects", "disconnected" in closed, closed + run("cat /tmp/manager.log"))
+
+# Two accounts that connect at login, each with its own folder in Caja's side pane.
+run(f"""{U} sh -c 'mkdir -p /home/liveuser/.config/rclone; for n in "Work mail" School; do
+printf "[%s]\\ntype = alias\\nremote = /tmp/rclone-test/files\\n" "$n"; done >/home/liveuser/.config/rclone/rclone.conf'
+{U} xdotool search --name '^Rclone Manager$' windowactivate --sync; {U} xdotool key Escape; sleep 2
+({U} HOME=/home/liveuser setsid serrebios-rclone >/tmp/manager.log 2>&1 </dev/null &)""")
+wait_for(active, "Rclone Manager", 15)
+run(f"sleep 3; {U} xdotool key alt+l; sleep 5; {U} xdotool search --name '^Rclone Manager$' windowactivate --sync; {U} xdotool key alt+c Down sleep 1 key alt+l; sleep 5")
+units = "'serrebi-rclone@School.service' 'serrebi-rclone@Work\\x20mail.service'"
+# As at the next login: nothing runs, and the target brings back what is enabled.
+login = run(f"{U} systemctl --user is-enabled {units}; {U} systemctl --user stop {units}; findmnt -t fuse.rclone; echo STOPPED; "
+            f"{U} systemctl --user start default.target; sleep 5; findmnt -rno TARGET -t fuse.rclone; {U} gio mount -l | grep -a Mount; "
+            f"{U} ls '/home/liveuser/Cloud/Work mail' /home/liveuser/Cloud/School")
+back = login.split("STOPPED")[-1]
+check("Two cloud accounts connect at login and show in Caja", login.count("enabled") == 2 and "/home/liveuser/Cloud" not in login.split("STOPPED")[0]
+      and "Work mail -> file" in back and "School -> file" in back and back.count("pear.txt") == 2, login + run("cat /tmp/manager.log"))
+run(f"{U} systemctl --user disable --now {units}; {U} xdotool search --name '^Rclone Manager$' windowactivate --sync; {U} xdotool key Escape; "
+    f"rm -rf /home/liveuser/.config/rclone; sleep 2; ({U} HOME=/home/liveuser RCLONE_CONFIG=/tmp/rclone-test/config setsid serrebios-rclone >/tmp/manager.log 2>&1 </dev/null &)")
+wait_for(active, "Rclone Manager", 15)
 
 # A new account, from the keyboard alone, on a WebDAV server in the VM.
 run(f"""({U} rclone serve webdav /tmp/rclone-test/files --addr 127.0.0.1:8123 --user u --pass secret >/tmp/webdav.log 2>&1 </dev/null &)

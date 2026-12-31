@@ -1,1 +1,2 @@
-SUBSYSTEM=="power_supply", ACTION!="remove", RUN+="/usr/bin/systemctl --no-block restart serrebios-cpu-power.service"
+# Not "restart": a loose charger reports many times in a second, and each time would stop the run before it is done.
+SUBSYSTEM=="power_supply", ACTION!="remove", RUN+="/usr/bin/systemctl --no-block start serrebios-cpu-power.service"

@@ -1,0 +1,2 @@
+# An empty file with this name in /etc/udev/rules.d turns this off.
+ACTION!="remove", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="sd*", SUBSYSTEMS=="usb", RUN+="/usr/local/bin/serrebios-usb-sleep %k"

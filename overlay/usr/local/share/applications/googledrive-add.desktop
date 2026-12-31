@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Add Google Drive account
+Comment=Connect one more Google account, with its own name and folder
+Exec=serrebios-cloud GoogleDrive add
+Icon=folder-remote
+Categories=Network;FileTransfer;
+Keywords=cloud;second;another;accounts;
