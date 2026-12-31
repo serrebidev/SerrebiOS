@@ -147,6 +147,27 @@ class Sounds(unittest.TestCase):
                 Path(folder, "a/sounds.json").write_text(broken)
                 self.assertEqual(load(), {"off": [], "files": {}})
 
+    def test_makes_a_pack_from_a_windows_disk(self):
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, XDG_DATA_HOME=folder + "/data", XDG_DATA_DIRS="/nowhere"):
+            media = Path(folder, "disk/Windows/Media")
+            media.mkdir(parents=True)
+            self.assertEqual(self.sounds["sounds_in"]("windows", folder + "/disk"), {})
+            for name in ("windows logon.wav", "tada.wav", "Windows Hardware Insert.wav"):
+                subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=d=0.1", media / name], check=True)
+            found = self.sounds["sounds_in"]("windows", folder + "/disk")
+            self.assertEqual({event: path.name for event, path in found.items()},
+                             {"desktop-login": "windows logon.wav", "device-added": "Windows Hardware Insert.wav"})
+            self.assertEqual(self.sounds["sounds_in"]("mac", folder + "/disk"), {})
+            for _ in range(2):  # Adding them again replaces the pack.
+                self.sounds["make_pack"]("windows", found)
+            self.assertEqual(self.sounds["packs"](), {"windows": "Windows"})
+            self.assertEqual(sorted(path.name for path in Path(folder, "data/sounds").rglob("*.wav")), ["desktop-login.wav", "device-added.wav"])
+            self.assertEqual([path.name for path in Path(folder, "data/sounds").iterdir()], ["windows"])
+            (media / "tada.wav").write_text("broken")
+            with self.assertRaises(subprocess.CalledProcessError):
+                self.sounds["make_pack"]("windows", {"desktop-login": media / "tada.wav"})
+            self.assertEqual(len(list(Path(folder, "data/sounds").rglob("*.wav"))), 2)  # A failure leaves the old one.
+
     def test_logout_waits_for_the_sound(self):
         """A stand-in session manager ends the session. The answer may only come after the sound."""
         with tempfile.TemporaryDirectory() as folder:

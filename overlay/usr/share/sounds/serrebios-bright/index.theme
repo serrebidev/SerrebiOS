@@ -1,0 +1,7 @@
+[Sound Theme]
+Name=SerrebiOS Bright
+Inherits=ocean,freedesktop
+Directories=stereo
+
+[stereo]
+OutputProfile=stereo

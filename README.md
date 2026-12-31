@@ -160,7 +160,7 @@ Before a release, also run `python3 test-media.py /absolute/path/to/image.iso` o
 
 ## Contributing
 
-After editing the guide, image files or shortcuts, run `python3 make-cheat-sheet.py` and commit the updated text file. Run `python3 make-cheat-sheet.py --check` and `python3 test-cheat-sheet.py` before publishing.
+The sound packs SerrebiOS Bright and SerrebiOS Warm are made by `make-sounds.py`. After editing the guide, image files or shortcuts, run `python3 make-cheat-sheet.py` and commit the updated text file. Run `python3 make-cheat-sheet.py --check` and `python3 test-cheat-sheet.py` before publishing.
 
 Pull requests are welcome on [GitHub](https://github.com/serrebidev/SerrebiOS). If SerrebiOS has been useful to you, open a PR with a fix or feature and I'll review it. [SourceForge](https://sourceforge.net/p/serrebios/code/) has the same source. Releases are on [SourceForge](https://sourceforge.net/projects/serrebios/files/).
 

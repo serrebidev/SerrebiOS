@@ -185,8 +185,12 @@ Whisper can mishear, and it sometimes invents words where there is only music or
 
 SerrebiOS plays a sound when you log in, when you log out, restart or shut down, and when a USB device is connected or disconnected. Open **System Sounds** from app search to change them.
 
-- **Sound pack** chooses the pack. This also changes MATE's own sounds. **Ocean**, from KDE, is the default. Arcade, Coffee House, Country, Orchestra and Woodland come from Sona Linux. If you ever chose a pack in MATE's Sound Preferences, that one stays until you change it here.
+- **Sound pack** chooses the pack. This also changes MATE's own sounds. **Ocean**, from KDE, is the default. SerrebiOS Bright and SerrebiOS Warm are made for SerrebiOS. Arcade, Coffee House, Country, Orchestra and Woodland come from Sona Linux. If you ever chose a pack in MATE's Sound Preferences, that one stays until you change it here.
+- **Add Windows sounds from your Windows disk** makes a Windows pack. Connect the disk first, for example by opening it in Caja. If it isn't found, a window asks for it.
+- **Add Mac sounds from a folder** makes a Mac pack from the Mac's alert sounds, such as Glass, Hero and Submarine. On the Mac, copy the folder Sounds from System, Library to a USB stick, and connect it here. The Mac's startup chime isn't in that folder.
 - Each sound can be turned off, listened to or replaced with your own WAV, OGG, MP3 or FLAC file.
+
+SerrebiOS doesn't include the Windows and Mac sounds, because they belong to Microsoft and Apple. The buttons copy yours, and they stay in your account on this computer.
 
 The login sound plays after you sign in, not while the computer starts. The shutdown sound can hold up a shutdown for five seconds at most. Turn off all four if you want silence.
 

@@ -10,6 +10,7 @@ that has signed up with it. A service that is stopped plays too late, because th
 import configparser
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -24,6 +25,64 @@ EVENTS = {
     "usb-added": ("USB device connected", ("device-added",)),
     "usb-removed": ("USB device disconnected", ("device-removed",)),
 }
+
+
+# Packs made from the sounds of a Windows disk or a Mac that the user has. Those belong to Microsoft and Apple, so
+# SerrebiOS cannot come with them. For each one, the first file that is there is taken.
+OTHERS = {
+    "windows": ("Windows", ("", "Media", "Windows/Media"), {
+        "desktop-login": ("Windows Logon.wav", "Windows XP Startup.wav", "tada.wav"),
+        "desktop-logout": ("Windows Shutdown.wav", "Windows Logoff Sound.wav", "Windows XP Shutdown.wav"),
+        "device-added": ("Windows Hardware Insert.wav", "Windows XP Hardware Insert.wav"),
+        "device-removed": ("Windows Hardware Remove.wav", "Windows XP Hardware Remove.wav"),
+        "dialog-error": ("Windows Critical Stop.wav", "Windows XP Critical Stop.wav", "chord.wav"),
+        "dialog-warning": ("Windows Exclamation.wav", "Windows XP Exclamation.wav"),
+        "dialog-information": ("Windows Background.wav", "Windows XP Ding.wav", "ding.wav"),
+        "message-new-instant": ("Windows Notify Messaging.wav", "Windows Notify.wav", "notify.wav"),
+        "trash-empty": ("Windows Recycle.wav", "recycle.wav")}),
+    "mac": ("Mac", ("", "Sounds", "System/Library/Sounds"), {
+        "desktop-login": ("Hero.aiff",), "desktop-logout": ("Submarine.aiff",), "device-added": ("Glass.aiff",),
+        "device-removed": ("Bottle.aiff",), "dialog-error": ("Basso.aiff",), "dialog-warning": ("Sosumi.aiff",),
+        "dialog-information": ("Ping.aiff",), "message-new-instant": ("Blow.aiff",), "bell": ("Tink.aiff",),
+        "trash-empty": ("Pop.aiff",)}),
+}
+
+
+def sounds_in(kind, place):
+    """The sounds of this kind in a folder, or on a disk: {event: file}."""
+    _, folders, wanted = OTHERS[kind]
+    for folder in folders:
+        try:
+            here = {path.name.casefold(): path for path in Path(place, folder).iterdir()}
+        except OSError:
+            continue
+        found = {event: here[name.casefold()] for event, names in wanted.items() for name in names[::-1] if name.casefold() in here}
+        if found:
+            return found
+    return {}
+
+
+def connected(kind):
+    """The sounds on a disk that is connected now."""
+    with open("/proc/self/mounts") as mounts:
+        places = [line.split()[1].encode().decode("unicode_escape") for line in mounts if line.startswith("/dev/")]
+    return next((found for place in places if (found := sounds_in(kind, place))), {})
+
+
+def make_pack(kind, found):
+    """Copy the sounds into a pack of this user's own. libcanberra cannot read AIFF, so all of them become WAV."""
+    target = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "sounds" / kind
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=target.parent, prefix=".new-") as new:
+        Path(new, "pack/stereo").mkdir(parents=True)
+        for event, path in found.items():
+            subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", f"file:{path}", "-map", "0:a:0", "-c:a", "pcm_s16le",
+                            f"{new}/pack/stereo/{event}.wav"], check=True, stderr=subprocess.PIPE, text=True)
+        Path(new, "pack/index.theme").write_text(f"[Sound Theme]\nName={OTHERS[kind][0]}\nInherits=ocean,freedesktop\n"
+                                                 "Directories=stereo\n\n[stereo]\nOutputProfile=stereo\n")
+        if target.exists():
+            shutil.rmtree(target)
+        Path(new, "pack").rename(target)
 
 
 def load():
@@ -221,6 +280,35 @@ def window():
         named(button, event)
         test(None, event)
 
+    def add(_, kind):
+        title = OTHERS[kind][0]
+        found = connected(kind)
+        if not found:
+            dialog = Gtk.FileChooserDialog(title="Choose the Windows disk" if kind == "windows" else "Choose the folder with the Mac's sounds",
+                                           transient_for=main, action=Gtk.FileChooserAction.SELECT_FOLDER)
+            dialog.add_buttons("_Cancel", Gtk.ResponseType.CANCEL, "_Select", Gtk.ResponseType.ACCEPT)
+            dialog.set_default_response(Gtk.ResponseType.ACCEPT)
+            answer, place = dialog.run(), dialog.get_filename()
+            dialog.destroy()
+            if answer != Gtk.ResponseType.ACCEPT or not place:
+                return
+            found = sounds_in(kind, place)
+        if not found:
+            explain(f"There are no {title} sounds here.",
+                    "Choose a disk with Windows on it, or a copy of its folder Windows, Media." if kind == "windows" else
+                    "On the Mac, copy the folder Sounds from System, Library to a USB stick. Then choose that folder here.")
+            return
+        try:
+            make_pack(kind, found)
+        except (OSError, subprocess.CalledProcessError) as error:
+            explain("The sounds could not be copied.", getattr(error, "stderr", None) or str(error))
+            return
+        if kind not in installed:
+            installed[kind] = title
+            combo.append(kind, title)
+        combo.set_active_id(kind)
+        explain(f"The {title} sounds are added and chosen.", f"{len(found)} sounds were copied. The other sounds come from Ocean.")
+
     main = Gtk.Window(title="System Sounds", default_width=560, border_width=12)
     main.connect("destroy", Gtk.main_quit)
     main.connect("key-press-event", lambda _, event: event.keyval == 0xFF1B and main.destroy())
@@ -234,6 +322,10 @@ def window():
     combo.connect("changed", lambda _: desktop.set_string("theme-name", combo.get_active_id()))
     box.add(Gtk.Label(label="Sound _pack", use_underline=True, mnemonic_widget=combo, xalign=0))
     box.add(combo)
+    for kind, text in (("windows", "Add _Windows sounds from your Windows disk"), ("mac", "Add _Mac sounds from a folder")):
+        button = Gtk.Button(label=text, use_underline=True)
+        button.connect("clicked", add, kind)
+        box.add(button)
     for event, (title, _) in EVENTS.items():
         check = Gtk.CheckButton(label=f"{title}: play a sound", active=event not in settings["off"])
         check.connect("toggled", switched, event)
@@ -245,7 +337,7 @@ def window():
         listen = Gtk.Button(label=f"Listen to the {title} sound")
         listen.connect("clicked", test, event)
         box.add(listen)
-    if len(installed) < 4:
+    if not any(folder.startswith("sona-") for folder in installed):
         box.add(Gtk.Label(label="More packs: install chase-sound-packs from Serrebi apps in the App Store.", wrap=True, xalign=0, selectable=True))
     close = Gtk.Button(label="_Close", use_underline=True)
     close.connect("clicked", lambda _: main.destroy())
