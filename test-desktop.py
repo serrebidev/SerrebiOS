@@ -4,6 +4,7 @@ import os
 import runpy
 import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -140,6 +141,29 @@ class FileSearch(unittest.TestCase):
                 self.find["refresh"]()
                 self.assertEqual([len(self.find["find"](text)[0]) for text in ("[2020]", "[2020]*", "x\\e", "home/music/[2020]")], [1, 1, 1, 1])
                 self.assertEqual(self.find["find"]("-t")[0][0][1], str(home / "Music/It's a -test: 1.mp3"))
+
+    def test_network_shares(self):
+        find = self.find["find"]
+        with tempfile.TemporaryDirectory(dir=Path.home()) as folder:
+            share = Path(folder, "gvfs/smb-share:server=nas,share=my%20music")
+            other = Path(folder, "gvfs/smb-share:server=old,share=x")
+            (share / "Live").mkdir(parents=True)
+            other.mkdir()
+            (share / "Live/concert.mp3").touch()
+            (other / "concert.ogg").touch()
+            values = dict(HOME=folder + "/home", CACHE=Path(folder, "cache/serrebios-find"), SYSTEM=Path("/nowhere"), roots=dict)
+            with patch.dict(find.__globals__, values), patch.dict(os.environ, XDG_RUNTIME_DIR=folder):
+                self.assertEqual(self.find["refresh_shares"](), "")
+                rows, _ = find("concert")
+                self.assertEqual([path for _, path in rows], [str(share / "Live/concert.mp3"), str(other / "concert.ogg")])
+                self.assertTrue(rows[0][0].startswith("concert.mp3, in nas/my music/Live, 0 bytes, "), rows)
+                with patch.dict(find.__globals__, describe=lambda path: time.sleep(5), PATIENCE=0.1):  # A server that does not answer.
+                    self.assertEqual(find("concert")[0][0][0], "concert.mp3, in nas/my music/Live")
+                other.rename(Path(folder, "away"))  # Not connected: not searched, but its index stays.
+                self.assertEqual(self.find["refresh_shares"](), "")
+                self.assertEqual(len(find("concert")[0]), 1)
+                Path(folder, "away").rename(other)
+                self.assertEqual(len(find("concert")[0]), 2)
 
 
 class Sounds(unittest.TestCase):

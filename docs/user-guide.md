@@ -61,6 +61,8 @@ Press **Windows+F** or **Windows+S** to find files and folders by name, as Every
 
 Your home folder and connected disks are read again when you open the window, or when you come back to it after a minute. **F5** does it right away. The first time takes a few seconds. System files come from an index that is renewed once a day on AC power. Cloud folders that are only connected, such as Google Drive, are left out.
 
+Network shares are searched too, such as those of a NAS. Connect to the share in Caja first: press **Ctrl+L**, type `smb://` and the name of the server, and open the share. File Search finds it the next time you open its window. Linda says when it reads the names there for the first time and when it is done. A large NAS can take some minutes, and you can search everything else meanwhile. Shares are read again when you open the window if ten minutes have passed, and **F5** does it right away. The list says the server and the share, as in `nas/music`. Only connected shares are searched, so open yours again after a restart. Shares that the system mounts itself, over SMB or NFS, work the same way.
+
 File Search looks at names only. To search inside files, open **MATE Search Tool** from app search.
 
 ## Windows shortcuts

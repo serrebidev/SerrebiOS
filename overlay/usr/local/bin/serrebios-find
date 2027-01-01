@@ -2,15 +2,20 @@
 """File Search: find files and folders by name while you type, from an index as Everything does on Windows.
 
 plocate does the searching. Its system index is a day old at worst, so this keeps one of its own for the home
-folder and connected disks, which a normal user may make and which takes seconds to bring up to date.
+folder and connected disks, which a normal user may make and which takes seconds to bring up to date. Connected
+network shares have theirs too. A server can be slow or gone, so nothing else waits for those.
 """
+import hashlib
 import os
 import re
+import shutil
+import stat
 import subprocess
 import sys
 import threading
 import time
 from pathlib import Path
+from urllib.parse import unquote
 
 HOME = str(Path.home())
 CACHE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "serrebios-find"
@@ -18,6 +23,8 @@ SYSTEM = Path("/var/lib/plocate/plocate.db")
 SHOWN = 500  # More rows than this make the list slow, and nobody arrows through them.
 LIMIT = 50000  # shortcut: a word in more names than this is ranked from the first ones, and the window says so.
 FRESH = 60  # Seconds before the index is brought up to date again when the window comes to the front.
+FRESH_SHARES = 600  # The same for network shares, where reading the folders is slower.
+PATIENCE = 1  # Seconds to wait for a server to tell the size and date of what was found there.
 
 
 def roots():
@@ -27,6 +34,37 @@ def roots():
         if os.path.isdir(folder) and os.listdir(folder):
             found[name] = folder
     return found
+
+
+def shares():
+    """The connected network shares, those opened in Caja and those mounted by the system, by the name of their index."""
+    connected = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}", "gvfs")
+    try:
+        found = [os.path.join(connected, name) for name in os.listdir(connected) if name.startswith("smb-share:")]
+    except OSError:
+        found = []
+    for line in os.fsdecode(Path("/proc/self/mounts").read_bytes()).splitlines():
+        _, folder, kind, *_ = line.split(" ")
+        if kind in ("cifs", "smb3", "nfs", "nfs4"):
+            found.append(re.sub(r"\\([0-7]{3})", lambda code: chr(int(code[1], 8)), folder))
+    return {hashlib.sha256(os.fsencode(folder)).hexdigest(): folder for folder in found}
+
+
+def refresh_shares():
+    """Bring the indexes of the network shares up to date. One that is not connected keeps its index for the next time."""
+    CACHE.mkdir(mode=0o700, parents=True, exist_ok=True)
+    problem = ""
+    for name, folder in shares().items():
+        database, new = CACHE / f"{name}.db", CACHE / f"{name}.new"
+        if database.exists():
+            shutil.copyfile(database, new)  # updatedb starts from it
+        done = subprocess.run(["nice", "updatedb", "-l", "0", "-U", folder, "-o", str(new), "--prunepaths", ""], capture_output=True, text=True)
+        if not done.returncode and name in shares():
+            new.replace(database)
+        else:  # A share that went away meanwhile looks empty.
+            new.unlink(missing_ok=True)
+            problem = f"{place(folder)}: {done.stderr.strip() or 'The connection was lost.'}"
+    return problem
 
 
 def refresh():
@@ -59,7 +97,7 @@ def pattern(word, whole):
 def command(text):
     """The search for the typed words, all of which must match. A slash searches whole paths, otherwise names count."""
     words = text.split()
-    databases = [str(path) for path in (*(CACHE / f"{name}.db" for name in ("home", "media", "removable")), SYSTEM) if path.exists()]
+    databases = [str(path) for path in (*(CACHE / f"{name}.db" for name in ("home", "media", "removable", *shares())), SYSTEM) if path.exists()]
     if not words or not databases:
         return None
     return ["plocate", "-d", ":".join(databases), "-0", "-i", "-w" if "/" in text else "-b", "-l", str(LIMIT), "--", *(pattern(word, "/" in text) for word in words)]
@@ -72,15 +110,25 @@ def rank(path, first):
             not name.startswith(first), len(name), path)
 
 
+def place(folder):
+    """The folder as the list says it: Home for the home folder, and server/share for a share opened in Caja."""
+    if folder == HOME or folder.startswith(HOME + "/"):
+        return "Home" + folder[len(HOME):]
+    share = re.search(r"/gvfs/smb-share:([^/]*)(.*)", folder, re.S)
+    if not share:
+        return folder
+    parts = dict(part.partition("=")[::2] for part in share[1].split(","))
+    return f"{unquote(parts.get('server', ''))}/{unquote(parts.get('share', ''))}{share[2]}"
+
+
 def describe(path):
     """What the list says about a file, or None when it is gone."""
     try:
         state = os.lstat(path)
     except OSError:
         return None
-    folder = os.path.dirname(path)
-    folder = "Home" + folder[len(HOME):] if folder == HOME or folder.startswith(HOME + "/") else folder
-    if os.path.isdir(path):
+    folder = place(os.path.dirname(path))
+    if stat.S_ISDIR(state.st_mode) or stat.S_ISLNK(state.st_mode) and os.path.isdir(path):
         return f"{os.path.basename(path)}, folder, in {folder}"
     size = float(state.st_size)
     for unit in ("bytes", "kB", "MB", "GB", "TB"):
@@ -89,6 +137,23 @@ def describe(path):
         size /= 1000
     size = f"{size:.0f} {unit}" if unit == "bytes" or size >= 10 else f"{size:.1f} {unit}"
     return f"{os.path.basename(path)}, in {folder}, {size}, {time.strftime('%Y-%m-%d %H:%M', time.localtime(state.st_mtime))}"
+
+
+def ask_servers(paths):
+    """Describe what is on network shares, as far as the servers answer in time."""
+    known, late = {}, threading.Event()
+
+    def work():
+        for path in paths:
+            if late.is_set():
+                break
+            known[path] = describe(path)
+
+    worker = threading.Thread(target=work, daemon=True)
+    worker.start()
+    worker.join(PATIENCE)
+    late.set()
+    return dict(known)
 
 
 def find(text):
@@ -100,9 +165,14 @@ def find(text):
     paths = list(dict.fromkeys(os.fsdecode(path) for path in said.split(b"\0") if path))
     first = text.split()[0].casefold()
     paths.sort(key=lambda path: rank(path, first))
+    remote = tuple(folder + "/" for folder in shares().values())
+    known = ask_servers([path for path in paths if path.startswith(remote)][:SHOWN])
     rows = []
     for path in paths:
-        described = describe(path)
+        if path.startswith(remote):
+            described = known.get(path, f"{os.path.basename(path)}, in {place(os.path.dirname(path))}")
+        else:
+            described = describe(path)
         if described:
             # A name can hold bytes that are not text, which GTK refuses.
             rows.append((described.encode("utf-8", "replace").decode(), path))
@@ -127,7 +197,7 @@ def main():
     gi.require_version("Gdk", "3.0")
     from gi.repository import Gdk, Gio, GLib, Gtk
 
-    state = {"wanted": 0, "timer": 0, "refreshed": 0.0, "busy": False}
+    state = {"wanted": 0, "timer": 0, "refreshed": 0.0, "busy": False, "shares": 0.0, "reading": False, "tried": set()}
     paths = []
 
     def speak(text):
@@ -176,8 +246,37 @@ def main():
             GLib.source_remove(state["timer"])
         state["timer"] = GLib.timeout_add(300, search)
 
+    def update_shares(asked):
+        names = shares()
+        # One that cannot be read never gets an index, so that is said once.
+        first = any(name not in state["tried"] and not (CACHE / f"{name}.db").exists() for name in names)
+        recent = state["shares"] and time.monotonic() - state["shares"] < FRESH_SHARES
+        if not names or state["reading"] or recent and not first and not asked:
+            return
+        state["reading"] = True
+        state["tried"].update(names)
+        if first:
+            speak("Reading the names on your network shares. You can search meanwhile.")
+
+        def finished(problem):
+            state.update(reading=False, shares=time.monotonic())
+            if first or asked:
+                speak(f"A network share could not be read. {problem}" if problem else "The network shares are up to date.")
+            if entry.get_text().strip():
+                search(aloud=(first or asked) and not problem)
+
+        def work():
+            try:
+                problem = refresh_shares()
+            except OSError as error:
+                problem = str(error)
+            GLib.idle_add(finished, problem)
+
+        threading.Thread(target=work, daemon=True).start()
+
     def update(*_, asked=False):
         """Bring the index up to date in the background and search again."""
+        update_shares(asked)
         if state["busy"] or not asked and time.monotonic() - state["refreshed"] < FRESH and state["refreshed"]:
             return
         state["busy"] = True

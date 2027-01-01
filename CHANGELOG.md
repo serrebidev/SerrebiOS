@@ -2,6 +2,10 @@
 
 What's new in each release, newest first. If something here sounds useful, the [user guide](docs/user-guide.md) explains how to use it.
 
+## Desktop update for installed systems, January 1, 2027
+
+- **File Search finds files on a NAS and other network shares.** Open the share in Caja, and its files are in the results with everything else. A slow server does not hold up the rest. See [File Search](docs/user-guide.md#file-search).
+
 ## Desktop update for installed systems, December 31, 2026
 
 - **File Search** is new. Press **Windows+F** and type a part of a name: the results come while you type, as in Everything on Windows. It reads your home folder and connected disks again each time you open it, so new files are there. MATE Search Tool is still in the menu for searching inside files. See [File Search](docs/user-guide.md#file-search).
