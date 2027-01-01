@@ -56,8 +56,9 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	# Online Accounts is optional on upgrade but required on the image.
 	dnf -y install serrebios-desktop serrebios-gvfs-google "${image_apps[@]}"
 	# The panel with labels for Linda, from the same repository.
+	# The power manager that keeps the brightness chosen on battery.
 	# And the installer that names each disk, and asks before it erases one.
-	dnf -y upgrade mate-panel mate-panel-libs libwnck3 mate-media anaconda-webui
+	dnf -y upgrade mate-panel mate-panel-libs libwnck3 mate-media mate-power-manager anaconda-webui
 	zcat /usr/share/cockpit/anaconda-webui/index.js.gz | grep anaconda-disk-confirmation >/dev/null
 	/usr/libexec/serrebios-linda-install
 	# Linda's voice is SerrebiOS's voice: speech that does not choose a module or a

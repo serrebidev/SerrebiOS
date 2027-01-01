@@ -258,7 +258,7 @@ Programs and tools:
 
 Ctrl+Alt+Escape still moves between the panels. Ctrl+Alt+Tab used to do that too, but now it opens the window list.
 
-On laptops such as the Lenovo IdeaPad Slim 3 15IRU8, Windows+Fn+Up and Windows+Fn+Down change the volume, and Windows+Fn+Left and Windows+Fn+Right change the screen brightness. On that laptop, the right Control key is the Applications key, which opens the context menu.
+On laptops such as the Lenovo IdeaPad Slim 3 15IRU8, Windows+Fn+Up and Windows+Fn+Down change the volume, and Windows+Fn+Left and Windows+Fn+Right change the screen brightness. The brightness you choose stays after a restart, and on battery it is kept separately from the one on the charger unless you go above that. On that laptop, the right Control key is the Applications key, which opens the context menu.
 
 Windows that say nothing
 
