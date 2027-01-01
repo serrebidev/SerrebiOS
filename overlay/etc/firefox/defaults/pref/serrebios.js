@@ -1,0 +1,30 @@
+// Less visual clutter and promotion for a screen reader. These are only defaults: Settings and about:config still
+// change them. A policies.json would do the same, but then Firefox says an organization manages it.
+pref("browser.aboutwelcome.enabled", false);
+pref("browser.ml.chat.enabled", false);
+pref("browser.ml.linkPreview.optin", false);
+pref("browser.newtabpage.activity-stream.asrouter.userprefs.cfr.addons", false);
+pref("browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features", false);
+pref("browser.newtabpage.activity-stream.feeds.section.highlights", false);
+pref("browser.newtabpage.activity-stream.feeds.section.topstories", false);
+pref("browser.newtabpage.activity-stream.newtabWallpapers.enabled", false);
+pref("browser.newtabpage.activity-stream.showSearch", false);
+pref("browser.newtabpage.activity-stream.showSponsored", false);
+pref("browser.newtabpage.activity-stream.showSponsoredCheckboxes", false);
+pref("browser.newtabpage.activity-stream.showSponsoredTopSites", false);
+pref("browser.newtabpage.activity-stream.showWeather", false);
+pref("browser.newtabpage.activity-stream.widgets.enabled", false);
+pref("browser.newtabpage.activity-stream.widgets.weather.enabled", false);
+pref("browser.preferences.moreFromMozilla", false);
+pref("browser.search.visualSearch.featureGate", false);
+pref("browser.smartwindow.enabled", false);
+pref("browser.tabs.groups.hoverPreview.enabled", false);
+pref("browser.tabs.groups.smart.userEnabled", false);
+pref("browser.tabs.hoverPreview.enabled", false);
+pref("browser.urlbar.suggest.quicksuggest.all", false);
+pref("browser.urlbar.suggest.quicksuggest.sponsored", false);
+pref("browser.urlbar.trending.featureGate", false);
+pref("datareporting.healthreport.uploadEnabled", false);
+pref("datareporting.policy.firstRunURL", "");
+pref("datareporting.usage.uploadEnabled", false);
+pref("media.videocontrols.picture-in-picture.video-toggle.enabled", false);

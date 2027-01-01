@@ -275,6 +275,9 @@ class Browsers(unittest.TestCase):
             preferences, local = brave / "Default/Preferences", brave / "Local State"
             preferences.parent.mkdir(parents=True)
             preferences.write_text('{"brave":{"new_tab_page":{"show_clock":true}},"other":"é"}')
+            chosen = brave / "Profile 1/Preferences"
+            chosen.parent.mkdir()
+            chosen.write_text('{"default_search_provider_data":{"template_url_data":{"short_name":"DuckDuckGo"}}}')
             broken = Path(folder) / "google-chrome/Default/Preferences"
             broken.parent.mkdir(parents=True)
             broken.write_text("{")
@@ -287,6 +290,8 @@ class Browsers(unittest.TestCase):
                 self.assertEqual(saved["other"], "é")
                 self.assertTrue(saved["brave"]["new_tab_page"]["show_clock"])
                 self.assertFalse(saved["brave"]["new_tab_page"]["show_stats"])
+                self.assertIn("guid", saved["default_search_provider"])
+                self.assertNotIn("default_search_provider", json.loads(chosen.read_text()))
                 self.assertFalse(json.loads(local.read_text())["browser"]["hovercard"]["memory_usage_enabled"])
                 self.assertEqual(broken.read_text(), "{")
                 self.assertFalse((Path(folder) / "microsoft-edge").exists())
@@ -294,11 +299,9 @@ class Browsers(unittest.TestCase):
                 defaults["main"]()
                 self.assertFalse(local.exists())
 
-    def test_policies_are_valid(self):
-        files = [*(BIN.parents[2] / "etc").glob("**/policies/**/*.json")]
-        self.assertEqual(len(files), 6)
-        for file in files:
-            json.loads(file.read_text())
+    def test_no_policies(self):
+        """With one, the browser says that an organization manages it."""
+        self.assertEqual([*(BIN.parents[2] / "etc").glob("**/policies")], [])
 
 
 if __name__ == "__main__":

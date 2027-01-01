@@ -1,8 +1,9 @@
 #!/usr/bin/python3 -I
-"""Once per account and browser, hide clutter that has no policy in Brave, Chrome and Edge.
+"""Once per account and browser, hide clutter in Brave, Chrome and Edge. Google is Brave's default search engine.
 
-Runs before the desktop starts, because a running browser overwrites its files. Browsers store only what was
-changed, so a setting that is already there was somebody's choice and stays.
+These are ordinary settings, because with a policy the browser says an organization manages it. Runs before the
+desktop starts, because a running browser overwrites its files. Browsers store only what was changed, so a setting
+that is already there was somebody's choice and stays.
 """
 import json
 import os
@@ -10,25 +11,46 @@ import shutil
 import sys
 from pathlib import Path
 
-VERSION = "1"
-QUIET_TABS = {"browser": {"hovercard": {"memory_usage_enabled": False}}}  # else it is in the name of each tab
+VERSION = "2"
+GOOGLE = {"default_search_provider": {"guid": "485bf7d3-0215-45af-87dc-538868000001"}}
+LOCAL = {
+    "browser": {"hovercard": {"memory_usage_enabled": False}, "promotions_enabled": False},  # memory is in tab names
+    "user_experience_metrics": {"reporting_enabled": False},
+}
 BROWSERS = {
-    "brave-browser": ("BraveSoftware/Brave-Browser", {
+    "brave-browser": ("BraveSoftware/Brave-Browser", GOOGLE | {
         "bookmark_bar": {"show_tab_groups": False},
         "tab_search": {"pinned_to_tabstrip": False},
         "brave": {
             "show_side_panel_button": False,
+            "ai_chat": {"autocomplete_provider_enabled": False, "context_menu_enabled": False,
+                        "show_toolbar_button": False},
             "brave_search": {"show-ntp-search": False, "show-ntp-chat": False},
+            "brave_vpn": {"show_button": False},
             "new_tab_page": dict.fromkeys((
                 "show_background_image", "show_branded_background_image", "show_brave_news", "show_brave_vpn",
                 "show_clock", "show_rewards", "show_stats", "show_together"), False),
+            "playlist": {"enabled": False},
+            "rewards": {"show_brave_rewards_button_in_location_bar": False},
+            "today": {"should_show_toolbar_button": False},
+            "wallet": {"show_wallet_icon_on_toolbar": False},
         },
-    }, QUIET_TABS | {"brave": {"ad_block": {"regional_filters": {
-        "67E792D4-AE03-4D1A-9EDE-80E01C81F9B8": {"enabled": True},  # annoying distractions
-        "690FF3B4-8B6B-4709-8505-FEC6643D7BD9": {"enabled": True},  # newsletter popups
-    }}}}),
-    "google-chrome-stable": ("google-chrome", {"tab_search": {"pinned_to_tabstrip": False}}, QUIET_TABS),
-    "microsoft-edge-stable": ("microsoft-edge", {}, QUIET_TABS),
+    }, LOCAL | {"brave": {
+        "p3a": {"enabled": False, "notice_acknowledged": True},
+        "stats": {"reporting_enabled": False},
+        "ad_block": {"regional_filters": {
+            "67E792D4-AE03-4D1A-9EDE-80E01C81F9B8": {"enabled": True},  # annoying distractions
+            "690FF3B4-8B6B-4709-8505-FEC6643D7BD9": {"enabled": True},  # newsletter popups
+        }},
+    }}),
+    "google-chrome-stable": ("google-chrome", {
+        "NewTabPage": {"ModulesVisible": False, "ToolChipsVisible": False},
+        "glic": {"pinned_to_tabstrip": False},
+        "omnibox": {"show_ai_mode_omnibox_button": False, "show_google_lens_shortcut": False},
+        "tab_search": {"pinned_to_tabstrip": False},
+    }, LOCAL),
+    # Edge resets the search engine and the news feed. Only a policy holds there.
+    "microsoft-edge-stable": ("microsoft-edge", {"ntp": {"enable_app_launcher": False}}, LOCAL),
 }
 
 
@@ -46,6 +68,8 @@ def add(settings, new):
 
 def update(path, new):
     settings = json.loads(path.read_text()) if path.exists() else {}
+    if settings.get("default_search_provider_data"):  # a search engine was chosen
+        new = {key: value for key, value in new.items() if key != "default_search_provider"}
     if add(settings, new):
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         temporary = path.with_name(path.name + ".serrebios")

@@ -570,14 +570,15 @@ The rest come from Flathub, once, and Software Updates keeps them current. To pr
 
 ### Quieter browsers
 
-Firefox, Brave, Chrome and Microsoft Edge start without features that are mostly visual or promotional, so there is less to pass with a screen reader. Google is the default search engine in all of them, and you can choose another in the browser's settings.
+Firefox, Brave, Chrome and Microsoft Edge start without some features that are mostly visual or promotional, so there is less to pass with a screen reader. Google is the default search engine in Firefox, Brave and Chrome.
 
-- **Firefox:** no news stories, weather, widgets, sponsored items, wallpapers, AI chatbot or tips. Your shortcuts stay on the new tab page.
-- **Brave:** no Rewards, Wallet, Leo, News, Talk, Playlist or VPN offers. The new tab page has no search box, so type in the address bar, where you already are in a new tab. Shields also blocks annoyances and newsletter popups. Speedreader is still there for reading an article without the rest of the page.
-- **Chrome and Edge:** no shopping offers or promotions, and less on the new tab page.
+- **Firefox:** no news stories, weather, widgets, sponsored items, wallpapers, AI chatbot, tips or picture-in-picture button. Your shortcuts stay on the new tab page.
+- **Brave:** the buttons for Rewards, Wallet, Leo, News, VPN and the sidebar are hidden. The new tab page has no search box, so type in the address bar, where you already are in a new tab. Shields also blocks annoyances and newsletter popups. Speedreader is still there for reading an article without the rest of the page.
+- **Chrome:** no AI Mode, Gemini or tab search button, and no cards on the new tab page.
 - **Brave, Chrome and Edge:** tab names no longer include how much memory a tab uses.
+- **Edge:** keeps its news feed and Bing. Microsoft only lets an organization turn those off, and then Edge says an organization manages it. You can change both in Edge's settings.
 
-The browsers say they are managed by your organization. That is SerrebiOS. In Firefox's settings you can turn most of this back on, and the rest is in `/etc/firefox/policies/policies.json`. In the others, the features are locked off. To unlock them, for example in Brave, run `sudo nano /etc/brave/policies/managed/serrebios.json`, delete the line of the feature, make sure the last line before the closing brace has no comma, and restart the browser. Chrome's file is in `/etc/opt/chrome/policies/managed` and Edge's in `/etc/opt/edge/policies/managed`. The other changes happen once for each account and never replace a setting you made yourself.
+These are ordinary settings, and you can change them. Most are in the browser's settings. In Firefox the rest are in `about:config`, and the list is in `/etc/firefox/defaults/pref/serrebios.js`. In the other browsers they are set once for each account, and a setting you made yourself is never replaced.
 
 ## Tor Browser
 

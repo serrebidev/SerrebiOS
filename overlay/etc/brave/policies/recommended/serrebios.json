@@ -1,6 +1,0 @@
-{
-  "DefaultSearchProviderEnabled": true,
-  "DefaultSearchProviderKeyword": "google.com",
-  "DefaultSearchProviderName": "Google",
-  "DefaultSearchProviderSearchURL": "https://www.google.com/search?q={searchTerms}"
-}
