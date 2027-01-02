@@ -1241,7 +1241,7 @@ makers = [name for names, _ in space["DEVELOPERS"].values() for name in names]
 topics = [name for group, both in space["CATEGORIES"].items() if group not in space["DEVELOPERS"] for names in both for name in names]
 ours = subprocess.run(["dnf5", "-q", "--repo=serrebios", "repoquery", "--qf", "%{name}\\n"], capture_output=True, text=True).stdout.split()
 prefixes = ("serrebi-", "serrebios-", "mason-", "orinks-", "trypsynth-", "brynify-", "getlinda-", "chase-", "onj-", "ashu-", "nick-", "matalvernaz-")
-helpers = {"serrebios-desktop", "serrebios-gvfs-google", "serrebi-hearthstone-deps", "getlinda-linda-keyd"}
+helpers = {"serrebios-desktop", "serrebios-gvfs-google", "serrebios-backgrounds", "serrebi-hearthstone-deps", "getlinda-linda-keyd"}
 wrong = [name for name in {*ours} - helpers if name.startswith(prefixes)
          and (topics.count(name) != 1 or sum(fnmatch.fnmatch(name, x) for x in makers) != 1)]
 print("GROUPED", len(ours) > 50, sorted({name for name in topics if topics.count(name) > 1 or "*" in name}), sorted(wrong))
@@ -1279,7 +1279,7 @@ t() { xdotool key --delay 40 $1; until_is "$2" || { echo "BAD $1 gave $(w), not 
 is() { xprop -id $(xdotool search --onlyvisible --class pluma | tail -1) _NET_WM_STATE WM_STATE | grep -q "$2" || echo "BAD $1: $(w) is not $2"; }
 setsid pluma >/dev/null 2>&1 & until_is "*Pluma*" || echo BAD pluma; setsid mate-calc >/dev/null 2>&1 & until_is "Calculator*" || echo BAD calculator
 C="Calculator*"; D="Desktop*"
-t super+e "Computer*"; t alt+F4 "$C"; t super+r "Run App*"; t Escape "$C"; t super+f "Search*"; t alt+F4 "$C"; t super+s "Search*"; t alt+F4 "$C"
+t super+e "Computer*"; t alt+F4 "$C"; t super+r "Run App*"; t Escape "$C"; t super+f "File Search*"; t alt+F4 "$C"; t super+s "File Search*"; t alt+F4 "$C"
 t super+i "Control*"; t alt+F4 "$C"; t super+u "Assistive*"; t alt+F4 "$C"; t super+Pause "System*"; t alt+F4 "$C"; t ctrl+shift+Escape "System*"; t alt+F4 "$C"
 t ctrl+Escape "Applications*"; t ctrl+Escape "$C"; t ctrl+alt+t "*Terminal*"; t alt+F4 "$C"; t ctrl+alt+Tab "Windows*"; t Return "*Pluma*"; t alt+Tab "$C"
 t ctrl+alt+Delete "Security*"; t Escape "$C"; t super+d "$D"; t super+d "$C"; t super+m "$D"; t alt+F4 "*\[Mate-session]"; t Escape "$D"; t shift+super+m "$C"
