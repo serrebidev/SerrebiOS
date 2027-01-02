@@ -131,6 +131,7 @@ test -s "$(find /work/out -name "*.iso" -print -quit)"
 rm -rf /work/out-build
 '
 test -s "$(find "$WORK/out" -name '*.iso' -print -quit)"
-rm -rf -- "$evolution_rpms"
+# The container wrote these as root; remove them as root too, or the build fails at the last step.
+docker run --rm -v "$WORK:/work:z" fedora:$RELEASE rm -rf /work/kiwi-desc/root/var/tmp/serrebios-evolution-rpms
 ls -la "$WORK/out"
 echo "== Build completed in $(($(date +%s) - started)) seconds"
