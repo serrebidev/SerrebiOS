@@ -10,6 +10,8 @@ What's new in each release, newest first. If something here sounds useful, the [
 
 - **Less running in the background.** The file indexer still keeps its index up to date, but at the lowest priority, so it never slows the desktop down. The picture viewer, the help browser, the stock Fedora wallpapers and the Breeze and Bluecurve icon themes are gone, and three programs no longer start at login: the location demo, the installer leftover and Evolution alarm pop-ups. Printing stays as it was.
 
+- **Remove Applications cannot break the machine from its Applications view.** That view names apps as the menu names them, and it never offers the pieces SerrebiOS cannot run without: the login screen, the desktop, sound, speech, the screen readers, everything in /etc/dnf/protected.d, and whatever those packages need. Removing a wallpaper package once removed the login manager and the whole session with it; from this view, that cannot happen. All packages still lists everything, with Fedora's own protection as the guard there.
+
 - **File Search finds files on a NAS and other network shares.** Open the share in Caja, and its files are in the results with everything else. A slow server does not hold up the rest. See [File Search](docs/user-guide.md#file-search).
 
 ## Desktop update for installed systems, December 31, 2026

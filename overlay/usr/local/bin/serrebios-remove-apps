@@ -6,7 +6,14 @@ Flatpaks, the Debian, Ubuntu, Arch and Arch AUR containers, and snaps.
 The list opens showing applications only: desktop applications, Flatpak
 apps, application snaps, and the container packages that provide a desktop
 application. The Show control switches to all packages, libraries and
-runtimes included. Check any set, press Remove once, and the removals run
+runtimes included. The applications view never offers the packages a
+machine cannot lose (everything /etc/dnf/protected.d names, a built-in
+list covering the login manager, the desktop, the sound stack, speech and
+the screen readers, and whatever those packages require by name): removing
+a wallpaper package once removed lightdm and the whole session with it,
+and this view exists so that cannot happen from here. Those packages stay
+listed under All packages, where dnf's own protection is the guard.
+Check any set, press Remove once, and the removals run
 in MATE Terminal (the App Store's privilege pattern) while this window
 collects the result of each one and reports what was removed and what
 failed, out loud and in the status line. Nothing here confirms item by item.
@@ -42,6 +49,56 @@ CONTAINERS = {
 NAME = re.compile(r"[a-zA-Z0-9_+][a-zA-Z0-9._+-]*\Z")
 FLATPAK_REF = re.compile(r"(app|runtime)/[\w.-]+/[\w-]+/[\w.-]+\Z")
 SNAP_NAME = re.compile(r"[a-z0-9][a-z0-9-]*\Z")
+
+# Packages the applications view never offers, built in so the view is
+# safe even on a system where /etc/dnf/protected.d has no SerrebiOS file:
+# the login manager and greeter, the session and desktop, the sound stack,
+# speech, the screen readers, networking, the package manager itself, and
+# the package that carries this app and the rest of the SerrebiOS desktop.
+CRITICAL = {
+    "lightdm", "lightdm-gtk", "slick-greeter", "mate-session-manager",
+    "mate-desktop", "marco", "pipewire", "pipewire-alsa",
+    "pipewire-pulseaudio", "wireplumber", "speech-dispatcher", "orca",
+    "brltty", "getlinda-linda", "NetworkManager", "xorg-x11-server-Xorg",
+    "serrebios-desktop", "dnf", "dnf5",
+}
+
+
+def protected_names():
+    """Every system package name the applications view must never offer.
+
+    The names in /etc/dnf/protected.d and the built-in list, plus whatever
+    those packages require by plain package name: removing a piece the
+    login manager or the desktop needs by name breaks them just as surely
+    as removing the packages themselves. Soname and file requirements are
+    skipped on purpose; the plain names are the exact part, and dnf's own
+    protected.d guard stays as the backstop for everything else.
+    """
+    names = set(CRITICAL)
+    for path in sorted(Path("/etc/dnf/protected.d").glob("*.conf")):
+        try:
+            lines = path.read_text(errors="replace").splitlines()
+        except OSError:
+            continue
+        for line in lines:
+            name = line.strip()
+            if name and not name.startswith("#") and NAME.fullmatch(name):
+                names.add(name)
+    try:
+        import rpm
+
+        headers = list(rpm.TransactionSet().dbMatch())
+        installed = {header["name"] for header in headers}
+        blocked = set(names)
+        for header in headers:
+            if header["name"] not in names:
+                continue
+            for need in header["requirename"] or ():
+                if NAME.fullmatch(need) and need in installed:
+                    blocked.add(need)
+        return blocked
+    except Exception:
+        return names
 
 
 def output(command, timeout=300):
@@ -109,32 +166,41 @@ def message(text, detail=""):
 # the listing validated. is_application follows each source's own notion of
 # an application and drives the Applications / All packages filter.
 
-def system_app_keys():
-    """name.arch of every package that owns a desktop entry the menus show."""
+def system_apps():
+    """name.arch → the menu name of the application, for every package
+    that owns a desktop entry the menus show."""
     import rpm
     from gi.repository import GioUnix
 
     db = rpm.TransactionSet()
-    keys, seen = set(), set()
+    apps, seen = {}, set()
     for base in ("/usr/share/applications", "/usr/local/share/applications"):
         for path in sorted(Path(base).glob("*.desktop")):
             if path.name in seen:
                 continue
             seen.add(path.name)
-            app = GioUnix.DesktopAppInfo.new_from_filename(str(path))
+            try:
+                app = GioUnix.DesktopAppInfo.new_from_filename(str(path))
+            except Exception:
+                continue
             if not app or not app.should_show():
                 continue
             owner = next(iter(db.dbMatch("basenames", str(path))), None)
             if owner:
-                keys.add(f"{owner['name']}.{owner['arch']}")
-    return keys
+                key = f"{owner['name']}.{owner['arch']}"
+                apps.setdefault(key, app.get_display_name())
+    return apps
 
 
 def system_rows():
     try:
-        apps = system_app_keys()
+        apps = system_apps()
     except Exception:
-        apps = set()
+        apps = {}
+    try:
+        blocked = protected_names()
+    except Exception:
+        blocked = set(CRITICAL)
     found = {}
     for line in output(["dnf5", "-q", "repoquery", "--userinstalled",
                         "--queryformat=%{name}.%{arch}|%{evr}|%{summary}\n"]):
@@ -149,10 +215,17 @@ def system_rows():
     rows = []
     for key in sorted(found, key=str.casefold):
         version, summary = found[key]
-        detail = ", ".join(filter(None, [key, version, summary]))
+        name = key.rsplit(".", 1)[0]
+        # A protected package is never an application here, however many
+        # menu entries it owns: it stays listed under All packages only.
+        is_app = key in apps and name not in blocked
+        if is_app:
+            detail = ", ".join(filter(None, [apps[key], version, key]))
+        else:
+            detail = ", ".join(filter(None, [key, version, summary]))
         rows.append((key, detail,
                      ["sudo", "/usr/bin/dnf5", "remove", "-y", "--no-autoremove", key],
-                     key in apps))
+                     is_app))
     return rows
 
 

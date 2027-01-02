@@ -443,7 +443,7 @@ describarr, Nextup and buskarr have no window. Their settings and commands are i
 
 Open **Remove Applications** from the MATE menu when you want something gone. It lists what's installed from every source the App Store knows: system packages, Flatpaks, Debian, Ubuntu, Arch, the Arch AUR, and Snap. Each line names its source.
 
-- **Applications** (Alt+A) is where the list opens: desktop applications, Flatpak apps and application snaps only, with no libraries, runtimes or system pieces.
+- **Applications** (Alt+A) is where the list opens: desktop applications, Flatpak apps and application snaps only, with no libraries, runtimes or system pieces. Applications are named as the menu names them, not by package name. The pieces the machine cannot lose (the login screen, the desktop, sound, speech, the screen readers), everything named in /etc/dnf/protected.d, and whatever those packages need are never offered here, so an app removed from this view cannot take the machine with it.
 - **All packages** (Alt+P) shows everything, including those pieces.
 - **Name** (Alt+N) takes part of a name and shortens the list.
 - Move with the arrow keys and press Space to check or uncheck an app.
@@ -452,7 +452,7 @@ Open **Remove Applications** from the MATE menu when you want something gone. It
 
 Every package can be removed this way, including the apps SerrebiOS downloads after the first startup, such as Bitwarden, Discord, Microsoft Edge, Signal and Portal for Teams. If you remove one, it stays removed: nothing downloads it again.
 
-Fedora itself protects a few packages, such as the boot loader and the package manager's own pieces, and refuses to remove them. Remove Applications reports those as failed, with Fedora's reason, instead of hiding them.
+Fedora itself protects a few packages, such as the boot loader and the package manager's own pieces, and refuses to remove them. In All packages, Remove Applications reports those as failed, with Fedora's reason, instead of hiding them.
 
 ## Debian programs
 
