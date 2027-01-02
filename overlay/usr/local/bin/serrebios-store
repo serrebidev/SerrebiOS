@@ -74,7 +74,7 @@ CATEGORIES = {
                "serrebi-hearthstone-stage", "serrebi-united-minecraft", "serrebios-umu-launcher", "steam", "serrebios-civ5-access", "serrebios-sfv-access", "serrebios-game-access", "serrebios-forza-motorsport", "serrebios-shadow-rine", "serrebios-mtg-arena", "serrebios-prism-bridge", "serrebios-steam-access", "lutris", "serrebios-antimicrox", "frotz", "nethack",
                "gnuchess", "gnome-chess", "dosbox-staging", "scummvm"),
               ("org.gnome.Chess", "io.github.dosbox-staging", "org.scummvm.ScummVM")),
-    "Graphics and scanning": (("simple-scan", "gimp", "inkscape", "krita", "blender"),
+    "Graphics and scanning": (("simple-scan", "gimp", "inkscape", "krita"),
                               ("org.gnome.SimpleScan", "org.gimp.GIMP", "org.inkscape.Inkscape", "org.kde.krita")),
     "Money and accounts": (("gnucash", "homebank", "kmymoney"), ("org.gnucash.GnuCash", "org.kde.kmymoney")),
     "Music, radio and podcasts": (("serrebi-blindradio", "mason-fastplay", "serrebios-fauxdacious", "serrebios-osara",

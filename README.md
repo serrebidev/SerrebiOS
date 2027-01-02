@@ -93,7 +93,7 @@ The games themselves aren't included. SerrebiOS installs and connects them, and 
 - [Accessible browser games](docs/user-guide.md#browser-games), such as Cookie Clicker and Trimps, open in windows of their own.
 - [Forza Motorsport](docs/user-guide.md#forza-motorsport) has a setup too. It is experimental. The guide says for each game what has been tested.
 - The [Minecraft](docs/minecraft.md) launcher shortcut with the United Minecraft mod, and [Hearthstone helpers](docs/hearthstone.md).
-- AntiMicroX plays keyboard games with a gamepad. Lutris, Blender and Godot install themselves the first time you open them.
+- AntiMicroX plays keyboard games with a gamepad. Lutris and Godot install themselves the first time you open them.
 
 ### Hardware, network and updates
 

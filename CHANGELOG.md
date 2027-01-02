@@ -4,6 +4,8 @@ What's new in each release, newest first. If something here sounds useful, the [
 
 ## Desktop update for installed systems, January 1, 2027
 
+- **Blender is gone.** Its menu entry and its App Store listing are removed. Installing Blender also pulled in the ROCm compute libraries, over 2 GB that nothing else on SerrebiOS used.
+
 - **File Search finds files on a NAS and other network shares.** Open the share in Caja, and its files are in the results with everything else. A slow server does not hold up the rest. See [File Search](docs/user-guide.md#file-search).
 
 ## Desktop update for installed systems, December 31, 2026
