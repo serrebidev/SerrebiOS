@@ -66,12 +66,13 @@ pkgs() { sed 's/\r$//' "$@" | grep -v -E '^(#|$)' | sed 's#.*#\t\t<package name=
 		libavutil-free libswresample-free libswscale-free mesa-va-drivers mesa-vulkan-drivers; do
 		printf '\t\t<ignore name="%s"/>\n' "$p"
 	done
-	# Marco handles workspace shortcuts. The stock Fedora backgrounds go too: mate-desktop
-	# hard-requires f40-backgrounds-mate and lightdm-gtk hard-requires
-	# desktop-backgrounds-compat, but serrebios-backgrounds from the SerrebiOS
-	# repository provides all four names and ships only the one background file
-	# the greeter reads, so the solve keeps lightdm and mate-desktop without
-	# the wallpaper payloads.
+	# Marco handles workspace shortcuts. The stock Fedora backgrounds take part
+	# in the solve and are swapped out afterwards: mate-desktop hard-requires
+	# f40-backgrounds-mate and lightdm-gtk hard-requires desktop-backgrounds-compat,
+	# and the SerrebiOS repository is not one of the solver's repositories, so the
+	# stub cannot satisfy the solve. config-hook installs serrebios-backgrounds,
+	# which provides all four names and conflicts with the real packages, so dnf
+	# removes the wallpaper payloads and keeps lightdm and mate-desktop.
 	for p in compiz compiz-manager compiz-plugins-experimental compiz-plugins-extra compiz-plugins-main \
 		emerald emerald-themes fusion-icon ccsm simple-ccsm compizconfig-python libcompizconfig compiz-bcop \
 		mate-backgrounds f38-backgrounds-base f38-backgrounds-mate f38-backgrounds-extras-base \
@@ -80,8 +81,7 @@ pkgs() { sed 's/\r$//' "$@" | grep -v -E '^(#|$)' | sed 's#.*#\t\t<package name=
 		mlxsw_spectrum-firmware mrvlprestera-firmware \
 		blivet-gui gucharmap dconf-editor setroubleshoot setroubleshoot-plugins \
 		abrt-gui abrt-desktop alsa-tools eom yelp gnome-user-docs \
-		f40-backgrounds-base f40-backgrounds-mate f45-backgrounds-base \
-		desktop-backgrounds-compat breeze-icon-theme bluecurve-icon-theme; do
+		breeze-icon-theme bluecurve-icon-theme; do
 		printf '\t\t<ignore name="%s"/>\n' "$p"
 	done
 	echo '	</packages>'
