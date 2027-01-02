@@ -8,6 +8,8 @@ What's new in each release, newest first. If something here sounds useful, the [
 
 - **The menus are shorter.** Gone: the pro sound-card tools (Echomixer, Envy24 Control, HDSP Mixer and their relatives), blivet-gui, Character Map, dconf Editor, SELinux Troubleshooter and the Problem Reporting windows. No longer shown: Wine's own applets (Minesweeper, Wordpad, Regedit, Help, OLE Viewer), the GTK demos and icon browsers, and a few other entries nobody opens. Every language and input method stays as it was, and XTerm is still there for Fenrir Terminal, it just has no menu entry of its own.
 
+- **Less running in the background.** The file indexer still keeps its index up to date, but at the lowest priority, so it never slows the desktop down. The picture viewer, the help browser, the stock Fedora wallpapers and the Breeze and Bluecurve icon themes are gone, and three programs no longer start at login: the location demo, the installer leftover and Evolution alarm pop-ups. Printing stays as it was.
+
 - **File Search finds files on a NAS and other network shares.** Open the share in Caja, and its files are in the results with everything else. A slow server does not hold up the rest. See [File Search](docs/user-guide.md#file-search).
 
 ## Desktop update for installed systems, December 31, 2026

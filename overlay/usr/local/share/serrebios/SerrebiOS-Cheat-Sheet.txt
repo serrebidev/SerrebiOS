@@ -1154,9 +1154,12 @@ Hidden (disabled) — xterm.desktop
 Hidden (disabled) — yad-icon-browser.desktop
 
 etc/xdg/autostart
+Hidden (disabled) — geoclue-demo-agent.desktop
 Linda Wine setup — Prepare the default Wine prefix for Linda
 Linda — Linda screen reader
+Hidden (disabled) — liveinst-setup.desktop
 Orca Screen Reader (disabled) — orca-autostart.desktop
+Hidden (disabled) — org.gnome.Evolution-alarm-notify.desktop
 SerrebiOS Cheat Sheet — Show the keyboard shortcuts and user guide at the first login
 Volume and brightness announcements — Tell the screen reader the level after its keys are pressed
 Windows key application search — serrebios-launcher.desktop
@@ -1662,9 +1665,12 @@ overlay/etc/udev/rules.d/70-serrebios-kraken.rules
 overlay/etc/udev/rules.d/91-serrebios-cpu-power.rules
 overlay/etc/wireplumber/wireplumber.conf.d/50-serrebios-hdmi-last.conf
 overlay/etc/wireplumber/wireplumber.conf.d/51-serrebios-volume.conf
+overlay/etc/xdg/autostart/geoclue-demo-agent.desktop
 overlay/etc/xdg/autostart/linda-wine-setup.desktop
 overlay/etc/xdg/autostart/linda.desktop
+overlay/etc/xdg/autostart/liveinst-setup.desktop
 overlay/etc/xdg/autostart/orca-autostart.desktop
+overlay/etc/xdg/autostart/org.gnome.Evolution-alarm-notify.desktop
 overlay/etc/xdg/autostart/serrebios-cheat-sheet.desktop
 overlay/etc/xdg/autostart/serrebios-key-announce.desktop
 overlay/etc/xdg/autostart/serrebios-launcher.desktop
@@ -1700,6 +1706,7 @@ overlay/usr/lib/systemd/system/user@.service.d/50-serrebios-oom.conf
 overlay/usr/lib/systemd/system-preset/80-serrebios.preset
 overlay/usr/lib/systemd/user/at-spi-dbus-bus.service.d/50-serrebios-oom.conf
 overlay/usr/lib/systemd/user/dbus-broker.service.d/50-serrebios-oom.conf
+overlay/usr/lib/systemd/user/localsearch-3.service.d/50-serrebios-priority.conf
 overlay/usr/lib/systemd/user/pipewire-pulse.service.d/50-serrebios-oom.conf
 overlay/usr/lib/systemd/user/pipewire.service.d/50-serrebios-oom.conf
 overlay/usr/lib/systemd/user/serrebios-distrobox-update.service
