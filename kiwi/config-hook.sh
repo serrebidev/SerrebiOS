@@ -54,7 +54,7 @@ if [[ "$kiwi_profiles" == *"MATE"* ]]; then
 	# Use the same app selection as the in-place upgrade, with Fedora enabled for Java.
 	mapfile -t image_apps </usr/local/share/serrebios/image-apps
 	# Online Accounts is optional on upgrade but required on the image.
-	dnf -y install serrebios-desktop serrebios-gvfs-google "${image_apps[@]}"
+	dnf -y install serrebios-desktop serrebios-backgrounds serrebios-gvfs-google "${image_apps[@]}"
 	# The panel with labels for Linda, from the same repository.
 	# The power manager that keeps the brightness chosen on battery.
 	# And the installer that names each disk, and asks before it erases one.
