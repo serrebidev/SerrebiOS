@@ -80,7 +80,7 @@ pkgs() { sed 's/\r$//' "$@" | grep -v -E '^(#|$)' | sed 's#.*#\t\t<package name=
 		dnfdragora dnfdragora-updater thunderbird libreoffice-core nodejs22-docs python3-boto3 \
 		mlxsw_spectrum-firmware mrvlprestera-firmware \
 		blivet-gui gucharmap dconf-editor setroubleshoot setroubleshoot-plugins \
-		abrt-gui abrt-desktop alsa-tools eom yelp gnome-user-docs \
+		abrt-gui abrt-desktop alsa-tools eom gnome-user-docs \
 		breeze-icon-theme bluecurve-icon-theme; do
 		printf '\t\t<ignore name="%s"/>\n' "$p"
 	done
