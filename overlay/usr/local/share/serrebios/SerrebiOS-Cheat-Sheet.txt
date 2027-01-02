@@ -1090,6 +1090,7 @@ Package integration: https://github.com/serrebidev/SerrebiOS-Repo-DNF
 Desktop applications and login programs
 
 usr/local/share/applications
+Hidden (disabled) — anaconda-gnome-control-center.desktop
 pCloud — Set up or start pCloud after installation
 Turn on Arch programs — Set up Arch and the AUR, the Arch community repository
 Arch Terminal — Open an Arch command line
@@ -1100,9 +1101,13 @@ Debian Terminal — Set up Debian programs, or open a Debian command line
 Dropbox — Set up or start Dropbox after installation
 FastRoute — Route, process and record audio between applications and devices
 Fenrir Terminal — Open a terminal with the Fenrir screen reader
+Hidden (disabled) — geoclue-demo-agent.desktop
 Google Chrome — Access the Internet
 Add Google Drive account — Connect one more Google account, with its own name and folder
 Google Drive — Sign in to Google Drive or open its folder
+Hidden (disabled) — gtk3-demo.desktop
+Hidden (disabled) — gtk3-icon-browser.desktop
+Hidden (disabled) — gtk3-widget-factory.desktop
 iCloud — Open iCloud in your browser
 Linux Game Manager — Install and play Linux audio games
 Minecraft Launcher — Download the official launcher on first use and sign in with your own account
@@ -1138,7 +1143,15 @@ WiFi Settings — See, connect to and forget Wi-Fi networks
 Bluetooth Pairing — Pair a device with spoken codes, or type on your phone from here
 Steam — Play games from Steam. The first start downloads Steam.
 Ubuntu Terminal — Set up Ubuntu programs, or open an Ubuntu command line
+Hidden (disabled) — usermount.desktop
 Notepad — Windows text editor under Wine
+Hidden (disabled) — wine-oleview.desktop
+Hidden (disabled) — wine-regedit.desktop
+Hidden (disabled) — wine-winemine.desktop
+Hidden (disabled) — wine-winhelp.desktop
+Hidden (disabled) — wine-wordpad.desktop
+Hidden (disabled) — xterm.desktop
+Hidden (disabled) — yad-icon-browser.desktop
 
 etc/xdg/autostart
 Linda Wine setup — Prepare the default Wine prefix for Linda
@@ -1413,7 +1426,6 @@ pipewire-v4l2
 alsa-plugins-pulseaudio
 alsa-plugins-samplerate
 alsa-utils
-alsa-tools
 alsa-ucm
 pulseaudio-utils
 pavucontrol
@@ -1765,6 +1777,7 @@ overlay/usr/local/bin/teamtalk
 overlay/usr/local/bin/ubuntu
 overlay/usr/local/bin/zoom-update
 overlay/usr/local/lib/systemd/user/xdg-desktop-portal.service
+overlay/usr/local/share/applications/anaconda-gnome-control-center.desktop
 overlay/usr/local/share/applications/appimagekit-pcloud.desktop
 overlay/usr/local/share/applications/arch-enable.desktop
 overlay/usr/local/share/applications/arch-terminal.desktop
@@ -1775,9 +1788,13 @@ overlay/usr/local/share/applications/debian-terminal.desktop
 overlay/usr/local/share/applications/dropbox.desktop
 overlay/usr/local/share/applications/fastroute.desktop
 overlay/usr/local/share/applications/fenrir.desktop
+overlay/usr/local/share/applications/geoclue-demo-agent.desktop
 overlay/usr/local/share/applications/google-chrome.desktop
 overlay/usr/local/share/applications/googledrive-add.desktop
 overlay/usr/local/share/applications/googledrive.desktop
+overlay/usr/local/share/applications/gtk3-demo.desktop
+overlay/usr/local/share/applications/gtk3-icon-browser.desktop
+overlay/usr/local/share/applications/gtk3-widget-factory.desktop
 overlay/usr/local/share/applications/icloud.desktop
 overlay/usr/local/share/applications/linux-game-manager.desktop
 overlay/usr/local/share/applications/minecraft-launcher.desktop
@@ -1813,7 +1830,15 @@ overlay/usr/local/share/applications/serrebios-wifi.desktop
 overlay/usr/local/share/applications/sona-bt-pair.desktop
 overlay/usr/local/share/applications/steam.desktop
 overlay/usr/local/share/applications/ubuntu-terminal.desktop
+overlay/usr/local/share/applications/usermount.desktop
 overlay/usr/local/share/applications/wine-notepad.desktop
+overlay/usr/local/share/applications/wine-oleview.desktop
+overlay/usr/local/share/applications/wine-regedit.desktop
+overlay/usr/local/share/applications/wine-winemine.desktop
+overlay/usr/local/share/applications/wine-winhelp.desktop
+overlay/usr/local/share/applications/wine-wordpad.desktop
+overlay/usr/local/share/applications/xterm.desktop
+overlay/usr/local/share/applications/yad-icon-browser.desktop
 overlay/usr/local/share/serrebios/arch-export
 overlay/usr/local/share/serrebios/arch-setup
 overlay/usr/local/share/serrebios/audiogame-manager-heros-call.patch

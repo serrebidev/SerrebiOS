@@ -72,7 +72,9 @@ pkgs() { sed 's/\r$//' "$@" | grep -v -E '^(#|$)' | sed 's#.*#\t\t<package name=
 		mate-backgrounds f38-backgrounds-base f38-backgrounds-mate f38-backgrounds-extras-base \
 		f38-backgrounds-extras-mate caja-wallpaper transmission-gtk transmission-common parole \
 		dnfdragora dnfdragora-updater thunderbird libreoffice-core nodejs22-docs python3-boto3 \
-		mlxsw_spectrum-firmware mrvlprestera-firmware; do
+		mlxsw_spectrum-firmware mrvlprestera-firmware \
+		blivet-gui gucharmap dconf-editor setroubleshoot setroubleshoot-plugins \
+		abrt-gui abrt-desktop alsa-tools; do
 		printf '\t\t<ignore name="%s"/>\n' "$p"
 	done
 	echo '	</packages>'

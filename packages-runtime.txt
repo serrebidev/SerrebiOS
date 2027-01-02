@@ -131,7 +131,6 @@ pipewire-v4l2
 alsa-plugins-pulseaudio
 alsa-plugins-samplerate
 alsa-utils
-alsa-tools
 alsa-ucm
 pulseaudio-utils
 pavucontrol

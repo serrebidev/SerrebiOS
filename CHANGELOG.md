@@ -6,6 +6,8 @@ What's new in each release, newest first. If something here sounds useful, the [
 
 - **Blender is gone.** Its menu entry and its App Store listing are removed. Installing Blender also pulled in the ROCm compute libraries, over 2 GB that nothing else on SerrebiOS used.
 
+- **The menus are shorter.** Gone: the pro sound-card tools (Echomixer, Envy24 Control, HDSP Mixer and their relatives), blivet-gui, Character Map, dconf Editor, SELinux Troubleshooter and the Problem Reporting windows. No longer shown: Wine's own applets (Minesweeper, Wordpad, Regedit, Help, OLE Viewer), the GTK demos and icon browsers, and a few other entries nobody opens. Every language and input method stays as it was, and XTerm is still there for Fenrir Terminal, it just has no menu entry of its own.
+
 - **File Search finds files on a NAS and other network shares.** Open the share in Caja, and its files are in the results with everything else. A slow server does not hold up the rest. See [File Search](docs/user-guide.md#file-search).
 
 ## Desktop update for installed systems, December 31, 2026
